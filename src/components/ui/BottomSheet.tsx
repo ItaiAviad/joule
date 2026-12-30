@@ -57,7 +57,7 @@ export function BottomSheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+            transition={{ duration: 0.12, ease: 'easeOut' }}
             onClick={onClose}
             className="fixed inset-0 bg-black/72"
           />
@@ -69,18 +69,18 @@ export function BottomSheet({
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={handleDragEnd}
-            initial={{ y: 96, opacity: 0, scale: 0.985 }}
+            initial={{ y: 44, opacity: 0, scale: 0.99 }}
             animate={{
               y: 0,
               opacity: 1,
               scale: 1,
-              transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
+              transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] },
             }}
             exit={{
-              y: 96,
+              y: 44,
               opacity: 0,
-              scale: 0.985,
-              transition: { duration: 0.16, ease: [0.32, 0.72, 0, 1] },
+              scale: 0.99,
+              transition: { duration: 0.105, ease: [0.4, 0, 1, 1] },
             }}
             style={{ willChange: 'transform, opacity' }}
             className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] shadow-[0_-14px_42px_rgba(0,0,0,0.65)] sm:rounded-3xl ${heightCls}`}

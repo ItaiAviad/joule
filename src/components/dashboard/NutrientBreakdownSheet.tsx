@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { formatHour } from '@/core/dates';
@@ -34,15 +34,19 @@ export function NutrientBreakdownSheet({
   dateLabel,
   onClose,
 }: NutrientBreakdownSheetProps) {
+  const lastNutrientRef = useRef<SelectedNutrientInfo | null>(null);
+  if (nutrient) lastNutrientRef.current = nutrient;
+  const activeNutrient = nutrient ?? lastNutrientRef.current;
+
   const [sortMode, setSortMode] = useState<SortMode>('highest');
   const [showZeroItems, setShowZeroItems] = useState(false);
 
   const { total, rows, zeroCount } = useMemo(() => {
-    if (!nutrient) return { total: 0, rows: [], zeroCount: 0 };
+    if (!activeNutrient) return { total: 0, rows: [], zeroCount: 0 };
 
     const mapped = dayLogs.map((entry) => ({
       entry,
-      value: Number(entry.nutrients[nutrient.key] ?? 0),
+      value: Number(entry.nutrients[activeNutrient.key] ?? 0),
     }));
 
     const sum = mapped.reduce((acc, item) => acc + item.value, 0);
@@ -56,7 +60,7 @@ export function NutrientBreakdownSheet({
     });
 
     return { total: sum, rows: sorted, zeroCount: zeros };
-  }, [nutrient, dayLogs, sortMode, showZeroItems]);
+  }, [activeNutrient, dayLogs, sortMode, showZeroItems]);
 
   const maxVal = useMemo(
     () => rows.reduce((m, r) => Math.max(m, r.value), 0),
@@ -68,10 +72,10 @@ export function NutrientBreakdownSheet({
       open={Boolean(nutrient)}
       onClose={onClose}
       size="medium"
-      title={nutrient?.label}
+      title={activeNutrient?.label}
       subtitle={`${dateLabel} · ${dayLogs.length} logged items`}
     >
-      {nutrient && (
+      {activeNutrient && (
         <div className="space-y-4 pb-2">
           {/* Summary Banner */}
           <div className="flex items-center justify-between rounded-2xl bg-[#222636] px-4 py-3">
@@ -81,18 +85,23 @@ export function NutrientBreakdownSheet({
               </div>
               <div className="tabular mt-0.5 text-2xl font-semibold text-white">
                 {formatAmount(total)}
-                <span className="ml-1 text-xs font-normal text-zinc-400">{nutrient.unit}</span>
+                <span className="ml-1 text-xs font-normal text-zinc-400">
+                  {activeNutrient.unit}
+                </span>
               </div>
             </div>
-            {nutrient.target && nutrient.target > 0 && (
+            {activeNutrient.target && activeNutrient.target > 0 && (
               <div className="text-right">
                 <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
                   Target / Ref
                 </div>
                 <div className="tabular mt-0.5 text-sm font-semibold text-zinc-200">
-                  {nutrient.target.toLocaleString()} {nutrient.unit}
-                  <span className="ml-1.5 text-xs font-medium" style={{ color: nutrient.color }}>
-                    ({Math.round((total / nutrient.target) * 100)}%)
+                  {activeNutrient.target.toLocaleString()} {activeNutrient.unit}
+                  <span
+                    className="ml-1.5 text-xs font-medium"
+                    style={{ color: activeNutrient.color }}
+                  >
+                    ({Math.round((total / activeNutrient.target) * 100)}%)
                   </span>
                 </div>
               </div>
@@ -149,7 +158,7 @@ export function NutrientBreakdownSheet({
           {/* Contributor Table */}
           {rows.length === 0 ? (
             <div className="rounded-2xl bg-[#222636] px-4 py-8 text-center text-xs text-zinc-400">
-              No logged foods contain {nutrient.label.toLowerCase()} today
+              No logged foods contain {activeNutrient.label.toLowerCase()} today
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl bg-[#202433]">
@@ -189,13 +198,13 @@ export function NutrientBreakdownSheet({
                         <div className="tabular text-right text-xs font-semibold text-white">
                           {formatAmount(value)}
                           <span className="ml-0.5 text-[10px] font-normal text-zinc-400">
-                            {nutrient.unit}
+                            {activeNutrient.unit}
                           </span>
                         </div>
 
                         <div
                           className="tabular w-10 text-right text-xs font-semibold"
-                          style={{ color: value > 0 ? nutrient.color : '#71717a' }}
+                          style={{ color: value > 0 ? activeNutrient.color : '#71717a' }}
                         >
                           {pct}%
                         </div>
@@ -205,7 +214,7 @@ export function NutrientBreakdownSheet({
                       <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
                         <div
                           className="h-full rounded-full"
-                          style={{ width: `${barPct}%`, backgroundColor: nutrient.color }}
+                          style={{ width: `${barPct}%`, backgroundColor: activeNutrient.color }}
                         />
                       </div>
                     </div>
