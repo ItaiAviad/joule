@@ -6,6 +6,7 @@ import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnit
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { AmountPresetsButton } from '@/components/food/AmountPresetsButton';
@@ -301,16 +302,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
         {/* Hour & Date editors */}
         <TimeSlotPicker hour={hour} onChange={setHour} />
-
-        <div className="flex items-center justify-between rounded-xl bg-white/[0.05] px-3.5 py-2 text-xs">
-          <span className="text-zinc-400">Date</span>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="tabular rounded-lg bg-[#252834] px-2.5 py-1 text-xs font-medium text-white focus:outline-none"
-          />
-        </div>
+        <DatePickerRow value={date} onChange={setDate} />
 
         <button
           type="button"
