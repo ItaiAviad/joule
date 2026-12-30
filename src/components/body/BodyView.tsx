@@ -6,6 +6,7 @@ import {
   computeWeightTrend,
   resolveDailySteps,
 } from '@/core/tdee';
+import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
@@ -18,13 +19,13 @@ export function BodyView() {
     weightEntries,
     foodLogs,
     profile,
-    selectedDate,
     upsertWeightEntry,
     deleteWeightEntry,
     updateProfile,
     updateTargets,
   } = useAppStore();
 
+  const [weightDate, setWeightDate] = useState(() => toDateKey());
   const [weightInput, setWeightInput] = useState('');
   const [bfInput, setBfInput] = useState(
     profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : ''
@@ -49,8 +50,8 @@ export function BodyView() {
     haptics.success();
     const bf = bfInput ? Number(bfInput) : undefined;
     await upsertWeightEntry({
-      id: `w_${selectedDate}`,
-      date: selectedDate,
+      id: `w_${weightDate}`,
+      date: weightDate,
       weightKg: Math.round(kg * 100) / 100,
       bodyFatPercent: bf && bf >= 3 && bf <= 60 ? bf : undefined,
       createdAt: new Date().toISOString(),
@@ -99,31 +100,42 @@ export function BodyView() {
           <WeightTrendChart points={trend} height={150} />
         </div>
 
-        <form onSubmit={(e) => void logWeight(e)} className="mt-4 flex gap-2">
-          <input
-            type="number"
-            step="0.05"
-            inputMode="decimal"
-            value={weightInput}
-            onChange={(e) => setWeightInput(e.target.value)}
-            placeholder={`Weight (${selectedDate})`}
-            className="tabular flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#5B8DEF] focus:outline-none"
-          />
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={bfInput}
-            onChange={(e) => setBfInput(e.target.value)}
-            placeholder="BF%"
-            className="tabular w-20 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#5B8DEF] focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="flex items-center justify-center rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-black transition duration-100 active:scale-95"
-          >
-            <Check className="h-4 w-4 stroke-[2.5]" />
-          </button>
+        <form onSubmit={(e) => void logWeight(e)} className="mt-4 space-y-2">
+          <div className="flex gap-2">
+            <input
+              type="number"
+              step="0.05"
+              inputMode="decimal"
+              value={weightInput}
+              onChange={(e) => setWeightInput(e.target.value)}
+              placeholder="Weight (kg)"
+              className="tabular flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#9D7BFF] focus:outline-none"
+            />
+            <input
+              type="number"
+              step="0.5"
+              inputMode="decimal"
+              value={bfInput}
+              onChange={(e) => setBfInput(e.target.value)}
+              placeholder="BF%"
+              className="tabular w-20 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#9D7BFF] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="flex items-center justify-center rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-black active:scale-95"
+            >
+              <Check className="h-4 w-4 stroke-[2.5]" />
+            </button>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-zinc-500">
+            <span>Weigh-in date</span>
+            <input
+              type="date"
+              value={weightDate}
+              onChange={(e) => setWeightDate(e.target.value)}
+              className="tabular rounded-lg bg-white/[0.05] px-2 py-1 text-[11px] text-zinc-300 focus:outline-none"
+            />
+          </div>
         </form>
       </div>
 

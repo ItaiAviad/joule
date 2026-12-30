@@ -14,6 +14,7 @@ interface DateHeaderProps {
 const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 const TAB_TITLES: Partial<Record<NavTabId, string>> = {
+  body: 'Body',
   recipes: 'Recipes',
   settings: 'More',
 };
@@ -56,8 +57,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   const showCalendar =
     activeTab === 'dashboard' ||
     activeTab === 'log' ||
-    activeTab === 'nutrients' ||
-    activeTab === 'body';
+    activeTab === 'nutrients';
 
   if (activeTab === 'dashboard' && editingGrid) {
     return (
