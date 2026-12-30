@@ -548,12 +548,14 @@ export function SettingsView({
     subtitle,
     onClick,
     badge,
+    tint = 'bg-[#7C6CF6]/18 text-[#A78BFA]',
   }: {
     icon: typeof Sliders;
     title: string;
     subtitle: string;
     onClick: () => void;
     badge?: string;
+    tint?: string;
   }) => (
     <button
       type="button"
@@ -561,10 +563,10 @@ export function SettingsView({
         haptics.tap();
         onClick();
       }}
-      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition duration-100 active:bg-white/[0.03]"
+      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-white/[0.03]"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-zinc-300">
+        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tint}`}>
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -635,12 +637,14 @@ export function SettingsView({
             icon={Sliders}
             title="Daily Targets"
             subtitle={`${targets.calories} kcal · P${targets.protein} C${targets.carbs} F${targets.fat}`}
+            tint="bg-[#FF7A2F]/18 text-[#FF9457]"
             onClick={() => setSection('targets')}
           />
           <Row
             icon={RotateCcw}
             title="Default Portions"
             subtitle={`${(profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join('g, ')}g`}
+            tint="bg-[#10E5A5]/18 text-[#10E5A5]"
             onClick={() => setSection('presets')}
           />
         </div>
@@ -671,12 +675,14 @@ export function SettingsView({
             icon={Navigation}
             title="Navigation"
             subtitle="Visible tabs"
+            tint="bg-[#38BDF8]/18 text-[#38BDF8]"
             onClick={() => setSection('navigation')}
           />
           <Row
             icon={LayoutGrid}
             title="Dashboard"
             subtitle="Layout and tiles"
+            tint="bg-[#38BDF8]/18 text-[#38BDF8]"
             onClick={onStartEditGrid}
           />
           <div className="px-4 py-3">
@@ -718,6 +724,7 @@ export function SettingsView({
             icon={Database}
             title="Backup & Export"
             subtitle="JSON · Markdown · CSV"
+            tint="bg-[#FFB82E]/18 text-[#FFB82E]"
             onClick={() => setSection('data')}
           />
         </div>

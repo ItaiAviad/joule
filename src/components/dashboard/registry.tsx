@@ -48,7 +48,7 @@ function CaloriesMacrosWidget({
   // 1×1 Square Nutrition tile
   if (colSpan === 1) {
     return (
-      <div className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4">
+      <div className="card-nutrition flex h-full w-full flex-col justify-between rounded-2xl p-4">
         <button
           type="button"
           onClick={onOpenNutrients}
@@ -96,16 +96,16 @@ function CaloriesMacrosWidget({
 
   // 2×1 Wide Nutrition hero tile
   return (
-    <div className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4">
+    <div className="card-nutrition flex h-full w-full flex-col justify-between rounded-2xl p-4">
       <button
         type="button"
         onClick={onOpenNutrients}
         className="flex w-full items-center justify-between text-left"
       >
-        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+        <span className="text-[11px] font-semibold tracking-wide text-[#FDBA74] uppercase">
           Nutrition
         </span>
-        <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+        <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
       </button>
 
       <div className="mt-3 flex items-center gap-4">
@@ -167,10 +167,12 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
       className="card-weight flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-[#C4B5FD] uppercase">
+        <span className="text-[11px] font-semibold tracking-wide text-[#DDD6FE] uppercase">
           Weight
         </span>
-        <Scale className="h-4 w-4 text-[#9D7BFF]" />
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#A78BFA]/20 text-[#C4B5FD]">
+          <Scale className="h-4 w-4" />
+        </div>
       </div>
 
       <div>
@@ -214,10 +216,12 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       className="card-expenditure flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-[#FDBA74] uppercase">
+        <span className="text-[11px] font-semibold tracking-wide text-[#FED7AA] uppercase">
           Expenditure
         </span>
-        <Flame className="h-4 w-4 text-[#FF8A3D]" />
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FF7A2F]/20 text-[#FF9457]">
+          <Flame className="h-4 w-4" />
+        </div>
       </div>
 
       <div>
@@ -261,29 +265,35 @@ function QuickActionsWidget({
   onOpenQuickAdd: () => void;
 }) {
   return (
-    <div className="surface-card grid h-full grid-cols-3 divide-x divide-white/[0.06] rounded-2xl">
+    <div className="surface-card grid h-full grid-cols-3 divide-x divide-white/[0.08] rounded-2xl">
       <button
         type="button"
         onClick={onOpenBarcode}
-        className="flex flex-col items-center justify-center gap-1.5 py-3.5 text-xs font-medium text-zinc-200 active:bg-white/[0.04]"
+        className="flex flex-col items-center justify-center gap-1.5 py-3.5 text-xs font-medium text-zinc-100 active:bg-white/[0.05]"
       >
-        <ScanBarcode className="h-4 w-4 text-white" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#7C6CF6]/20 text-[#A78BFA]">
+          <ScanBarcode className="h-4 w-4" />
+        </div>
         <span>Scan</span>
       </button>
       <button
         type="button"
         onClick={onOpenSearch}
-        className="flex flex-col items-center justify-center gap-1.5 py-3.5 text-xs font-medium text-zinc-200 active:bg-white/[0.04]"
+        className="flex flex-col items-center justify-center gap-1.5 py-3.5 text-xs font-medium text-zinc-100 active:bg-white/[0.05]"
       >
-        <Plus className="h-4 w-4 text-[#5B8DEF]" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#38BDF8]/20 text-[#38BDF8]">
+          <Plus className="h-4 w-4" />
+        </div>
         <span>Search</span>
       </button>
       <button
         type="button"
         onClick={onOpenQuickAdd}
-        className="flex flex-col items-center justify-center gap-1.5 py-3.5 text-xs font-medium text-zinc-200 active:bg-white/[0.04]"
+        className="flex flex-col items-center justify-center gap-1.5 py-3.5 text-xs font-medium text-zinc-100 active:bg-white/[0.05]"
       >
-        <Zap className="h-4 w-4 text-amber-400" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFB82E]/20 text-[#FFB82E]">
+          <Zap className="h-4 w-4" />
+        </div>
         <span>Quick Add</span>
       </button>
     </div>

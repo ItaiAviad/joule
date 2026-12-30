@@ -5,22 +5,22 @@ export const APP_CONFIG = {
   exportSchemaVersion: 1,
 
   theme: {
-    bg: '#121318',
-    surface: '#1C1E26',
-    surfaceElevated: '#252834',
-    border: 'rgba(255, 255, 255, 0.09)',
-    borderStrong: 'rgba(255, 255, 255, 0.18)',
+    bg: '#0F1117',
+    surface: '#1B1E28',
+    surfaceElevated: '#242836',
+    border: 'rgba(255, 255, 255, 0.11)',
+    borderStrong: 'rgba(255, 255, 255, 0.2)',
     accents: {
-      primary: '#7C6CF6',     // MacroFactor indigo-violet interactive accent
+      primary: '#7C6CF6',     // Vibrant MacroFactor indigo-violet
       interactive: '#7C6CF6',
-      calories: '#FF8A3D',    // MacroFactor vibrant energy orange
-      protein: '#F45D7B',     // Vibrant coral-rose
-      carbs: '#2DD4BF',       // Vibrant teal-mint
-      fat: '#FBBF24',         // Rich golden amber
-      fiber: '#818CF8',       // Crisp periwinkle
-      expenditure: '#FF8A3D', // Signature warm orange expenditure
-      weightTrend: '#9D7BFF', // Signature rich violet weight trend
-      weightScale: '#7E8299', // Soft slate scale dots
+      calories: '#FF7A2F',    // Vivid tangerine-orange
+      protein: '#38BDF8',     // Electric sky-cyan
+      carbs: '#10E5A5',       // Vivid emerald-mint
+      fat: '#FFB82E',         // Rich golden amber
+      fiber: '#B27CFF',       // Vibrant orchid-violet
+      expenditure: '#FF7A2F', // Warm orange expenditure
+      weightTrend: '#A78BFA', // Rich violet weight trend
+      weightScale: '#94A3B8', // Crisp slate scale dots
     },
   },
 
