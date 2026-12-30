@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Flame, Footprints, Scale, Sparkles, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Flame, Footprints, Scale, Trash2 } from 'lucide-react';
 import {
-  buildMacroPreset,
   computeSmartTdee,
   computeWeightTrend,
   resolveDailySteps,
@@ -22,7 +21,6 @@ export function BodyView() {
     upsertWeightEntry,
     deleteWeightEntry,
     updateProfile,
-    updateTargets,
   } = useAppStore();
 
   const [weightDate, setWeightDate] = useState(() => toDateKey());
@@ -31,7 +29,6 @@ export function BodyView() {
     profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : ''
   );
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [appliedToast, setAppliedToast] = useState<string | null>(null);
 
   const trend = useMemo(() => computeWeightTrend(weightEntries), [weightEntries]);
   const latest = trend[trend.length - 1];
@@ -60,15 +57,6 @@ export function BodyView() {
       await updateProfile({ bodyFatPercent: bf });
     }
     setWeightInput('');
-  };
-
-  const applyOptionalPreset = async (label: string, tdee: number, delta: number) => {
-    const kg = latest?.trendKg ?? latest?.scaleKg ?? 75;
-    haptics.success();
-    const next = buildMacroPreset({ tdeeKcal: tdee, weightKg: kg, calorieDelta: delta });
-    await updateTargets(next);
-    setAppliedToast(`Applied ${label} (${next.calories} kcal, ${next.protein}g P)`);
-    setTimeout(() => setAppliedToast(null), 2400);
   };
 
   return (
@@ -413,42 +401,6 @@ export function BodyView() {
           )}
         </div>
       </div>
-
-      {/* Target Presets */}
-      {smart && (
-        <div className="surface-card space-y-2.5 rounded-2xl p-4">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-            <Sparkles className="h-3.5 w-3.5 text-[#5B8DEF]" />
-            <span>Target Presets</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => void applyOptionalPreset('Cut -500', smart.tdee, -500)}
-              className="rounded-xl border border-white/10 bg-white/[0.03] py-2 text-xs font-medium text-zinc-200 transition duration-100 active:scale-95 hover:border-white/25"
-            >
-              Cut (-500)
-            </button>
-            <button
-              type="button"
-              onClick={() => void applyOptionalPreset('Maintain', smart.tdee, 0)}
-              className="rounded-xl border border-white/10 bg-white/[0.03] py-2 text-xs font-medium text-zinc-200 transition duration-100 active:scale-95 hover:border-white/25"
-            >
-              Maintain
-            </button>
-            <button
-              type="button"
-              onClick={() => void applyOptionalPreset('Bulk +250', smart.tdee, 250)}
-              className="rounded-xl border border-white/10 bg-white/[0.03] py-2 text-xs font-medium text-zinc-200 transition duration-100 active:scale-95 hover:border-white/25"
-            >
-              Bulk (+250)
-            </button>
-          </div>
-          {appliedToast && (
-            <p className="text-center text-xs font-medium text-[#5B8DEF]">{appliedToast}</p>
-          )}
-        </div>
-      )}
 
       {/* Recent weigh-ins */}
       {weightEntries.length > 0 && (

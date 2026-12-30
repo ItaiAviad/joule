@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowRight, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { buildMacroPreset, computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
+import { computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -18,7 +18,7 @@ interface OnboardingModalProps {
  * User can skip immediately, fill only what they want, or return anytime in Settings.
  */
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
-  const { profile, updateProfile, updateTargets, upsertWeightEntry } = useAppStore();
+  const { profile, updateProfile, upsertWeightEntry } = useAppStore();
   const [sex, setSex] = useState<BiologicalSex>(profile.sex ?? 'male');
   const [age, setAge] = useState(profile.age ? String(profile.age) : '');
   const [heightCm, setHeightCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
@@ -44,7 +44,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
     onClose();
   };
 
-  const handleSave = async (applyPresetTargets: boolean) => {
+  const handleSave = async () => {
     haptics.success();
     const w = weightKg ? Number(weightKg) : undefined;
     const bfNum = bf ? Number(bf) : undefined;
@@ -67,12 +67,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         bodyFatPercent: bfNum,
         createdAt: new Date().toISOString(),
       });
-    }
-
-    if (applyPresetTargets && previewTdee && w) {
-      await updateTargets(
-        buildMacroPreset({ tdeeKcal: previewTdee.total, weightKg: w, calorieDelta: 0 })
-      );
     }
 
     onClose();
@@ -202,23 +196,13 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           </div>
         )}
 
-        <div className="space-y-2 pt-1">
-          {previewTdee && (
-            <button
-              type="button"
-              onClick={() => void handleSave(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98]"
-            >
-              <Zap className="h-4 w-4 fill-black" />
-              <span>Save & Use {previewTdee.total} kcal Maintenance Preset</span>
-            </button>
-          )}
+        <div className="pt-1">
           <button
             type="button"
-            onClick={() => void handleSave(false)}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] py-3 text-sm font-medium text-zinc-200 transition active:scale-[0.98]"
+            onClick={() => void handleSave()}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
           >
-            <span>Save Profile (Keep Manual Targets)</span>
+            <span>Save Profile</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
