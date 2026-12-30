@@ -16,7 +16,7 @@ import { CustomFoodSheet } from '@/components/food/CustomFoodSheet';
 import { QuickAddSheet } from '@/components/log/QuickAddSheet';
 import { RecipesView } from '@/components/recipes/RecipesView';
 import { BodyView } from '@/components/body/BodyView';
-import { SettingsView } from '@/components/settings/SettingsView';
+import { SettingsView, type SettingsSection } from '@/components/settings/SettingsView';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
 import type { FoodItem } from '@/types/nutrition';
@@ -45,6 +45,7 @@ export function App() {
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export function App() {
   const navigateTab = (tab: AppTab, dir: 'none' | 'left' | 'right' = 'none') => {
     setEditingGrid(false);
     setEditingNav(false);
+    setSettingsSection('root');
     setSlideDir(dir);
     setActiveTab(tab);
   };
@@ -173,7 +175,10 @@ export function App() {
             {activeTab === 'nutrients' && (
               <NutrientsView
                 onBack={() => navigateTab('dashboard')}
-                onEditTargets={() => navigateTab('settings')}
+                onEditTargets={() => {
+                  navigateTab('settings');
+                  setSettingsSection('targets');
+                }}
               />
             )}
 
@@ -199,6 +204,7 @@ export function App() {
 
             {activeTab === 'settings' && (
               <SettingsView
+                initialSection={settingsSection}
                 onOpenOnboarding={() => setOnboardingOpen(true)}
                 onNavigateTab={navigateTab}
                 onStartEditGrid={() => {

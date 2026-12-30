@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -32,9 +32,10 @@ import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
 
-type SettingsSection = 'root' | 'targets' | 'presets' | 'data';
+export type SettingsSection = 'root' | 'targets' | 'presets' | 'data';
 
 interface SettingsViewProps {
+  initialSection?: SettingsSection;
   onOpenOnboarding: () => void;
   onNavigateTab: (tab: NavTabId) => void;
   onStartEditGrid: () => void;
@@ -42,6 +43,7 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({
+  initialSection = 'root',
   onOpenOnboarding,
   onNavigateTab,
   onStartEditGrid,
@@ -58,7 +60,11 @@ export function SettingsView({
     resetAllData,
   } = useAppStore();
 
-  const [section, setSection] = useState<SettingsSection>('root');
+  const [section, setSection] = useState<SettingsSection>(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [presetsText, setPresetsText] = useState(
