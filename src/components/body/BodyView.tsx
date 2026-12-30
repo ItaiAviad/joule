@@ -73,10 +73,10 @@ export function BodyView() {
   return (
     <div className="space-y-4">
       {/* Weigh-in & Trend Chart */}
-      <div className="surface-card rounded-2xl p-4">
+      <div className="card-weight rounded-2xl p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <p className="text-[11px] font-semibold tracking-wider text-[#C4B5FD] uppercase">
               Weight
             </p>
             <div className="mt-1 flex items-baseline gap-2.5">
@@ -92,7 +92,7 @@ export function BodyView() {
               )}
             </div>
           </div>
-          <Scale className="h-5 w-5 text-sky-400" />
+          <Scale className="h-5 w-5 text-[#9D7BFF]" />
         </div>
 
         <div className="mt-4">
@@ -128,11 +128,11 @@ export function BodyView() {
       </div>
 
       {/* Unified Smart Expenditure & Reverse Decomposition */}
-      <div className="surface-card space-y-4 rounded-2xl p-4">
+      <div className="card-expenditure space-y-4 rounded-2xl p-4">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <span className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
                 Expenditure
               </span>
               {smart && (
@@ -148,7 +148,7 @@ export function BodyView() {
               <span className="text-xs text-zinc-500">kcal/day</span>
             </div>
           </div>
-          <Flame className="h-5 w-5 text-rose-400" />
+          <Flame className="h-5 w-5 text-[#FF8A3D]" />
         </div>
 
         {smart ? (

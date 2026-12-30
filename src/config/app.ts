@@ -5,22 +5,22 @@ export const APP_CONFIG = {
   exportSchemaVersion: 1,
 
   theme: {
-    bg: '#000000',
-    surface: '#111216',
-    surfaceElevated: '#17191F',
-    border: 'rgba(255, 255, 255, 0.08)',
-    borderStrong: 'rgba(255, 255, 255, 0.16)',
+    bg: '#121318',
+    surface: '#1C1E26',
+    surfaceElevated: '#252834',
+    border: 'rgba(255, 255, 255, 0.09)',
+    borderStrong: 'rgba(255, 255, 255, 0.18)',
     accents: {
-      primary: '#FFFFFF',     // Crisp MacroFactor-style white CTA
-      interactive: '#5B8DEF', // Refined cobalt interactive accent
-      calories: '#F4F4F5',    // Crisp white-silver
-      protein: '#5B8DEF',     // Cobalt blue
-      carbs: '#34D399',       // Clean mint
-      fat: '#F59E0B',         // Warm amber
-      fiber: '#A78BFA',       // Soft violet
-      expenditure: '#FB7185', // Coral rose
-      weightTrend: '#38BDF8', // Sky blue
-      weightScale: '#636675', // Muted slate
+      primary: '#7C6CF6',     // MacroFactor indigo-violet interactive accent
+      interactive: '#7C6CF6',
+      calories: '#FF8A3D',    // MacroFactor vibrant energy orange
+      protein: '#F45D7B',     // Vibrant coral-rose
+      carbs: '#2DD4BF',       // Vibrant teal-mint
+      fat: '#FBBF24',         // Rich golden amber
+      fiber: '#818CF8',       // Crisp periwinkle
+      expenditure: '#FF8A3D', // Signature warm orange expenditure
+      weightTrend: '#9D7BFF', // Signature rich violet weight trend
+      weightScale: '#7E8299', // Soft slate scale dots
     },
   },
 

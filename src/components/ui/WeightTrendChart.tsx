@@ -23,7 +23,7 @@ export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3 text-[10px] font-medium text-zinc-500">
           <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-3 rounded-full bg-[#38BDF8]" />
+            <span className="h-1.5 w-3 rounded-full bg-[#9D7BFF]" />
             Trend
           </span>
           <span className="flex items-center gap-1.5">

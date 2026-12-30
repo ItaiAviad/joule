@@ -60,10 +60,10 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   if (activeTab === 'dashboard' && editingGrid) {
     return (
-      <header className="bg-black">
+      <header className="bg-[#121318]">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-3 pb-2">
           <div className="flex items-center gap-2">
-            <Pencil className="h-4 w-4 text-[#5B8DEF]" />
+            <Pencil className="h-4 w-4 text-[#9D7BFF]" />
             <span className="text-sm font-semibold text-white">Edit Dashboard</span>
           </div>
           <button
@@ -72,7 +72,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
               haptics.tap();
               onToggleEditGrid();
             }}
-            className="flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black transition duration-100 active:scale-95"
+            className="flex items-center gap-1 rounded-full bg-[#7C6CF6] px-3.5 py-1.5 text-xs font-semibold text-white active:scale-95"
           >
             <Check className="h-3.5 w-3.5 stroke-[2.5]" />
             <span>Done</span>
@@ -83,7 +83,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   }
 
   return (
-    <header className="bg-black">
+    <header className="bg-[#121318]">
       <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
         {/* Fixed-height top row (zero layout shift) */}
         <div className="flex h-9 items-center justify-between gap-2">
@@ -196,25 +196,25 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                 >
                   <span
                     className={`text-[10px] font-medium ${
-                      selected ? 'text-white' : isCurrentDay ? 'text-[#5B8DEF]' : 'text-zinc-500'
+                      selected ? 'text-white' : isCurrentDay ? 'text-[#9D7BFF]' : 'text-zinc-500'
                     }`}
                   >
                     {d.letter}
                   </span>
                   <span
-                    className={`tabular flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition duration-100 ${
+                    className={`tabular flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
                       selected
-                        ? 'bg-white text-black'
+                        ? 'bg-[#7C6CF6] text-white shadow-sm shadow-[#7C6CF6]/30'
                         : isCurrentDay
-                          ? 'text-[#5B8DEF] ring-1 ring-[#5B8DEF]/50'
-                          : 'text-zinc-300 hover:bg-white/[0.06]'
+                          ? 'text-[#9D7BFF] ring-1 ring-[#9D7BFF]/60'
+                          : 'text-zinc-300 hover:bg-white/[0.07]'
                     }`}
                   >
                     {d.dayNum}
                   </span>
                   <span
                     className={`h-1 w-1 rounded-full ${
-                      hasLogs ? (selected ? 'bg-white' : 'bg-[#5B8DEF]') : 'bg-transparent'
+                      hasLogs ? (selected ? 'bg-white' : 'bg-[#FF8A3D]') : 'bg-transparent'
                     }`}
                   />
                 </button>

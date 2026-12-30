@@ -164,13 +164,13 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
+      className="card-weight flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+        <span className="text-[11px] font-semibold tracking-wide text-[#C4B5FD] uppercase">
           Weight
         </span>
-        <Scale className="h-4 w-4 text-sky-400" />
+        <Scale className="h-4 w-4 text-[#9D7BFF]" />
       </div>
 
       <div>
@@ -211,13 +211,13 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
+      className="card-expenditure flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+        <span className="text-[11px] font-semibold tracking-wide text-[#FDBA74] uppercase">
           Expenditure
         </span>
-        <Flame className="h-4 w-4 text-rose-400" />
+        <Flame className="h-4 w-4 text-[#FF8A3D]" />
       </div>
 
       <div>
@@ -230,11 +230,11 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
 
       {smart ? (
         <div className="space-y-1.5">
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-            <div style={{ width: `${(smart.breakdown.bmr / smart.breakdown.total) * 100}%` }} className="bg-[#5B8DEF]" />
-            <div style={{ width: `${(smart.breakdown.neat / smart.breakdown.total) * 100}%` }} className="bg-sky-400" />
-            <div style={{ width: `${(smart.breakdown.eat / smart.breakdown.total) * 100}%` }} className="bg-emerald-400" />
-            <div style={{ width: `${(smart.breakdown.tef / smart.breakdown.total) * 100}%` }} className="bg-amber-400" />
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+            <div style={{ width: `${(smart.breakdown.bmr / smart.breakdown.total) * 100}%` }} className="bg-[#7C6CF6]" />
+            <div style={{ width: `${(smart.breakdown.neat / smart.breakdown.total) * 100}%` }} className="bg-[#2DD4BF]" />
+            <div style={{ width: `${(smart.breakdown.eat / smart.breakdown.total) * 100}%` }} className="bg-[#FF8A3D]" />
+            <div style={{ width: `${(smart.breakdown.tef / smart.breakdown.total) * 100}%` }} className="bg-[#FBBF24]" />
           </div>
           <div className="tabular flex items-center justify-between text-[10px] text-zinc-500">
             <span>BMR {smart.breakdown.bmr}</span>
