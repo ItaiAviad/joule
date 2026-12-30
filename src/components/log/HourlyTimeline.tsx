@@ -173,52 +173,56 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
   return (
     <div className="space-y-4">
-      {/* MacroFactor-style Macro Ribbon: crisp white numbers, tinted pills + mini progress bars */}
-      <div className="grid grid-cols-4 gap-1.5">
+      {/* MacroFactor-style Macro Ribbon: crisp white numbers, tinted squircle tiles + inset progress bars */}
+      <div className="grid grid-cols-4 gap-2">
         {[
           {
             key: 'calories' as const,
             title: 'Calories',
+            short: 'Kcal',
             target: targets.calories,
-            label: remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`,
+            sub: remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`,
             value: `${totals.calories}`,
             unit: 'kcal',
             pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
             color: accents.calories,
-            bg: 'rgba(255, 122, 47, 0.16)',
+            bg: 'rgba(255, 122, 47, 0.14)',
           },
           {
             key: 'protein' as const,
             title: 'Protein',
+            short: 'Protein',
             target: targets.protein,
-            label: `/ ${targets.protein}g P`,
+            sub: `/ ${targets.protein}g`,
             value: `${Math.round(totals.protein)}`,
             unit: 'g',
             pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
             color: accents.protein,
-            bg: 'rgba(56, 189, 248, 0.16)',
+            bg: 'rgba(56, 189, 248, 0.14)',
           },
           {
             key: 'carbs' as const,
             title: 'Carbs',
+            short: 'Carbs',
             target: targets.carbs,
-            label: `/ ${targets.carbs}g C`,
+            sub: `/ ${targets.carbs}g`,
             value: `${Math.round(totals.carbs)}`,
             unit: 'g',
             pct: Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100)),
             color: accents.carbs,
-            bg: 'rgba(16, 229, 165, 0.16)',
+            bg: 'rgba(16, 229, 165, 0.14)',
           },
           {
             key: 'fat' as const,
             title: 'Fat',
+            short: 'Fat',
             target: targets.fat,
-            label: `/ ${targets.fat}g F`,
+            sub: `/ ${targets.fat}g`,
             value: `${Math.round(totals.fat)}`,
             unit: 'g',
             pct: Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100)),
             color: accents.fat,
-            bg: 'rgba(255, 184, 46, 0.16)',
+            bg: 'rgba(255, 184, 46, 0.14)',
           },
         ].map((tile) => (
           <button
@@ -235,14 +239,17 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
               });
             }}
             style={{ backgroundColor: tile.bg }}
-            className="flex flex-col justify-between overflow-hidden rounded-2xl px-1.5 pt-2.5 pb-2 text-center shadow-md shadow-black/25 active:scale-95"
+            className="flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left shadow-md shadow-black/25 active:scale-95"
           >
-            <div className="tabular truncate text-sm leading-none font-semibold text-white">
+            <div className="truncate text-[10px] font-semibold tracking-wide text-zinc-400">
+              {tile.short}
+            </div>
+            <div className="tabular mt-1 truncate text-[15px] leading-none font-semibold text-white">
               {tile.value}
-              <span className="ml-0.5 text-[10px] font-medium text-zinc-400">{tile.unit}</span>
+              <span className="ml-0.5 text-[10px] font-normal text-zinc-400">{tile.unit}</span>
             </div>
             <div className="tabular mt-1 truncate text-[10px] font-medium text-zinc-400">
-              {tile.label}
+              {tile.sub}
             </div>
             <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-black/30">
               <div
@@ -256,21 +263,32 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
       {/* Optional user-pinned extra nutrients */}
       {pinnedExtras.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {pinnedExtras.map((key) => {
             const meta = EXTRA_NUTRIENT_META[key];
             const val = totals[key] ?? 0;
             return (
-              <div
+              <button
                 key={key}
-                className="tabular rounded-xl bg-[#1C202C] px-2.5 py-1.5 text-[11px] text-zinc-300 shadow-sm shadow-black/20"
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedNutrient({
+                    key,
+                    label: meta.label,
+                    unit: meta.unit,
+                    color: accents.fiber,
+                    target: key === 'fiber' ? targets.fiber : undefined,
+                  });
+                }}
+                className="tabular flex items-baseline gap-1.5 rounded-xl bg-[#1C202C] px-3 py-2 text-xs text-zinc-300 shadow-sm shadow-black/20 active:scale-95 hover:bg-[#232838]"
               >
-                <span className="text-zinc-500">{meta.label} </span>
+                <span className="text-[11px] text-zinc-400">{meta.label}</span>
                 <span className="font-semibold text-white">
                   {val}
-                  {meta.unit}
+                  <span className="ml-0.5 text-[10px] font-normal text-zinc-400">{meta.unit}</span>
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
