@@ -205,10 +205,10 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
   const primaryKcal = smart?.tdee ?? null;
   const sourceLabel = smart
     ? smart.mode === 'observed'
-      ? `Observed · ${smart.adaptive.windowDays}d`
+      ? `${smart.adaptive.windowDays}d trend`
       : smart.mode === 'blended'
-        ? `Blended · ${smart.adaptive.loggedCalorieDays}d`
-        : 'Estimated'
+        ? `${smart.adaptive.loggedCalorieDays}d logged`
+        : null
     : 'No weight yet';
 
   return (
@@ -229,7 +229,9 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
           {primaryKcal ? primaryKcal.toLocaleString() : '—'}
           <span className="ml-1 text-xs font-normal text-zinc-500">kcal</span>
         </div>
-        <p className="mt-0.5 truncate text-[11px] text-zinc-500">{sourceLabel}</p>
+        {sourceLabel && (
+          <p className="mt-0.5 truncate text-[11px] text-zinc-500">{sourceLabel}</p>
+        )}
       </div>
 
       {smart ? (

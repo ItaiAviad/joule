@@ -254,21 +254,14 @@ export function BodyView() {
       <div className="card-expenditure space-y-4 rounded-2xl p-4">
         <div className="flex items-start justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
-                Expenditure
-              </span>
-              {smart && (
-                <span className="rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-300">
-                  {smart.mode}
-                </span>
-              )}
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
+              Expenditure
+            </span>
+            <div className="mt-1 flex items-baseline gap-1.5">
               <span className="tabular text-3xl font-semibold text-white">
                 {smart ? smart.tdee.toLocaleString() : '—'}
               </span>
-              <span className="text-xs text-zinc-500">kcal/day</span>
+              <span className="text-xs text-zinc-500">kcal</span>
             </div>
           </div>
           <Flame className="h-5 w-5 text-[#FF8A3D]" />

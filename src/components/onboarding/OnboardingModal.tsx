@@ -187,7 +187,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-violet-400" />
               <div>
-                <div className="text-xs font-medium text-zinc-200">Estimated Formula TDEE</div>
+                <div className="text-xs font-medium text-zinc-200">Formula TDEE</div>
                 <div className="tabular text-[11px] text-zinc-500">
                   BMR {previewTdee.bmr} + NEAT {previewTdee.neat} + EAT {previewTdee.eat} + TEF {previewTdee.tef}
                 </div>
