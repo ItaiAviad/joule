@@ -185,7 +185,7 @@ export function BodyView() {
               placeholder={`Weight (${weightUnit})`}
               className="tabular h-12 min-w-0 flex-1 rounded-xl bg-white/[0.08] px-3 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
             />
-            <div className="w-[70px] shrink-0">
+            <div className="w-[68px] shrink-0">
               <FloatingSelect
                 compact
                 align="right"
@@ -201,27 +201,8 @@ export function BodyView() {
               value={bfInput}
               onChange={(e) => setBfInput(e.target.value)}
               placeholder="BF%"
-              className="tabular h-12 w-16 shrink-0 rounded-xl bg-white/[0.08] px-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
+              className="tabular h-12 w-[68px] shrink-0 rounded-xl bg-white/[0.08] px-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
             />
-            <button
-              type="button"
-              disabled={uploadingPhoto}
-              onClick={() => photoInputRef.current?.click()}
-              aria-label="Attach progress photo"
-              className={`flex h-12 w-11 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
-                photoDataUrl
-                  ? 'bg-[#A78BFA]/30 text-white'
-                  : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
-              }`}
-            >
-              <Camera className="h-4 w-4" />
-            </button>
-            <button
-              type="submit"
-              className="flex h-12 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-semibold text-black active:scale-95"
-            >
-              <Check className="h-4 w-4 stroke-[2.5]" />
-            </button>
           </div>
 
           {photoDataUrl && (
@@ -243,12 +224,36 @@ export function BodyView() {
             </div>
           )}
 
-          <DatePickerRow
-            value={weightDate}
-            onChange={setWeightDate}
-            label="Weigh-in"
-            surface="subtle"
-          />
+          <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <DatePickerRow
+                value={weightDate}
+                onChange={setWeightDate}
+                label=""
+                surface="subtle"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={uploadingPhoto}
+              onClick={() => photoInputRef.current?.click()}
+              aria-label="Attach progress photo"
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl active:scale-95 ${
+                photoDataUrl
+                  ? 'bg-[#A78BFA]/30 text-white'
+                  : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
+              }`}
+            >
+              <Camera className="h-4 w-4" />
+            </button>
+            <button
+              type="submit"
+              aria-label="Log weigh-in"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-sm font-semibold text-black active:scale-95"
+            >
+              <Check className="h-4 w-4 stroke-[2.5]" />
+            </button>
+          </div>
         </form>
       </div>
 
