@@ -33,12 +33,12 @@ export function MacroBar({
           </span>
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
         <div
-          className="h-full rounded-full transition-[width] duration-300 ease-out"
+          className="h-full rounded-full transition-[width] duration-150 ease-out"
           style={{
             width: `${pct}%`,
-            backgroundColor: over ? '#F43F5E' : color,
+            backgroundColor: over ? '#FB7185' : color,
           }}
         />
       </div>

@@ -104,7 +104,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             onClick={() => setSex('male')}
             className={`rounded-xl border py-2 text-xs font-medium ${
               sex === 'male'
-                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                ? 'border-[#5B8DEF] bg-[#5B8DEF]/15 text-white'
                 : 'border-white/10 bg-white/[0.03] text-zinc-400'
             }`}
           >
@@ -115,7 +115,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             onClick={() => setSex('female')}
             className={`rounded-xl border py-2 text-xs font-medium ${
               sex === 'female'
-                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                ? 'border-[#5B8DEF] bg-[#5B8DEF]/15 text-white'
                 : 'border-white/10 bg-white/[0.03] text-zinc-400'
             }`}
           >
@@ -197,7 +197,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             <button
               type="button"
               onClick={() => void handleSave(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3 text-sm font-semibold text-black transition active:scale-[0.98]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98]"
             >
               <Zap className="h-4 w-4 fill-black" />
               <span>Save & Use {previewTdee.total} kcal Maintenance Preset</span>

@@ -1,25 +1,33 @@
 export const APP_CONFIG = {
   name: 'Joule',
   tagline: 'Precision nutrition & TDEE',
-  version: '0.1.0',
+  version: '0.2.0',
   exportSchemaVersion: 1,
 
   theme: {
     bg: '#000000',
-    surface: '#0B0D10',
-    surfaceElevated: '#12151A',
+    surface: '#111216',
+    surfaceElevated: '#17191F',
     border: 'rgba(255, 255, 255, 0.08)',
     borderStrong: 'rgba(255, 255, 255, 0.16)',
     accents: {
-      calories: '#F4F4F5', // crisp white-zinc
-      protein: '#38BDF8',  // sky-400
-      carbs: '#FBBF24',    // amber-400
-      fat: '#FB7185',      // rose-400
-      fiber: '#34D399',    // emerald-400
-      expenditure: '#A78BFA', // violet-400
-      weightTrend: '#2DD4BF', // teal-400
-      weightScale: '#71717A', // zinc-500
+      primary: '#FFFFFF',     // Crisp MacroFactor-style white CTA
+      interactive: '#5B8DEF', // Refined cobalt interactive accent
+      calories: '#F4F4F5',    // Crisp white-silver
+      protein: '#5B8DEF',     // Cobalt blue
+      carbs: '#34D399',       // Clean mint
+      fat: '#F59E0B',         // Warm amber
+      fiber: '#A78BFA',       // Soft violet
+      expenditure: '#FB7185', // Coral rose
+      weightTrend: '#38BDF8', // Sky blue
+      weightScale: '#636675', // Muted slate
     },
+  },
+
+  motion: {
+    sheetSpring: { type: 'spring' as const, stiffness: 620, damping: 42, mass: 0.55 },
+    rowSpring: { type: 'spring' as const, stiffness: 650, damping: 44, mass: 0.5 },
+    tabTransition: { duration: 0.08, ease: 'easeOut' as const },
   },
 
   defaults: {
@@ -42,7 +50,6 @@ export const APP_CONFIG = {
     binatUrl:
       import.meta.env.VITE_BINAT_API_URL ||
       'https://data.gov.il/api/3/action/datastore_search',
-    // Israel MOH Nutrition Database (BINAT / מאגר התזונה הלאומי) resource id on data.gov.il
     binatResourceId: 'c3cb0630-0650-46c1-a068-82d575c094b2',
     offUrl: import.meta.env.VITE_OFF_API_URL || 'https://world.openfoodfacts.org',
     offIlUrl: import.meta.env.VITE_OFF_IL_API_URL || 'https://il.openfoodfacts.org',
@@ -51,7 +58,7 @@ export const APP_CONFIG = {
   features: {
     cloudSync: false,
     accounts: false,
-    coachMode: false, // intentionally disabled by default per user-all-powerful philosophy
+    coachMode: false,
     barcodeScanner: true,
     markdownExport: true,
   },

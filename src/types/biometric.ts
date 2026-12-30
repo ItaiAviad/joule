@@ -28,6 +28,8 @@ export interface UserProfile {
   onboardingDismissed: boolean;
   /** User's custom gram presets for fast logging */
   customGramPresets?: number[];
+  /** Tabs pinned to the bottom navigation bar */
+  pinnedNavTabs?: ('dashboard' | 'log' | 'body' | 'recipes' | 'settings')[];
 }
 
 export interface WeightEntry {

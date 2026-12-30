@@ -107,7 +107,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         <button
           type="button"
           onClick={openNew}
-          className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-black transition active:scale-95"
+          className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black transition duration-100 active:scale-95"
         >
           <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
           <span>New Recipe</span>
@@ -318,7 +318,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           <button
             type="submit"
             disabled={!name.trim() || ingredients.length === 0}
-            className="w-full rounded-2xl bg-emerald-500 py-3 text-sm font-semibold text-black transition active:scale-[0.98] disabled:opacity-40"
+            className="w-full rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98] disabled:opacity-40"
           >
             Save Recipe
           </button>

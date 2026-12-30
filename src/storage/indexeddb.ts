@@ -1,6 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { APP_CONFIG } from '@/config/app';
-import { DEFAULT_DASHBOARD_LAYOUT, type WidgetLayoutItem } from '@/types/dashboard';
+import {
+  normalizeDashboardLayout,
+  type WidgetLayoutItem,
+} from '@/types/dashboard';
 import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
@@ -71,8 +74,9 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     return {
       profile: (profileRow?.value as UserProfile) ?? DEFAULT_PROFILE,
       targets: (targetsRow?.value as DailyTargets) ?? DEFAULT_TARGETS,
-      dashboardLayout:
-        (layoutRow?.value as WidgetLayoutItem[]) ?? DEFAULT_DASHBOARD_LAYOUT,
+      dashboardLayout: normalizeDashboardLayout(
+        layoutRow?.value as WidgetLayoutItem[] | undefined
+      ),
       foodLogs,
       weightEntries,
       customFoods,

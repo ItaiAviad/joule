@@ -204,7 +204,7 @@ export function CustomFoodSheet({
 
         <button
           type="submit"
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3 text-sm font-semibold text-black transition active:scale-[0.98]"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98]"
         >
           <Check className="h-4 w-4 stroke-[2.5]" />
           <span>Save & Log Food</span>

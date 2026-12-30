@@ -58,9 +58,9 @@ export function SwipeRow({ children, onDelete, onCopy }: SwipeRowProps) {
         dragConstraints={{ left: onDelete ? -110 : 0, right: onCopy ? 110 : 0 }}
         dragElastic={0.18}
         animate={{ x: swiped === 'left' ? -80 : swiped === 'right' ? 80 : 0 }}
-        transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+        transition={{ type: 'spring', stiffness: 650, damping: 44, mass: 0.5 }}
         onDragEnd={handleDragEnd}
-        className="relative z-10 bg-[#0B0D10]"
+        className="relative z-10 bg-[#111216]"
       >
         {children}
       </motion.div>

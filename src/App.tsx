@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { APP_CONFIG } from '@/config/app';
 import { useAppStore } from '@/store/useAppStore';
 import { lookupBarcodeUnified } from '@/providers/registry';
 import { DateHeader } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
 import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
+import { NutrientsSheet } from '@/components/dashboard/NutrientsSheet';
 import { HourlyTimeline } from '@/components/log/HourlyTimeline';
 import { FoodSearchSheet } from '@/components/food/FoodSearchSheet';
 import { BarcodeScannerSheet } from '@/components/food/BarcodeScannerSheet';
@@ -21,12 +23,14 @@ import type { FoodItem } from '@/types/nutrition';
 export function App() {
   const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [editingGrid, setEditingGrid] = useState(false);
 
   // Sheets state
   const [searchOpen, setSearchOpen] = useState(false);
   const [barcodeOpen, setBarcodeOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [customFoodOpen, setCustomFoodOpen] = useState(false);
+  const [nutrientsOpen, setNutrientsOpen] = useState(false);
   const [customFoodBarcode, setCustomFoodBarcode] = useState('');
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
@@ -43,9 +47,14 @@ export function App() {
     }
   }, [hydrated, profile.onboardingDismissed]);
 
+  const navigateTab = (tab: AppTab) => {
+    setEditingGrid(false);
+    setActiveTab(tab);
+  };
+
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2600);
+    setTimeout(() => setToast(null), 2200);
   };
 
   const handleBarcodeDetected = async (code: string) => {
@@ -73,20 +82,23 @@ export function App() {
 
   return (
     <MobilePreviewFrame>
-    <div className="min-h-dvh bg-black text-zinc-100">
-      <DateHeader />
+      <div className="min-h-dvh bg-black text-zinc-100">
+        <DateHeader
+          activeTab={activeTab}
+          editingGrid={editingGrid}
+          onToggleEditGrid={() => setEditingGrid((v) => !v)}
+        />
 
-      <main className="mx-auto max-w-lg px-4 pt-4 pb-28">
-        <AnimatePresence mode="wait">
+        <main className="mx-auto max-w-lg px-3.5 pt-3.5 pb-28">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.14, ease: 'easeOut' }}
+            transition={APP_CONFIG.motion.tabTransition}
           >
             {activeTab === 'dashboard' && (
               <WidgetGrid
+                editing={editingGrid}
                 handlers={{
                   onOpenSearch: () => {
                     setLogHour(undefined);
@@ -97,7 +109,8 @@ export function App() {
                     setLogHour(undefined);
                     setQuickAddOpen(true);
                   },
-                  onNavigateTab: setActiveTab,
+                  onOpenNutrients: () => setNutrientsOpen(true),
+                  onNavigateTab: navigateTab,
                 }}
               />
             )}
@@ -123,96 +136,113 @@ export function App() {
             {activeTab === 'body' && <BodyView />}
 
             {activeTab === 'settings' && (
-              <SettingsView onOpenOnboarding={() => setOnboardingOpen(true)} />
+              <SettingsView
+                onOpenOnboarding={() => setOnboardingOpen(true)}
+                onNavigateTab={navigateTab}
+                onStartEditGrid={() => {
+                  setActiveTab('dashboard');
+                  setEditingGrid(true);
+                }}
+              />
             )}
           </motion.div>
+        </main>
+
+        <BottomNav
+          activeTab={activeTab}
+          onSelectTab={navigateTab}
+          onQuickAdd={() => {
+            setLogHour(undefined);
+            setSearchOpen(true);
+          }}
+        />
+
+        {/* Global Toast */}
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ duration: 0.12 }}
+              className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/15 bg-[#17191F] px-4 py-2 text-xs font-medium text-zinc-100 shadow-xl"
+            >
+              {toast}
+            </motion.div>
+          )}
         </AnimatePresence>
-      </main>
 
-      <BottomNav
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onQuickAdd={() => {
-          setLogHour(undefined);
-          setSearchOpen(true);
-        }}
-      />
+        {/* Spring Bottom Sheets */}
+        <NutrientsSheet
+          open={nutrientsOpen}
+          onClose={() => setNutrientsOpen(false)}
+          onLogFood={() => {
+            setLogHour(undefined);
+            setSearchOpen(true);
+          }}
+          onEditTargets={() => navigateTab('settings')}
+        />
 
-      {/* Global Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/15 bg-[#12151A] px-4 py-2 text-xs font-medium text-zinc-100 shadow-xl"
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <FoodSearchSheet
+          open={searchOpen}
+          defaultHour={logHour}
+          onClose={() => setSearchOpen(false)}
+          onSelectFood={(food) => {
+            setSearchOpen(false);
+            setSelectedFood(food);
+          }}
+          onOpenBarcode={() => {
+            setSearchOpen(false);
+            setBarcodeOpen(true);
+          }}
+          onOpenQuickAdd={() => {
+            setSearchOpen(false);
+            setQuickAddOpen(true);
+          }}
+          onOpenCustomFood={() => {
+            setSearchOpen(false);
+            setCustomFoodBarcode('');
+            setCustomFoodOpen(true);
+          }}
+        />
 
-      {/* Modals & Spring Bottom Sheets */}
-      <FoodSearchSheet
-        open={searchOpen}
-        defaultHour={logHour}
-        onClose={() => setSearchOpen(false)}
-        onSelectFood={(food) => {
-          setSearchOpen(false);
-          setSelectedFood(food);
-        }}
-        onOpenBarcode={() => {
-          setSearchOpen(false);
-          setBarcodeOpen(true);
-        }}
-        onOpenQuickAdd={() => {
-          setSearchOpen(false);
-          setQuickAddOpen(true);
-        }}
-        onOpenCustomFood={() => {
-          setSearchOpen(false);
-          setCustomFoodBarcode('');
-          setCustomFoodOpen(true);
-        }}
-      />
+        <BarcodeScannerSheet
+          open={barcodeOpen}
+          onClose={() => setBarcodeOpen(false)}
+          onDetected={(code) => void handleBarcodeDetected(code)}
+        />
 
-      <BarcodeScannerSheet
-        open={barcodeOpen}
-        onClose={() => setBarcodeOpen(false)}
-        onDetected={(code) => void handleBarcodeDetected(code)}
-      />
+        <PortionPickerSheet
+          food={selectedFood}
+          defaultHour={logHour}
+          onClose={() => setSelectedFood(null)}
+          onLogged={() => {
+            setSelectedFood(null);
+            showToast('Logged to timeline');
+          }}
+        />
 
-      <PortionPickerSheet
-        food={selectedFood}
-        defaultHour={logHour}
-        onClose={() => setSelectedFood(null)}
-        onLogged={() => {
-          setSelectedFood(null);
-          showToast('Logged to timeline');
-        }}
-      />
+        <QuickAddSheet
+          open={quickAddOpen}
+          defaultHour={logHour}
+          onClose={() => setQuickAddOpen(false)}
+        />
 
-      <QuickAddSheet
-        open={quickAddOpen}
-        defaultHour={logHour}
-        onClose={() => setQuickAddOpen(false)}
-      />
+        <CustomFoodSheet
+          open={customFoodOpen}
+          initialBarcode={customFoodBarcode}
+          onClose={() => setCustomFoodOpen(false)}
+          onCreated={(food) => {
+            setCustomFoodOpen(false);
+            setSelectedFood(food);
+          }}
+        />
 
-      <CustomFoodSheet
-        open={customFoodOpen}
-        initialBarcode={customFoodBarcode}
-        onClose={() => setCustomFoodOpen(false)}
-        onCreated={(food) => {
-          setCustomFoodOpen(false);
-          setSelectedFood(food);
-        }}
-      />
-
-      <OnboardingModal
-        open={onboardingOpen}
-        onClose={() => setOnboardingOpen(false)}
-      />
-    </div>
+        <OnboardingModal
+          open={onboardingOpen}
+          onClose={() => setOnboardingOpen(false)}
+        />
+      </div>
     </MobilePreviewFrame>
   );
 }

@@ -83,7 +83,7 @@ export function BodyView() {
   return (
     <div className="space-y-4">
       {/* Weigh-in Card */}
-      <div className="surface-card rounded-3xl p-5">
+      <div className="surface-card rounded-2xl p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
@@ -141,7 +141,7 @@ export function BodyView() {
           />
           <button
             type="submit"
-            className="flex items-center gap-1 rounded-xl bg-teal-400 px-3.5 py-2.5 text-sm font-semibold text-black transition active:scale-95"
+            className="flex items-center gap-1 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-black transition duration-100 active:scale-95"
           >
             <Check className="h-4 w-4 stroke-[2.5]" />
           </button>
@@ -149,7 +149,7 @@ export function BodyView() {
       </div>
 
       {/* Formula TDEE Breakdown (Full user control over BMR, NEAT, EAT, TEF) */}
-      <div className="surface-card space-y-4 rounded-3xl p-5">
+      <div className="surface-card space-y-4 rounded-2xl p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
@@ -282,7 +282,7 @@ export function BodyView() {
       </div>
 
       {/* Adaptive Observed TDEE Card */}
-      <div className="surface-card space-y-3 rounded-3xl p-5">
+      <div className="surface-card space-y-3 rounded-2xl p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
@@ -330,7 +330,7 @@ export function BodyView() {
 
       {/* Optional 1-Tap Target Presets (Manual, Zero Coach Nagging) */}
       {activeTdeeForPreset && (
-        <div className="surface-card space-y-2.5 rounded-3xl p-4">
+        <div className="surface-card space-y-2.5 rounded-2xl p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
             <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
             <span>Optional 1-Tap Target Presets (2.0g/kg Protein)</span>
@@ -366,7 +366,7 @@ export function BodyView() {
 
       {/* Recent weigh-ins */}
       {weightEntries.length > 0 && (
-        <div className="surface-card space-y-2 rounded-3xl p-4">
+        <div className="surface-card space-y-2 rounded-2xl p-4">
           <div className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
             Recent Weigh-ins
           </div>
