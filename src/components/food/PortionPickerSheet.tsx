@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Check, Clock } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
-import { currentTimeSlot, formatHour } from '@/core/dates';
+import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
 interface PortionPickerSheetProps {
@@ -243,23 +244,7 @@ export function PortionPickerSheet({
         )}
 
         {/* Time slot */}
-        <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2">
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <Clock className="h-3.5 w-3.5" />
-            <span>Log Hour</span>
-          </div>
-          <select
-            value={hour}
-            onChange={(e) => setHour(Number(e.target.value))}
-            className="tabular rounded-lg bg-[#12151A] px-2.5 py-1 text-xs font-medium text-zinc-200 focus:outline-none"
-          >
-            {Array.from({ length: 24 }, (_, h) => (
-              <option key={h} value={h}>
-                {formatHour(h)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <TimeSlotPicker hour={hour} onChange={setHour} />
 
         <button
           type="button"

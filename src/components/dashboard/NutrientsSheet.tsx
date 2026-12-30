@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Plus, Sliders } from 'lucide-react';
+import { ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { sumLogEntries } from '@/core/nutrition';
 import { useAppStore } from '@/store/useAppStore';
@@ -9,14 +9,12 @@ import { MacroBar } from '@/components/ui/MacroBar';
 interface NutrientsSheetProps {
   open: boolean;
   onClose: () => void;
-  onLogFood: () => void;
   onEditTargets: () => void;
 }
 
 export function NutrientsSheet({
   open,
   onClose,
-  onLogFood,
   onEditTargets,
 }: NutrientsSheetProps) {
   const { foodLogs, selectedDate, targets } = useAppStore();
@@ -136,18 +134,6 @@ export function NutrientsSheet({
             ))}
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onLogFood();
-          }}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98]"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          <span>Log Food</span>
-        </button>
       </div>
     </BottomSheet>
   );

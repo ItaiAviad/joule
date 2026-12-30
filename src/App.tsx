@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { APP_CONFIG } from '@/config/app';
 import { useAppStore } from '@/store/useAppStore';
 import { lookupBarcodeUnified } from '@/providers/registry';
 import { DateHeader } from '@/components/layout/DateHeader';
@@ -90,12 +89,7 @@ export function App() {
         />
 
         <main className="mx-auto max-w-2xl px-3.5 pt-3.5 pb-28">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 3 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={APP_CONFIG.motion.tabTransition}
-          >
+          <div key={activeTab} className="animate-[fadeIn_90ms_ease-out]">
             {activeTab === 'dashboard' && (
               <WidgetGrid
                 editing={editingGrid}
@@ -145,7 +139,7 @@ export function App() {
                 }}
               />
             )}
-          </motion.div>
+          </div>
         </main>
 
         <BottomNav
@@ -176,10 +170,6 @@ export function App() {
         <NutrientsSheet
           open={nutrientsOpen}
           onClose={() => setNutrientsOpen(false)}
-          onLogFood={() => {
-            setLogHour(undefined);
-            setSearchOpen(true);
-          }}
           onEditTargets={() => navigateTab('settings')}
         />
 

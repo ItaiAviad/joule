@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
-import { currentTimeSlot, formatHour } from '@/core/dates';
+import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -125,18 +126,9 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
             placeholder="Fiber (g)"
             className={inputCls}
           />
-          <select
-            value={hour}
-            onChange={(e) => setHour(Number(e.target.value))}
-            className={inputCls}
-          >
-            {Array.from({ length: 24 }, (_, h) => (
-              <option key={h} value={h} className="bg-[#0B0D10]">
-                {formatHour(h)}
-              </option>
-            ))}
-          </select>
         </div>
+
+        <TimeSlotPicker hour={hour} onChange={setHour} />
 
         <button
           type="submit"
