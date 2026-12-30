@@ -156,7 +156,7 @@ export function BottomNav({
           onPointerMove={handlePointerMove}
           onPointerUp={() => handlePointerEnd(id)}
           onPointerCancel={() => setDraggingId(null)}
-          className={`relative flex flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[10px] font-medium ${
+          className={`relative flex h-12 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] leading-none font-medium ${
             isDragging
               ? 'scale-105 bg-[#7C6CF6]/25 text-white ring-1 ring-[#7C6CF6]'
               : isSelected
@@ -193,9 +193,9 @@ export function BottomNav({
           haptics.tap();
           onSelectTab(id);
         }}
-        className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium active:scale-95 ${
-          showLabels ? 'py-2' : 'py-2.5'
-        } ${active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
+        className={`flex h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] leading-none font-medium active:scale-95 ${
+          active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
+        }`}
       >
         <Icon
           className={`${showLabels ? 'h-[19px] w-[19px]' : 'h-[21px] w-[21px]'} ${
@@ -220,14 +220,16 @@ export function BottomNav({
                   haptics.tap();
                   void updateProfile({ showNavLabels: !showLabels });
                 }}
-                className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold active:scale-95 ${
+                className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[11px] leading-none font-semibold active:scale-95 ${
                   showLabels
                     ? 'bg-[#7C6CF6]/25 text-white'
                     : 'bg-[#262B3C] text-zinc-400 hover:text-white'
                 }`}
               >
                 <span>Labels</span>
-                <span className="text-[10px] opacity-75">{showLabels ? 'On' : 'Off'}</span>
+                <span className="inline-block w-5 text-center opacity-75">
+                  {showLabels ? 'On' : 'Off'}
+                </span>
               </button>
 
               <div className="flex shrink-0 items-center gap-1.5">
