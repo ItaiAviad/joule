@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import {
   Activity,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   BookOpen,
   ChevronRight,
   Clock,
@@ -10,9 +12,12 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  LayoutDashboard,
   LayoutGrid,
+  Menu,
   Navigation,
   PieChart,
+  Plus,
   RotateCcw,
   Sliders,
   Trash2,
@@ -39,12 +44,17 @@ interface SettingsViewProps {
   onStartEditGrid: () => void;
 }
 
-const OPTIONAL_NAV_TABS: { id: NavTabId; label: string; desc: string; icon: typeof Clock }[] = [
-  { id: 'log', label: 'Log', desc: 'Hourly food log', icon: Clock },
-  { id: 'nutrients', label: 'Nutrients', desc: 'Macros and micronutrients', icon: PieChart },
-  { id: 'body', label: 'Body', desc: 'Weight and expenditure', icon: Activity },
-  { id: 'recipes', label: 'Recipes', desc: 'Saved recipes', icon: BookOpen },
-];
+const ALL_NAV_TABS: Record<
+  NavTabId,
+  { label: string; desc: string; icon: typeof Clock; locked?: boolean }
+> = {
+  dashboard: { label: 'Home', desc: 'Dashboard', icon: LayoutDashboard, locked: true },
+  log: { label: 'Log', desc: 'Hourly food log', icon: Clock },
+  nutrients: { label: 'Nutrients', desc: 'Macros and micronutrients', icon: PieChart },
+  body: { label: 'Body', desc: 'Weight and expenditure', icon: Activity },
+  recipes: { label: 'Recipes', desc: 'Saved recipes', icon: BookOpen },
+  settings: { label: 'More', desc: 'Library and settings', icon: Menu, locked: true },
+};
 
 export function SettingsView({
   onOpenOnboarding,
@@ -79,12 +89,23 @@ export function SettingsView({
   };
 
   const togglePinnedTab = async (tabId: NavTabId) => {
+    if (ALL_NAV_TABS[tabId].locked) return;
     haptics.tap();
     const isPinned = pinnedTabs.includes(tabId);
     const next: NavTabId[] = isPinned
       ? pinnedTabs.filter((t) => t !== tabId)
-      : [...pinnedTabs.filter((t) => t !== 'settings'), tabId, 'settings'];
+      : [...pinnedTabs, tabId];
     await updateProfile({ pinnedNavTabs: next });
+  };
+
+  const movePinnedTab = async (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= pinnedTabs.length) return;
+    haptics.tap();
+    const copy = [...pinnedTabs];
+    const [item] = copy.splice(idx, 1);
+    copy.splice(target, 0, item!);
+    await updateProfile({ pinnedNavTabs: copy });
   };
 
   const handleExportJson = async () => {
@@ -274,42 +295,137 @@ export function SettingsView({
   }
 
   if (section === 'navigation') {
+    const allIds: NavTabId[] = ['dashboard', 'log', 'nutrients', 'body', 'recipes', 'settings'];
+    const hiddenTabs = allIds.filter((id) => !pinnedTabs.includes(id));
+    const splitIdx = Math.ceil(pinnedTabs.length / 2);
+
     return (
       <div className="space-y-4">
         {subHeader('Navigation')}
-        <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          {OPTIONAL_NAV_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const checked = pinnedTabs.includes(tab.id);
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => void togglePinnedTab(tab.id)}
-                className="flex w-full items-center justify-between px-4 py-3.5 text-left transition active:bg-white/[0.02]"
-              >
-                <div className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 text-zinc-400" />
-                  <div>
-                    <div className="text-sm font-medium text-zinc-100">{tab.label}</div>
-                    <div className="text-[11px] text-zinc-500">{tab.desc}</div>
+
+        {/* Live Bottom Bar Preview */}
+        <div className="surface-card rounded-2xl p-3">
+          <div className="mb-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+            Preview
+          </div>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center rounded-xl border border-white/[0.08] bg-[#161820] px-2 py-2">
+            <div className="flex items-center justify-around">
+              {pinnedTabs.slice(0, splitIdx).map((id) => {
+                const Icon = ALL_NAV_TABS[id].icon;
+                return (
+                  <div key={id} className="flex flex-col items-center gap-0.5 text-[10px] text-zinc-300">
+                    <Icon className="h-4 w-4" />
+                    <span>{ALL_NAV_TABS[id].label}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mx-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#7C6CF6] text-white">
+              <Plus className="h-4 w-4" />
+            </div>
+            <div className="flex items-center justify-around">
+              {pinnedTabs.slice(splitIdx).map((id) => {
+                const Icon = ALL_NAV_TABS[id].icon;
+                return (
+                  <div key={id} className="flex flex-col items-center gap-0.5 text-[10px] text-zinc-300">
+                    <Icon className="h-4 w-4" />
+                    <span>{ALL_NAV_TABS[id].label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Active Tabs (Exact Order) */}
+        <div className="space-y-1.5">
+          <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+            Visible Order
+          </div>
+          <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
+            {pinnedTabs.map((id, idx) => {
+              const meta = ALL_NAV_TABS[id];
+              const Icon = meta.icon;
+              const side = idx < splitIdx ? 'Left' : 'Right';
+              return (
+                <div key={id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Icon className="h-4 w-4 shrink-0 text-[#9D7BFF]" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium text-white">{meta.label}</div>
+                      <div className="text-[10px] text-zinc-500">
+                        {side} of +
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => void movePinnedTab(idx, -1)}
+                      aria-label={`Move ${meta.label} left`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-200 disabled:opacity-25"
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === pinnedTabs.length - 1}
+                      onClick={() => void movePinnedTab(idx, 1)}
+                      aria-label={`Move ${meta.label} right`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-200 disabled:opacity-25"
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </button>
+                    {!meta.locked && (
+                      <button
+                        type="button"
+                        onClick={() => void togglePinnedTab(id)}
+                        className="ml-1 h-9 rounded-xl bg-rose-500/15 px-2.5 text-xs font-medium text-rose-400"
+                      >
+                        Hide
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div
-                  className={`flex h-6 w-11 items-center rounded-full p-0.5 transition duration-150 ${
-                    checked ? 'bg-[#5B8DEF]' : 'bg-white/10'
-                  }`}
-                >
-                  <div
-                    className={`h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 ${
-                      checked ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </div>
-              </button>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
+
+        {/* Hidden Tabs */}
+        {hiddenTabs.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+              Hidden
+            </div>
+            <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
+              {hiddenTabs.map((id) => {
+                const meta = ALL_NAV_TABS[id];
+                const Icon = meta.icon;
+                return (
+                  <div key={id} className="flex items-center justify-between px-3.5 py-2.5">
+                    <div className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 text-zinc-500" />
+                      <div>
+                        <div className="text-sm font-medium text-zinc-200">{meta.label}</div>
+                        <div className="text-[11px] text-zinc-500">{meta.desc}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void togglePinnedTab(id)}
+                      className="flex h-9 items-center gap-1 rounded-xl bg-[#7C6CF6] px-3 text-xs font-semibold text-white"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     );
   }

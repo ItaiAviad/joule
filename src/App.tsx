@@ -29,8 +29,10 @@ export function App() {
   const swipeStart = useRef<{ x: number; y: number; ignored: boolean } | null>(null);
 
   const orderedTabs = useMemo<AppTab[]>(() => {
-    const raw = profile.pinnedNavTabs?.length ? profile.pinnedNavTabs : DEFAULT_PINNED_TABS;
-    return Array.from(new Set<AppTab>(['dashboard', ...raw, 'settings']));
+    const base = profile.pinnedNavTabs?.length ? [...profile.pinnedNavTabs] : [...DEFAULT_PINNED_TABS];
+    if (!base.includes('dashboard')) base.unshift('dashboard');
+    if (!base.includes('settings')) base.push('settings');
+    return Array.from(new Set<AppTab>(base));
   }, [profile.pinnedNavTabs]);
 
   // Sheets state

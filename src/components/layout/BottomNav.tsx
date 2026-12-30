@@ -23,11 +23,11 @@ const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard }
 export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps) {
   const { profile } = useAppStore();
 
-  // Always keep 'dashboard' and 'settings' (More) accessible; user customizes the rest
-  const rawPinned = profile.pinnedNavTabs?.length ? profile.pinnedNavTabs : DEFAULT_PINNED_TABS;
-  const pinned: NavTabId[] = Array.from(
-    new Set<NavTabId>(['dashboard', ...rawPinned, 'settings'])
-  );
+  // Respect user's exact pinned tab order (ensuring dashboard & settings remain present)
+  const base = profile.pinnedNavTabs?.length ? [...profile.pinnedNavTabs] : [...DEFAULT_PINNED_TABS];
+  if (!base.includes('dashboard')) base.unshift('dashboard');
+  if (!base.includes('settings')) base.push('settings');
+  const pinned: NavTabId[] = Array.from(new Set<NavTabId>(base));
 
   // Split symmetrically around the center + FAB
   const splitIdx = Math.ceil(pinned.length / 2);
