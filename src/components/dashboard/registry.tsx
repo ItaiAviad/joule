@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Clock, Flame, Plus, Scale, ScanBarcode, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
+import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { sumLogEntries } from '@/core/nutrition';
 import { computeAdaptiveTdee, computeFormulaTdee, computeWeightTrend } from '@/core/tdee';
@@ -75,46 +76,44 @@ function CaloriesMacrosWidget({
   return (
     <div className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4">
       {/* Header row */}
-      <div className="flex items-center justify-between">
+      <button
+        type="button"
+        onClick={onOpenNutrients}
+        className="flex w-full items-center justify-between text-left"
+      >
+        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+          Nutrition
+        </span>
+        <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+      </button>
+
+      {/* MacroFactor-style Ring (tap ring to flip Remaining/Consumed) + Macro Stack */}
+      <div className="mt-3 flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            setShowRemaining((v) => !v);
+          }}
+          aria-label="Toggle remaining or consumed calories"
+          className="shrink-0 rounded-full transition duration-100 active:scale-95"
+        >
+          <RingGauge
+            value={totals.calories}
+            max={targets.calories}
+            size={104}
+            strokeWidth={8}
+            color={accents.calories}
+            centerTop={ringTop}
+            centerBottom={ringSub}
+          />
+        </button>
+
         <button
           type="button"
           onClick={onOpenNutrients}
-          className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase hover:text-zinc-200"
+          className="min-w-0 flex-1 space-y-2.5 text-left"
         >
-          <span>Nutrition</span>
-          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowRemaining((v) => !v)}
-          className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-zinc-400 transition duration-100 hover:text-zinc-200"
-        >
-          {showRemaining ? 'Remaining' : 'Consumed'}
-        </button>
-      </div>
-
-      {/* MacroFactor-style Ring + Macro Stack */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onOpenNutrients}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') onOpenNutrients();
-        }}
-        className="mt-3 flex cursor-pointer items-center gap-4"
-      >
-        <RingGauge
-          value={totals.calories}
-          max={targets.calories}
-          size={104}
-          strokeWidth={8}
-          color={accents.calories}
-          centerTop={ringTop}
-          centerBottom={ringSub}
-        />
-
-        <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex items-baseline justify-between border-b border-white/[0.06] pb-1.5">
             <span className="text-[11px] text-zinc-500">Target</span>
             <span className="tabular text-xs font-semibold text-zinc-200">
@@ -129,7 +128,7 @@ function CaloriesMacrosWidget({
           <MacroBar label="Carbs" value={totals.carbs} target={targets.carbs} color={accents.carbs} compact />
           <MacroBar label="Fat" value={totals.fat} target={targets.fat} color={accents.fat} compact />
           <MacroBar label="Fiber" value={totals.fiber} target={targets.fiber} color={accents.fiber} compact />
-        </div>
+        </button>
       </div>
     </div>
   );
