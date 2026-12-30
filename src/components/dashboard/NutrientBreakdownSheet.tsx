@@ -124,18 +124,19 @@ export function NutrientBreakdownSheet({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-label={`Sort by ${opt.label.toLowerCase()}`}
+                    title={opt.label}
                     onClick={() => {
                       haptics.tap();
                       setSortMode(opt.id);
                     }}
-                    className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium active:scale-95 ${
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
                       active
                         ? 'bg-[#7C6CF6] text-white'
                         : 'bg-[#222636] text-zinc-300 hover:text-white'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{opt.label}</span>
+                    <Icon className="h-4 w-4" />
                   </button>
                 );
               })}
