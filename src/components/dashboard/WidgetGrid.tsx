@@ -139,12 +139,47 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   return (
     <div className="space-y-3">
       {editing && (
-        <div className="flex items-center justify-between rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-[11px] text-zinc-200">
-          <span>
-            {selectedWidget
-              ? `Tap any grid cell to move "${WIDGET_REGISTRY[selectedWidget.id]?.title}" or tap another tile to swap`
-              : 'Tap a tile to move/resize, or drag onto any cell'}
-          </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            {selectedWidget ? (
+              <div className="surface-elevated flex items-center justify-between gap-2 rounded-xl px-3 py-1.5">
+                <span className="truncate text-xs font-medium text-white">
+                  {WIDGET_REGISTRY[selectedWidget.id]?.title}
+                </span>
+                <div className="flex items-center gap-1">
+                  {WIDGET_REGISTRY[selectedWidget.id]?.allowedSizes.map((sz) => {
+                    const active =
+                      selectedWidget.colSpan === sz.colSpan &&
+                      selectedWidget.rowSpan === sz.rowSpan;
+                    return (
+                      <button
+                        key={sz.label}
+                        type="button"
+                        onClick={() => resizeWidget(selectedWidget.id, sz.colSpan, sz.rowSpan)}
+                        className={`tabular rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+                          active
+                            ? 'bg-[#5B8DEF] text-white'
+                            : 'bg-white/[0.06] text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {sz.label}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => toggleVisible(selectedWidget.id, false)}
+                    aria-label="Hide tile"
+                    className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <span className="text-[11px] text-zinc-500">Tap or drag tiles</span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -152,50 +187,12 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               setSelectedId(null);
               void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
             }}
-            title="Reset default grid"
-            className="ml-2 flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[10px] font-medium text-zinc-200 hover:bg-white/15"
+            title="Reset grid"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-[#161820] px-2.5 text-[11px] font-medium text-zinc-300 hover:text-white"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>
           </button>
-        </div>
-      )}
-
-      {/* Selected widget compact size/hide toolbar */}
-      {editing && selectedWidget && (
-        <div className="surface-elevated flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-          <span className="truncate text-xs font-medium text-white">
-            {WIDGET_REGISTRY[selectedWidget.id]?.title}
-          </span>
-          <div className="flex items-center gap-1">
-            {WIDGET_REGISTRY[selectedWidget.id]?.allowedSizes.map((sz) => {
-              const active =
-                selectedWidget.colSpan === sz.colSpan &&
-                selectedWidget.rowSpan === sz.rowSpan;
-              return (
-                <button
-                  key={sz.label}
-                  type="button"
-                  onClick={() => resizeWidget(selectedWidget.id, sz.colSpan, sz.rowSpan)}
-                  className={`tabular rounded-lg px-2 py-1 text-[11px] font-medium transition ${
-                    active
-                      ? 'bg-[#5B8DEF] text-white'
-                      : 'bg-white/[0.06] text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  {sz.label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => toggleVisible(selectedWidget.id, false)}
-              aria-label="Hide tile"
-              className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
-            >
-              <EyeOff className="h-3.5 w-3.5" />
-            </button>
-          </div>
         </div>
       )}
 
@@ -307,7 +304,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
       {/* Hidden widgets tray in Edit Mode */}
       {editing && hiddenItems.length > 0 && (
         <div className="space-y-2 pt-2">
-          <div className="text-[11px] font-medium text-zinc-500">Hidden Tiles (tap to add)</div>
+          <div className="text-[11px] font-medium text-zinc-500">Hidden</div>
           <div className="flex flex-wrap gap-2">
             {hiddenItems.map((item) => {
               const def = WIDGET_REGISTRY[item.id];

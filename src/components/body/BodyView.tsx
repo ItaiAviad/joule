@@ -208,7 +208,7 @@ export function BodyView() {
             )}
           </>
         ) : (
-          <p className="text-xs text-zinc-500">Log your first weigh-in above to calculate BMR, NEAT, EAT & TEF.</p>
+          <p className="text-xs text-zinc-500">Log weight above to calculate.</p>
         )}
 
         {/* Direct inline controls for TDEE factors */}
@@ -322,7 +322,7 @@ export function BodyView() {
         <div className="surface-card space-y-2.5 rounded-2xl p-4">
           <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
             <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Optional 1-Tap Target Presets (2.0g/kg Protein)</span>
+            <span>Target Presets</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <button

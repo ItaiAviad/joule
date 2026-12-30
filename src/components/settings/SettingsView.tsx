@@ -53,7 +53,6 @@ export function SettingsView({
     targets,
     profile,
     recipes,
-    customFoods,
     updateTargets,
     updateProfile,
     exportBackup,
@@ -167,7 +166,7 @@ export function SettingsView({
   if (section === 'targets') {
     return (
       <div className="space-y-4">
-        {subHeader('Daily Targets', 'Manual control — never auto-overwritten')}
+        {subHeader('Daily Targets')}
         <div className="surface-card grid grid-cols-2 gap-3 rounded-2xl p-4">
           <div>
             <label className="text-[10px] font-medium text-zinc-400 uppercase">Calories (kcal)</label>
@@ -232,7 +231,7 @@ export function SettingsView({
   if (section === 'navigation') {
     return (
       <div className="space-y-4">
-        {subHeader('Bottom Navigation Bar', 'Choose which tabs appear at the bottom')}
+        {subHeader('Bottom Bar')}
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           {OPTIONAL_NAV_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -266,9 +265,6 @@ export function SettingsView({
             );
           })}
         </div>
-        <p className="px-1 text-[11px] text-zinc-500">
-          Home, the center + button, and More always stay accessible. Unpinned pages stay 1 tap away at the top of More.
-        </p>
       </div>
     );
   }
@@ -276,7 +272,7 @@ export function SettingsView({
   if (section === 'presets') {
     return (
       <div className="space-y-4">
-        {subHeader('Portion & Gram Presets', 'Quick-tap chips in the portion picker')}
+        {subHeader('Gram Presets')}
         {statusMsg && (
           <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
             {statusMsg}
@@ -306,7 +302,7 @@ export function SettingsView({
   if (section === 'data') {
     return (
       <div className="space-y-4">
-        {subHeader('Data & Portability', 'Local IndexedDB · Human, script & LLM exports')}
+        {subHeader('Data & Backup')}
         {statusMsg && (
           <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
             {statusMsg}
@@ -437,7 +433,7 @@ export function SettingsView({
           <Row
             icon={BookOpen}
             title="Recipes"
-            subtitle="Multi-ingredient foods (per serving & per 100g)"
+            subtitle="Saved multi-ingredient foods"
             badge={`${recipes.length}`}
             onClick={() => onNavigateTab('recipes')}
           />
@@ -445,15 +441,15 @@ export function SettingsView({
             <Row
               icon={Activity}
               title="Body & TDEE"
-              subtitle="Weight trend, Formula & Adaptive TDEE"
+              subtitle="Weight & expenditure"
               onClick={() => onNavigateTab('body')}
             />
           )}
           {!pinnedTabs.includes('log') && (
             <Row
               icon={Clock}
-              title="Food Log Timeline"
-              subtitle="Hourly food log & copy yesterday"
+              title="Food Log"
+              subtitle="Hourly timeline"
               onClick={() => onNavigateTab('log')}
             />
           )}
@@ -489,8 +485,8 @@ export function SettingsView({
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
             icon={User}
-            title="Profile & Quick Setup"
-            subtitle="Age, height, BF%, activity level (optional)"
+            title="Profile & Setup"
+            subtitle="Age, height, BF%, activity"
             onClick={onOpenOnboarding}
           />
         </div>
@@ -504,14 +500,14 @@ export function SettingsView({
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
             icon={Navigation}
-            title="Bottom Navigation Bar"
-            subtitle="Pin or unpin tabs (e.g. Recipes, Body, Log)"
+            title="Bottom Bar"
+            subtitle="Pin or hide tabs"
             onClick={() => setSection('navigation')}
           />
           <Row
             icon={LayoutGrid}
-            title="Home Grid Layout"
-            subtitle="Place & resize widgets on the 4-column grid"
+            title="Home Grid"
+            subtitle="Arrange & resize tiles"
             onClick={onStartEditGrid}
           />
         </div>
@@ -526,7 +522,7 @@ export function SettingsView({
           <Row
             icon={Database}
             title="Export & Backup"
-            subtitle={`JSON, LLM Markdown, CSV · ${customFoods.length} custom foods`}
+            subtitle={`JSON · Markdown · CSV`}
             onClick={() => setSection('data')}
           />
         </div>

@@ -69,8 +69,7 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Quick Add Macros"
-      subtitle="Log raw calories or macros without searching"
+      title="Quick Add"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
         <input

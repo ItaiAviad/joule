@@ -102,7 +102,7 @@ export function BarcodeScannerSheet({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Scan Barcode" subtitle="Global EAN / UPC (IL, EU, US)">
+    <BottomSheet open={open} onClose={onClose} title="Scan Barcode">
       <div className="space-y-4">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
           <video

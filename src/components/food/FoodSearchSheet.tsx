@@ -247,7 +247,7 @@ export function FoodSearchSheet({
 
             <div className="space-y-2">
               <div className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
-                Offline Staples & Israeli Groceries
+                Staples
               </div>
               <div className="space-y-1.5">{localResults.map(renderFoodRow)}</div>
             </div>
@@ -255,7 +255,7 @@ export function FoodSearchSheet({
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] text-zinc-500">
-              <span>{combinedResults.length} results · Local, BINAT, OFF &amp; USDA</span>
+              <span>{combinedResults.length} results</span>
               {loadingRemote && <span>Searching online...</span>}
             </div>
             {combinedResults.length === 0 && !loadingRemote ? (
