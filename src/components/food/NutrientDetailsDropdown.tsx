@@ -33,7 +33,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
         className="flex w-full items-center justify-between px-3.5 py-2.5 text-left active:scale-[0.99]"
       >
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-zinc-200">All Nutrients</span>
+          <span className="text-xs font-medium text-zinc-200">Nutrients</span>
           {nonZeroCount > 0 && (
             <span className="tabular rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
               {nonZeroCount}
