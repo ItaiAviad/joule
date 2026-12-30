@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
+import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
 interface EditLogEntrySheetProps {
@@ -141,13 +142,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   };
 
   const accents = APP_CONFIG.theme.accents;
-  const extraMicros = [
-    { label: 'Sugar', val: preview.sugar, unit: 'g' },
-    { label: 'Sat Fat', val: preview.saturatedFat, unit: 'g' },
-    { label: 'Sodium', val: preview.sodium, unit: 'mg' },
-    { label: 'Potassium', val: preview.potassium, unit: 'mg' },
-    { label: 'Caffeine', val: preview.caffeine, unit: 'mg' },
-  ].filter((m) => (m.val ?? 0) > 0);
 
   return (
     <BottomSheet
@@ -200,21 +194,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           ))}
         </div>
 
-        {/* Extra label nutrients if present */}
-        {extraMicros.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {extraMicros.map((m) => (
-              <span
-                key={m.label}
-                className="tabular rounded-lg bg-white/[0.04] px-2 py-1 text-[11px] text-zinc-300"
-              >
-                <span className="text-zinc-500">{m.label} </span>
-                {m.val}
-                {m.unit}
-              </span>
-            ))}
-          </div>
-        )}
+        {/* All label nutrients collapsible dropdown */}
+        <NutrientDetailsDropdown nutrients={preview} />
 
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (

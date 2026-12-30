@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import {
+  NUTRIENT_SECTION_ORDER,
+  TRACKABLE_NUTRIENTS,
+} from '@/core/nutrientsCatalog';
+import { haptics } from '@/core/haptics';
+import type { NutrientProfile } from '@/types/nutrition';
+
+interface NutrientDetailsDropdownProps {
+  nutrients: NutrientProfile;
+}
+
+export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+
+  const nonZeroCount = TRACKABLE_NUTRIENTS.filter((n) => {
+    const v = nutrients[n.key];
+    return typeof v === 'number' && v > 0;
+  }).length;
+
+  const effectiveShowAll = showAll || nonZeroCount === 0;
+
+  return (
+    <div className="rounded-2xl bg-white/[0.04]">
+      <button
+        type="button"
+        onClick={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
+        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-zinc-200">All Nutrients</span>
+          {nonZeroCount > 0 && (
+            <span className="tabular rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+              {nonZeroCount}
+            </span>
+          )}
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 text-zinc-400 transition-transform duration-150 ${
+            open ? 'rotate-180 text-white' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="space-y-3 px-3.5 pb-3.5">
+          {nonZeroCount > 0 && nonZeroCount < TRACKABLE_NUTRIENTS.length && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setShowAll((v) => !v);
+                }}
+                className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-white/[0.1] hover:text-white"
+              >
+                {effectiveShowAll ? 'Reported only' : `Show all (${TRACKABLE_NUTRIENTS.length})`}
+              </button>
+            </div>
+          )}
+
+          {NUTRIENT_SECTION_ORDER.map((section) => {
+            const items = TRACKABLE_NUTRIENTS.filter((n) => {
+              if (n.section !== section) return false;
+              if (effectiveShowAll) return true;
+              const v = nutrients[n.key];
+              return typeof v === 'number' && v > 0;
+            });
+            if (items.length === 0) return null;
+
+            return (
+              <div key={section} className="space-y-1">
+                <div className="text-[10px] font-semibold tracking-wide text-zinc-500 uppercase">
+                  {section}
+                </div>
+                <div className="divide-y divide-white/[0.04] rounded-xl bg-white/[0.03] px-3">
+                  {items.map((n) => {
+                    const raw = nutrients[n.key];
+                    const hasVal = typeof raw === 'number';
+                    return (
+                      <div
+                        key={n.key}
+                        className="flex items-center justify-between py-1.5 text-xs"
+                      >
+                        <span className="text-zinc-300">{n.label}</span>
+                        <span
+                          className={`tabular font-medium ${
+                            hasVal && raw > 0 ? 'text-white' : 'text-zinc-600'
+                          }`}
+                        >
+                          {hasVal ? `${raw} ${n.unit}` : '—'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

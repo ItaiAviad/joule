@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
+import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
 interface PortionPickerSheetProps {
@@ -203,6 +204,9 @@ export function PortionPickerSheet({
             </div>
           ))}
         </div>
+
+        {/* All label nutrients collapsible dropdown */}
+        <NutrientDetailsDropdown nutrients={preview} />
 
         {/* Amount input + compact unit dropdown */}
         <div className="space-y-1">
