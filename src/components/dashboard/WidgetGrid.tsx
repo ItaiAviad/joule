@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { EyeOff, Plus, RotateCcw } from 'lucide-react';
+import { Maximize2, Minimize2, Plus, RotateCcw, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import {
@@ -16,15 +16,14 @@ interface WidgetGridProps {
 }
 
 function rectsOverlap(a: WidgetLayoutItem, b: WidgetLayoutItem): boolean {
-  const aColEnd = a.col + a.colSpan - 1;
-  const bColEnd = b.col + b.colSpan - 1;
-  const aRowEnd = a.row + a.rowSpan - 1;
-  const bRowEnd = b.row + b.rowSpan - 1;
-  return !(aColEnd < b.col || bColEnd < a.col || aRowEnd < b.row || bRowEnd < a.row);
+  if (a.row !== b.row) return false;
+  const aEnd = a.col + a.colSpan - 1;
+  const bEnd = b.col + b.colSpan - 1;
+  return !(aEnd < b.col || bEnd < a.col);
 }
 
-/** Resolve any overlapping visible widgets by pushing colliding items cleanly downward */
-function resolveCollisions(
+/** Resolve collisions cleanly and compact empty rows */
+function resolveAndPack(
   items: WidgetLayoutItem[],
   priorityId?: DashboardWidgetId
 ): WidgetLayoutItem[] {
@@ -32,8 +31,9 @@ function resolveCollisions(
     .filter((w) => w.visible)
     .map((w) => ({
       ...w,
-      col: Math.max(1, Math.min(GRID_COLUMNS - w.colSpan + 1, w.col)),
+      col: (w.colSpan === 2 ? 1 : w.col === 2 ? 2 : 1) as 1 | 2,
       row: Math.max(1, w.row),
+      rowSpan: 1 as const,
     }));
 
   const placed: WidgetLayoutItem[] = [];
@@ -74,18 +74,19 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   );
 
   const totalRows = useMemo(() => {
-    const maxEnd = visibleItems.reduce((acc, w) => Math.max(acc, w.row + w.rowSpan - 1), 4);
-    return editing ? maxEnd + 1 : maxEnd;
+    const maxRow = visibleItems.reduce((acc, w) => Math.max(acc, w.row), 3);
+    return editing ? maxRow + 1 : maxRow;
   }, [visibleItems, editing]);
 
-  const placeAt = (widgetId: DashboardWidgetId, targetCol: number, targetRow: number) => {
+  const placeAt = (widgetId: DashboardWidgetId, targetCol: 1 | 2, targetRow: number) => {
     haptics.tap();
     const updated = dashboardLayout.map((w) => {
       if (w.id !== widgetId) return w;
-      const clampedCol = Math.max(1, Math.min(GRID_COLUMNS - w.colSpan + 1, targetCol));
-      return { ...w, col: clampedCol, row: Math.max(1, targetRow) };
+      const col: 1 | 2 = w.colSpan === 2 ? 1 : targetCol;
+      return { ...w, col, row: Math.max(1, targetRow) };
     });
-    void updateDashboardLayout(resolveCollisions(updated, widgetId));
+    void updateDashboardLayout(resolveAndPack(updated, widgetId));
+    setSelectedId(null);
   };
 
   const swapWidgets = (idA: DashboardWidgetId, idB: DashboardWidgetId) => {
@@ -96,90 +97,43 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
     if (!a || !b) return;
     const updated = dashboardLayout.map((w) => {
       if (w.id === idA) {
-        return {
-          ...w,
-          col: Math.max(1, Math.min(GRID_COLUMNS - w.colSpan + 1, b.col)),
-          row: b.row,
-        };
+        return { ...w, col: (w.colSpan === 2 ? 1 : b.col) as 1 | 2, row: b.row };
       }
       if (w.id === idB) {
-        return {
-          ...w,
-          col: Math.max(1, Math.min(GRID_COLUMNS - w.colSpan + 1, a.col)),
-          row: a.row,
-        };
+        return { ...w, col: (w.colSpan === 2 ? 1 : a.col) as 1 | 2, row: a.row };
       }
       return w;
     });
-    void updateDashboardLayout(resolveCollisions(updated, idA));
+    void updateDashboardLayout(resolveAndPack(updated, idA));
     setSelectedId(null);
   };
 
-  const resizeWidget = (id: DashboardWidgetId, colSpan: 1 | 2 | 4, rowSpan: 1 | 2) => {
+  const toggleSpan = (id: DashboardWidgetId) => {
+    const def = WIDGET_REGISTRY[id];
+    if (!def || def.allowedSpans.length < 2) return;
     haptics.tap();
     const updated = dashboardLayout.map((w) => {
       if (w.id !== id) return w;
-      const clampedCol = Math.max(1, Math.min(GRID_COLUMNS - colSpan + 1, w.col));
-      return { ...w, col: clampedCol, colSpan, rowSpan };
+      const nextSpan: 1 | 2 = w.colSpan === 1 ? 2 : 1;
+      return { ...w, colSpan: nextSpan, col: (nextSpan === 2 ? 1 : w.col) as 1 | 2 };
     });
-    void updateDashboardLayout(resolveCollisions(updated, id));
+    void updateDashboardLayout(resolveAndPack(updated, id));
   };
 
-  const toggleVisible = (id: DashboardWidgetId, visible: boolean) => {
+  const setVisible = (id: DashboardWidgetId, visible: boolean) => {
     haptics.tap();
     const updated = dashboardLayout.map((w) => (w.id === id ? { ...w, visible } : w));
-    void updateDashboardLayout(resolveCollisions(updated, visible ? id : undefined));
+    void updateDashboardLayout(resolveAndPack(updated, visible ? id : undefined));
     if (!visible && selectedId === id) setSelectedId(null);
   };
-
-  const selectedWidget = selectedId
-    ? dashboardLayout.find((w) => w.id === selectedId && w.visible) ?? null
-    : null;
 
   return (
     <div className="space-y-3">
       {editing && (
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            {selectedWidget ? (
-              <div className="surface-elevated flex items-center justify-between gap-2 rounded-xl px-3 py-1.5">
-                <span className="truncate text-xs font-medium text-white">
-                  {WIDGET_REGISTRY[selectedWidget.id]?.title}
-                </span>
-                <div className="flex items-center gap-1">
-                  {WIDGET_REGISTRY[selectedWidget.id]?.allowedSizes.map((sz) => {
-                    const active =
-                      selectedWidget.colSpan === sz.colSpan &&
-                      selectedWidget.rowSpan === sz.rowSpan;
-                    return (
-                      <button
-                        key={sz.label}
-                        type="button"
-                        onClick={() => resizeWidget(selectedWidget.id, sz.colSpan, sz.rowSpan)}
-                        className={`tabular rounded-lg px-2 py-1 text-[11px] font-medium transition ${
-                          active
-                            ? 'bg-[#5B8DEF] text-white'
-                            : 'bg-white/[0.06] text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        {sz.label}
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => toggleVisible(selectedWidget.id, false)}
-                    aria-label="Hide tile"
-                    className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
-                  >
-                    <EyeOff className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <span className="text-[11px] text-zinc-500">Tap or drag tiles</span>
-            )}
-          </div>
+        <div className="flex h-8 items-center justify-between px-0.5">
+          <span className="text-xs font-medium text-zinc-400">
+            {selectedId ? 'Select a slot or tile to swap' : 'Tap or drag tiles'}
+          </span>
           <button
             type="button"
             onClick={() => {
@@ -187,8 +141,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               setSelectedId(null);
               void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
             }}
-            title="Reset grid"
-            className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-[#161820] px-2.5 text-[11px] font-medium text-zinc-300 hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-[#161820] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>
@@ -196,27 +149,24 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
         </div>
       )}
 
-      {/* Spatial 4-Column CSS Grid */}
+      {/* 2-Column True-Square Widget Grid */}
       <div
         className="grid gap-2.5"
         style={{
           gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))`,
-          gridAutoRows: editing ? 'minmax(86px, auto)' : 'auto',
         }}
       >
-        {/* Interactive empty cell slots visible in Edit Mode */}
+        {/* True square empty drop slots in Edit Mode */}
         {editing &&
           Array.from({ length: totalRows * GRID_COLUMNS }, (_, idx) => {
             const row = Math.floor(idx / GRID_COLUMNS) + 1;
-            const col = (idx % GRID_COLUMNS) + 1;
+            const col = ((idx % GRID_COLUMNS) + 1) as 1 | 2;
             return (
               <button
                 key={`slot_${row}_${col}`}
                 type="button"
                 onClick={() => {
-                  if (selectedWidget) {
-                    placeAt(selectedWidget.id, col, row);
-                  }
+                  if (selectedId) placeAt(selectedId, col, row);
                 }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -225,10 +175,10 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                   if (draggedId) placeAt(draggedId, col, row);
                 }}
                 style={{ gridColumn: `${col} / span 1`, gridRow: `${row} / span 1` }}
-                className={`min-h-[86px] rounded-2xl border border-dashed transition duration-100 ${
-                  selectedWidget
-                    ? 'border-[#5B8DEF]/35 bg-[#5B8DEF]/[0.04] hover:border-[#5B8DEF]/70 hover:bg-[#5B8DEF]/15'
-                    : 'border-white/[0.08] bg-white/[0.01]'
+                className={`aspect-square rounded-2xl border border-dashed ${
+                  selectedId
+                    ? 'border-[#5B8DEF]/45 bg-[#5B8DEF]/[0.06] hover:border-[#5B8DEF] hover:bg-[#5B8DEF]/15'
+                    : 'border-white/[0.08] bg-white/[0.015]'
                 }`}
               />
             );
@@ -239,7 +189,8 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
           const def = WIDGET_REGISTRY[item.id];
           if (!def) return null;
           const isSelected = editing && selectedId === item.id;
-          const compact = item.colSpan <= 2 && item.rowSpan === 1;
+          const canResize = def.allowedSpans.length > 1;
+          const isSquare = item.colSpan === 1;
 
           return (
             <div
@@ -276,35 +227,68 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               }
               style={{
                 gridColumn: `${item.col} / span ${item.colSpan}`,
-                gridRow: `${item.row} / span ${item.rowSpan}`,
+                gridRow: `${item.row} / span 1`,
               }}
-              className={`relative z-10 min-w-0 ${
+              className={`relative z-10 min-w-0 ${isSquare ? 'aspect-square' : ''} ${
                 editing
-                  ? `cursor-grab rounded-2xl transition duration-100 ${
+                  ? `cursor-grab rounded-2xl ${
                       isSelected
                         ? 'ring-2 ring-[#5B8DEF] ring-offset-2 ring-offset-black'
-                        : 'ring-1 ring-white/15 hover:ring-white/30'
+                        : 'ring-1 ring-white/15'
                     }`
                   : ''
               }`}
             >
               <div className={editing ? 'pointer-events-none h-full opacity-90' : 'h-full'}>
-                {def.render(handlers, compact)}
+                {def.render(handlers, item.colSpan)}
               </div>
+
+              {/* Clean direct corner controls in Edit Mode (no jumping toolbars) */}
               {editing && (
-                <div className="pointer-events-none absolute top-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 text-[9px] font-semibold text-zinc-300">
-                  {item.colSpan}×{item.rowSpan}
-                </div>
+                <>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setVisible(item.id, false);
+                    }}
+                    aria-label={`Hide ${def.title}`}
+                    className="absolute -top-1.5 -left-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#1B1E26] text-zinc-300 shadow hover:bg-rose-500 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+
+                  {canResize && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSpan(item.id);
+                      }}
+                      aria-label={`Resize ${def.title}`}
+                      className="absolute right-2 bottom-2 z-20 flex h-7 items-center gap-1 rounded-lg border border-white/15 bg-black/85 px-2 text-[10px] font-semibold text-zinc-200 hover:border-[#5B8DEF] hover:text-white"
+                    >
+                      {item.colSpan === 1 ? (
+                        <Maximize2 className="h-3 w-3" />
+                      ) : (
+                        <Minimize2 className="h-3 w-3" />
+                      )}
+                      <span className="tabular">{item.colSpan}×1</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
           );
         })}
       </div>
 
-      {/* Hidden widgets tray in Edit Mode */}
+      {/* Hidden tiles tray */}
       {editing && hiddenItems.length > 0 && (
-        <div className="space-y-2 pt-2">
-          <div className="text-[11px] font-medium text-zinc-500">Hidden</div>
+        <div className="space-y-2 pt-1">
+          <div className="px-0.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+            Hidden
+          </div>
           <div className="flex flex-wrap gap-2">
             {hiddenItems.map((item) => {
               const def = WIDGET_REGISTRY[item.id];
@@ -313,8 +297,8 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => toggleVisible(item.id, true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#111216] px-3 py-2 text-xs font-medium text-zinc-200 transition active:scale-95 hover:border-[#5B8DEF]/50"
+                  onClick={() => setVisible(item.id, true)}
+                  className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#161820] px-3 py-2 text-xs font-medium text-zinc-200 active:scale-95 hover:border-[#5B8DEF]"
                 >
                   <Plus className="h-3.5 w-3.5 text-[#5B8DEF]" />
                   <span>{def.title}</span>

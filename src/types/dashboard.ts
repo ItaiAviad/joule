@@ -9,65 +9,67 @@ export type DashboardWidgetId =
 export type NavTabId = 'dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings';
 
 /**
- * Spatial 4-column dashboard grid item.
- * col is 1-based (1..4), row is 1-based (1..N).
+ * 2-column square-unit dashboard grid (iOS / MacroFactor widget geometry):
+ * - 1×1 = true square tile
+ * - 2×1 = full-width horizontal tile (2 squares wide)
+ * col is 1-based (1..2), row is 1-based (1..N).
  */
 export interface WidgetLayoutItem {
   id: DashboardWidgetId;
   visible: boolean;
-  col: number;       // 1..4
-  row: number;       // 1..N
-  colSpan: 1 | 2 | 4;
-  rowSpan: 1 | 2;
-  /** Legacy compatibility field */
-  span?: 1 | 2;
+  col: 1 | 2;
+  row: number;
+  colSpan: 1 | 2;
+  rowSpan: 1;
 }
 
-export const GRID_COLUMNS = 4;
+export const GRID_COLUMNS = 2;
 
 export const DEFAULT_DASHBOARD_LAYOUT: WidgetLayoutItem[] = [
-  { id: 'calories_macros', visible: true, col: 1, row: 1, colSpan: 4, rowSpan: 2 },
-  { id: 'weight_trend', visible: true, col: 1, row: 3, colSpan: 2, rowSpan: 1 },
-  { id: 'tdee_summary', visible: true, col: 3, row: 3, colSpan: 2, rowSpan: 1 },
-  { id: 'quick_actions', visible: true, col: 1, row: 4, colSpan: 4, rowSpan: 1 },
-  { id: 'recent_log', visible: false, col: 1, row: 5, colSpan: 4, rowSpan: 1 },
-  { id: 'micronutrients', visible: false, col: 1, row: 6, colSpan: 4, rowSpan: 1 },
+  { id: 'calories_macros', visible: true, col: 1, row: 1, colSpan: 2, rowSpan: 1 },
+  { id: 'weight_trend', visible: true, col: 1, row: 2, colSpan: 1, rowSpan: 1 },
+  { id: 'tdee_summary', visible: true, col: 2, row: 2, colSpan: 1, rowSpan: 1 },
+  { id: 'quick_actions', visible: true, col: 1, row: 3, colSpan: 2, rowSpan: 1 },
+  { id: 'recent_log', visible: false, col: 1, row: 4, colSpan: 2, rowSpan: 1 },
+  { id: 'micronutrients', visible: false, col: 1, row: 5, colSpan: 2, rowSpan: 1 },
 ];
 
-/**
- * Default pinned bottom navigation tabs (excluding the center + FAB and More/Settings).
- * User can toggle any tab (e.g. Recipes) in/out of the bottom bar.
- */
 export const DEFAULT_PINNED_TABS: NavTabId[] = ['dashboard', 'log', 'body', 'settings'];
 
-/** Normalize legacy or partial layouts into valid 4-column spatial items */
-export function normalizeDashboardLayout(raw?: WidgetLayoutItem[]): WidgetLayoutItem[] {
-  if (!raw || raw.length === 0) return DEFAULT_DASHBOARD_LAYOUT;
-  const byId = new Map(raw.map((item) => [item.id, item]));
-  let nextRow = 1;
+/** Normalize legacy or partial layouts into valid 2-column square-unit items */
+export function normalizeDashboardLayout(raw?: unknown[]): WidgetLayoutItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_DASHBOARD_LAYOUT;
+
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const item of raw) {
+    if (item && typeof item === 'object' && 'id' in item) {
+      byId.set(String((item as { id: unknown }).id), item as Record<string, unknown>);
+    }
+  }
 
   return DEFAULT_DASHBOARD_LAYOUT.map((def) => {
-    const existing = byId.get(def.id);
-    if (!existing) return { ...def };
-    const colSpan: 1 | 2 | 4 =
-      existing.colSpan === 1 || existing.colSpan === 2 || existing.colSpan === 4
-        ? existing.colSpan
-        : existing.span === 1
-          ? 2
-          : def.colSpan;
-    const rowSpan: 1 | 2 = existing.rowSpan === 2 ? 2 : existing.rowSpan === 1 ? 1 : def.rowSpan;
-    const col =
-      typeof existing.col === 'number' && existing.col >= 1 && existing.col + colSpan - 1 <= GRID_COLUMNS
-        ? existing.col
-        : def.col;
-    const row = typeof existing.row === 'number' && existing.row >= 1 ? existing.row : nextRow++;
+    const ex = byId.get(def.id);
+    if (!ex) return { ...def };
+
+    // Map legacy 4-col colSpan (4 -> 2, 2 -> 1, 1 -> 1) cleanly
+    const rawSpan = Number(ex.colSpan ?? ex.span ?? def.colSpan);
+    const colSpan: 1 | 2 = rawSpan >= 3 || rawSpan === 2 && def.colSpan === 2 && Number(ex.colSpan) !== 2
+      ? 2
+      : rawSpan === 2
+        ? (Number(ex.colSpan) === 2 && Number(ex.col) === 3 ? 1 : def.colSpan)
+        : 1;
+
+    const rawCol = Number(ex.col ?? def.col);
+    const col: 1 | 2 = colSpan === 2 ? 1 : rawCol >= 2 ? 2 : 1;
+    const row = Math.max(1, Number(ex.row ?? def.row) || def.row);
+
     return {
       id: def.id,
-      visible: existing.visible,
+      visible: typeof ex.visible === 'boolean' ? ex.visible : def.visible,
       col,
       row,
       colSpan,
-      rowSpan,
+      rowSpan: 1,
     };
   });
 }
