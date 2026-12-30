@@ -1,23 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, ChevronDown, ChevronUp, Flame, Scale, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Flame, Plus, Trash2 } from 'lucide-react';
 import {
   computeSmartTdee,
   computeWeightTrend,
   resolveDailySteps,
 } from '@/core/tdee';
-import { compressImageToDataUrl } from '@/core/images';
-import {
-  BODY_WEIGHT_UNIT_BY_ID,
-  BODY_WEIGHT_UNITS,
-  formatWeightValue,
-  fromKg,
-  toKg,
-  type BodyWeightUnitId,
-} from '@/core/units';
-import { toDateKey } from '@/core/dates';
+import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
-import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
@@ -35,24 +25,16 @@ export function BodyView() {
     weightEntries,
     foodLogs,
     profile,
-    upsertWeightEntry,
     deleteWeightEntry,
     updateProfile,
   } = useAppStore();
 
-  const [weightDate, setWeightDate] = useState(() => toDateKey());
-  const [weightInput, setWeightInput] = useState('');
-  const [bfInput, setBfInput] = useState(
-    profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : ''
-  );
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [stepPresetsOpen, setStepPresetsOpen] = useState(false);
   const stepPresetsRef = useRef<HTMLDivElement | null>(null);
-  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [weightSheetOpen, setWeightSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<WeightEntry | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!stepPresetsOpen) return;
@@ -83,65 +65,25 @@ export function BodyView() {
 
   const currentSteps = resolveDailySteps(profile);
   const currentWorkouts = profile.workoutsPerWeek ?? 3;
-
-  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingPhoto(true);
-    try {
-      const dataUrl = await compressImageToDataUrl(file);
-      setPhotoDataUrl(dataUrl);
-      haptics.tap();
-    } finally {
-      setUploadingPhoto(false);
-      if (photoInputRef.current) photoInputRef.current.value = '';
-    }
-  };
-
   const weightUnit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
-  const weightUnitMeta = BODY_WEIGHT_UNIT_BY_ID[weightUnit];
-  const weightUnitOptions = useMemo(
-    () => BODY_WEIGHT_UNITS.map((u) => ({ value: u.id, label: u.label })),
-    []
-  );
 
-  const handleWeightUnitChange = (nextUnit: BodyWeightUnitId) => {
-    if (nextUnit === weightUnit) return;
-    const num = Number(weightInput);
-    if (weightInput && Number.isFinite(num) && num > 0) {
-      const kg = toKg(num, weightUnit);
-      setWeightInput(String(fromKg(kg, nextUnit)));
-    }
-    void updateProfile({ weightUnit: nextUnit });
+  const openNewWeighIn = () => {
+    haptics.tap();
+    setEditingEntry(null);
+    setWeightSheetOpen(true);
   };
 
-  const logWeight = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = Number(weightInput);
-    const kg = toKg(raw, weightUnit);
-    if (!Number.isFinite(raw) || kg < 25 || kg > 350) return;
-    haptics.success();
-    const bf = bfInput ? Number(bfInput) : undefined;
-    await upsertWeightEntry({
-      id: `w_${weightDate}`,
-      date: weightDate,
-      weightKg: Math.round(kg * 100) / 100,
-      bodyFatPercent: bf && bf >= 3 && bf <= 60 ? bf : undefined,
-      photoDataUrl,
-      createdAt: new Date().toISOString(),
-    });
-    if (bf && bf >= 3 && bf <= 60) {
-      await updateProfile({ bodyFatPercent: bf });
-    }
-    setWeightInput('');
-    setPhotoDataUrl(undefined);
+  const openEditWeighIn = (entry: WeightEntry) => {
+    haptics.tap();
+    setEditingEntry(entry);
+    setWeightSheetOpen(true);
   };
 
   return (
     <div className="space-y-4">
-      {/* Weigh-in & Trend Chart */}
+      {/* Weight & Trend Chart */}
       <div className="card-weight rounded-2xl p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold tracking-wider text-[#C4B5FD] uppercase">
               Weight
@@ -160,101 +102,19 @@ export function BodyView() {
               )}
             </div>
           </div>
-          <Scale className="h-5 w-5 text-[#9D7BFF]" />
+          <button
+            type="button"
+            onClick={openNewWeighIn}
+            aria-label="Log weigh-in"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#7C6CF6] text-white active:scale-95 hover:bg-[#8B7CF8]"
+          >
+            <Plus className="h-5 w-5 stroke-[2.5]" />
+          </button>
         </div>
 
         <div className="mt-4">
           <WeightTrendChart points={trend} height={150} />
         </div>
-
-        <form onSubmit={(e) => void logWeight(e)} className="mt-4 space-y-2.5">
-          <input
-            ref={photoInputRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => void handlePickPhoto(e)}
-            className="hidden"
-          />
-          <div className="flex items-center gap-1.5">
-            <input
-              type="number"
-              step={weightUnitMeta.step}
-              inputMode="decimal"
-              value={weightInput}
-              onChange={(e) => setWeightInput(e.target.value)}
-              placeholder={`Weight (${weightUnit})`}
-              className="tabular h-12 min-w-0 flex-1 rounded-xl bg-white/[0.08] px-3 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
-            />
-            <div className="w-[68px] shrink-0">
-              <FloatingSelect
-                compact
-                align="right"
-                value={weightUnit}
-                options={weightUnitOptions}
-                onChange={handleWeightUnitChange}
-              />
-            </div>
-            <input
-              type="number"
-              step="0.5"
-              inputMode="decimal"
-              value={bfInput}
-              onChange={(e) => setBfInput(e.target.value)}
-              placeholder="BF%"
-              className="tabular h-12 w-[68px] shrink-0 rounded-xl bg-white/[0.08] px-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
-            />
-          </div>
-
-          {photoDataUrl && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-black/25 p-2">
-              <img
-                src={photoDataUrl}
-                alt="Pending progress photo"
-                className="h-12 w-12 rounded-lg object-cover"
-              />
-              <span className="flex-1 text-xs text-zinc-300">Photo attached</span>
-              <button
-                type="button"
-                onClick={() => setPhotoDataUrl(undefined)}
-                aria-label="Remove attached photo"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1.5">
-            <div className="min-w-0 flex-1">
-              <DatePickerRow
-                value={weightDate}
-                onChange={setWeightDate}
-                label=""
-                surface="subtle"
-              />
-            </div>
-            <button
-              type="button"
-              disabled={uploadingPhoto}
-              onClick={() => photoInputRef.current?.click()}
-              aria-label="Attach progress photo"
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl active:scale-95 ${
-                photoDataUrl
-                  ? 'bg-[#A78BFA]/30 text-white'
-                  : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
-              }`}
-            >
-              <Camera className="h-4 w-4" />
-            </button>
-            <button
-              type="submit"
-              aria-label="Log weigh-in"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-sm font-semibold text-black active:scale-95"
-            >
-              <Check className="h-4 w-4 stroke-[2.5]" />
-            </button>
-          </div>
-        </form>
       </div>
 
       {/* Unified Smart Expenditure & Reverse Decomposition */}
@@ -559,10 +419,7 @@ export function BodyView() {
                 <button
                   key={`photo_${w.id}`}
                   type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setEditingEntry(w);
-                  }}
+                  onClick={() => openEditWeighIn(w)}
                   className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-black/30 active:scale-95"
                 >
                   <img
@@ -586,10 +443,7 @@ export function BodyView() {
               <div key={w.id} className="flex items-center justify-between gap-2 py-2 text-xs">
                 <button
                   type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setEditingEntry(w);
-                  }}
+                  onClick={() => openEditWeighIn(w)}
                   className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                 >
                   {w.photoDataUrl && (
@@ -629,7 +483,11 @@ export function BodyView() {
         </div>
       )}
 
-      <EditWeightEntrySheet entry={editingEntry} onClose={() => setEditingEntry(null)} />
+      <EditWeightEntrySheet
+        open={weightSheetOpen}
+        entry={editingEntry}
+        onClose={() => setWeightSheetOpen(false)}
+      />
     </div>
   );
 }

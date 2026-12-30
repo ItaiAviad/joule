@@ -11,21 +11,20 @@ import {
   toKg,
   type BodyWeightUnitId,
 } from '@/core/units';
+import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import type { WeightEntry } from '@/types/biometric';
 
 interface EditWeightEntrySheetProps {
+  open: boolean;
   entry: WeightEntry | null;
   onClose: () => void;
 }
 
-export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetProps) {
+export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySheetProps) {
   const { profile, upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
-  const lastEntryRef = useRef<WeightEntry | null>(null);
-  if (entry) lastEntryRef.current = entry;
-  const activeEntry = entry ?? lastEntryRef.current;
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => toDateKey());
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<BodyWeightUnitId>(profile.weightUnit ?? 'kg');
   const [bf, setBf] = useState('');
@@ -40,15 +39,23 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
   );
 
   useEffect(() => {
-    if (!entry) return;
+    if (!open) return;
     const preferred = profile.weightUnit ?? 'kg';
     setUnit(preferred);
-    setDate(entry.date);
-    setWeight(String(fromKg(entry.weightKg, preferred)));
-    setBf(entry.bodyFatPercent !== undefined ? String(entry.bodyFatPercent) : '');
-    setNote(entry.note ?? '');
-    setPhotoDataUrl(entry.photoDataUrl);
-  }, [entry, profile.weightUnit]);
+    if (entry) {
+      setDate(entry.date);
+      setWeight(String(fromKg(entry.weightKg, preferred)));
+      setBf(entry.bodyFatPercent !== undefined ? String(entry.bodyFatPercent) : '');
+      setNote(entry.note ?? '');
+      setPhotoDataUrl(entry.photoDataUrl);
+    } else {
+      setDate(toDateKey());
+      setWeight('');
+      setBf(profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : '');
+      setNote('');
+      setPhotoDataUrl(undefined);
+    }
+  }, [open, entry, profile.weightUnit, profile.bodyFatPercent]);
 
   const handleUnitChange = (nextUnit: BodyWeightUnitId) => {
     if (nextUnit === unit) return;
@@ -77,7 +84,6 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!entry) return;
     const raw = Number(weight);
     const kg = toKg(raw, unit);
     if (!Number.isFinite(raw) || kg < 25 || kg > 350 || !date) return;
@@ -87,8 +93,8 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
     const validBf = bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined;
     const nextId = `w_${date}`;
 
-    // If user moved the weigh-in to another date, remove old record first
-    if (entry.id !== nextId) {
+    // If user moved an existing weigh-in to another date, remove old record first
+    if (entry && entry.id !== nextId) {
       await deleteWeightEntry(entry.id);
     }
 
@@ -99,7 +105,7 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
       bodyFatPercent: validBf,
       note: note.trim() || undefined,
       photoDataUrl,
-      createdAt: entry.createdAt,
+      createdAt: entry?.createdAt ?? new Date().toISOString(),
     });
 
     if (validBf !== undefined) {
@@ -120,7 +126,7 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
 
   return (
     <BottomSheet
-      open={Boolean(entry)}
+      open={open}
       onClose={onClose}
       size="medium"
       title="Weigh-in"
@@ -140,20 +146,21 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
           >
             <Camera className="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => void handleDelete()}
-            aria-label="Delete weigh-in"
-            title="Delete"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          {entry && (
+            <button
+              type="button"
+              onClick={() => void handleDelete()}
+              aria-label="Delete weigh-in"
+              title="Delete"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       }
     >
-      {activeEntry && (
-        <form onSubmit={(e) => void handleSave(e)} className="space-y-4 pb-2">
+      <form onSubmit={(e) => void handleSave(e)} className="space-y-4 pb-2">
           <input
             ref={fileRef}
             type="file"
@@ -242,7 +249,6 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
             <span>Save</span>
           </button>
         </form>
-      )}
     </BottomSheet>
   );
 }
