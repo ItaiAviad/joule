@@ -307,23 +307,36 @@ export function BodyView() {
                       { id: 'mifflin', label: 'Mifflin' },
                       { id: 'katch', label: 'Katch (BF%)' },
                     ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        void updateProfile({ bmrFormula: opt.id });
-                      }}
-                      className={`rounded-xl py-1.5 text-[11px] font-semibold transition ${
-                        profile.bmrFormula === opt.id
-                          ? 'bg-[#5B8DEF] text-white'
-                          : 'bg-white/[0.06] text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  ).map((opt) => {
+                    const hasBf =
+                      typeof profile.bodyFatPercent === 'number' &&
+                      profile.bodyFatPercent >= 3 &&
+                      profile.bodyFatPercent <= 60;
+                    const disabled = opt.id === 'katch' && !hasBf;
+                    const active = !disabled && profile.bmrFormula === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={disabled}
+                        title={disabled ? 'Add Body Fat % to enable Katch' : undefined}
+                        onClick={() => {
+                          if (disabled) return;
+                          haptics.tap();
+                          void updateProfile({ bmrFormula: opt.id });
+                        }}
+                        className={`rounded-xl py-1.5 text-[11px] font-semibold transition ${
+                          active
+                            ? 'bg-[#5B8DEF] text-white'
+                            : disabled
+                              ? 'cursor-not-allowed bg-white/[0.03] text-zinc-600'
+                              : 'bg-white/[0.06] text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
