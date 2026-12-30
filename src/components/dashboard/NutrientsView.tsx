@@ -1,20 +1,90 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, Sliders } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Sliders } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroBar } from '@/components/ui/MacroBar';
 import { RingGauge } from '@/components/ui/RingGauge';
+import type { NutrientProfile } from '@/types/nutrition';
 
 interface NutrientsViewProps {
   onBack: () => void;
   onEditTargets: () => void;
 }
 
+interface NutrientRowDef {
+  key: keyof NutrientProfile;
+  label: string;
+  unit: string;
+  refValue?: number; // Optional general label reference for subtle bar context
+}
+
+interface NutrientSectionDef {
+  id: string;
+  title: string;
+  defaultOpen: boolean;
+  items: NutrientRowDef[];
+}
+
+const NUTRIENT_SECTIONS: NutrientSectionDef[] = [
+  {
+    id: 'carbs_fats',
+    title: 'Carbs & Lipids',
+    defaultOpen: true,
+    items: [
+      { key: 'fiber', label: 'Dietary Fiber', unit: 'g' },
+      { key: 'sugar', label: 'Total Sugars', unit: 'g' },
+      { key: 'addedSugar', label: 'Added Sugars', unit: 'g' },
+      { key: 'saturatedFat', label: 'Saturated Fat', unit: 'g', refValue: 20 },
+      { key: 'monounsaturatedFat', label: 'Monounsaturated Fat', unit: 'g' },
+      { key: 'polyunsaturatedFat', label: 'Polyunsaturated Fat', unit: 'g' },
+      { key: 'transFat', label: 'Trans Fat', unit: 'g' },
+      { key: 'cholesterol', label: 'Cholesterol', unit: 'mg', refValue: 300 },
+    ],
+  },
+  {
+    id: 'minerals',
+    title: 'Minerals & Electrolytes',
+    defaultOpen: true,
+    items: [
+      { key: 'sodium', label: 'Sodium', unit: 'mg', refValue: 2300 },
+      { key: 'potassium', label: 'Potassium', unit: 'mg', refValue: 3400 },
+      { key: 'calcium', label: 'Calcium', unit: 'mg', refValue: 1000 },
+      { key: 'iron', label: 'Iron', unit: 'mg', refValue: 18 },
+      { key: 'magnesium', label: 'Magnesium', unit: 'mg', refValue: 400 },
+      { key: 'zinc', label: 'Zinc', unit: 'mg', refValue: 11 },
+    ],
+  },
+  {
+    id: 'vitamins',
+    title: 'Vitamins',
+    defaultOpen: false,
+    items: [
+      { key: 'vitaminD', label: 'Vitamin D', unit: 'mcg', refValue: 15 },
+      { key: 'vitaminC', label: 'Vitamin C', unit: 'mg', refValue: 90 },
+      { key: 'vitaminA', label: 'Vitamin A', unit: 'mcg', refValue: 900 },
+      { key: 'vitaminB12', label: 'Vitamin B12', unit: 'mcg', refValue: 2.4 },
+      { key: 'folate', label: 'Folate', unit: 'mcg', refValue: 400 },
+    ],
+  },
+  {
+    id: 'other',
+    title: 'Other',
+    defaultOpen: false,
+    items: [
+      { key: 'caffeine', label: 'Caffeine', unit: 'mg', refValue: 400 },
+      { key: 'alcohol', label: 'Alcohol', unit: 'g' },
+    ],
+  },
+];
+
 export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
   const { foodLogs, selectedDate, targets } = useAppStore();
-  const [showAllMicros, setShowAllMicros] = useState(false);
+  const [hideZero, setHideZero] = useState(false);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.id, s.defaultOpen]))
+  );
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
@@ -26,24 +96,14 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
   const cPct = macroKcal > 0 ? Math.round(((totals.carbs * 4) / macroKcal) * 100) : 0;
   const fPct = macroKcal > 0 ? Math.round(((totals.fat * 9) / macroKcal) * 100) : 0;
 
-  const micros = [
-    { label: 'Sugar', value: totals.sugar ?? 0, unit: 'g', primary: true },
-    { label: 'Saturated Fat', value: totals.saturatedFat ?? 0, unit: 'g', primary: true },
-    { label: 'Sodium', value: totals.sodium ?? 0, unit: 'mg', primary: true },
-    { label: 'Caffeine', value: totals.caffeine ?? 0, unit: 'mg', primary: true },
-    { label: 'Potassium', value: totals.potassium ?? 0, unit: 'mg', primary: false },
-    { label: 'Calcium', value: totals.calcium ?? 0, unit: 'mg', primary: false },
-    { label: 'Iron', value: totals.iron ?? 0, unit: 'mg', primary: false },
-    { label: 'Vitamin C', value: totals.vitaminC ?? 0, unit: 'mg', primary: false },
-  ];
-
-  const visibleMicros = showAllMicros
-    ? micros
-    : micros.filter((m) => m.primary || m.value > 0);
+  const toggleSection = (id: string) => {
+    haptics.tap();
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <div className="space-y-4">
-      {/* Native full-page sub-header */}
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <button
@@ -78,7 +138,7 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
         </button>
       </div>
 
-      {/* Energy & Macro Breakdown Card */}
+      {/* Primary Macros Card */}
       <div className="surface-card space-y-4 rounded-2xl p-4">
         <div className="flex items-center gap-4">
           <RingGauge
@@ -118,7 +178,6 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
           </div>
         </div>
 
-        {/* Macro proportion bar */}
         <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
           {macroKcal > 0 && (
             <>
@@ -137,37 +196,78 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
         </div>
       </div>
 
-      {/* Secondary Nutrients */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-            Nutrients
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowAllMicros((v) => !v)}
-            className="flex items-center gap-1 text-[11px] font-medium text-[#5B8DEF]"
-          >
-            <span>{showAllMicros ? 'Less' : 'Show all'}</span>
-            {showAllMicros ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
-          </button>
-        </div>
+      {/* Modular Collapsible Nutrient Sections */}
+      <div className="flex items-center justify-between px-1">
+        <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+          Label Nutrients
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            setHideZero((v) => !v);
+          }}
+          className="text-[11px] font-medium text-[#5B8DEF]"
+        >
+          {hideZero ? 'Show all' : 'Hide 0 values'}
+        </button>
+      </div>
 
-        <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          {visibleMicros.map((m) => (
-            <div key={m.label} className="flex items-center justify-between px-4 py-3">
-              <span className="text-xs font-medium text-zinc-300">{m.label}</span>
-              <span className="tabular text-xs font-semibold text-white">
-                {m.value}
-                <span className="ml-0.5 font-normal text-zinc-500">{m.unit}</span>
-              </span>
+      <div className="space-y-2.5">
+        {NUTRIENT_SECTIONS.map((sec) => {
+          const isOpen = Boolean(openSections[sec.id]);
+          const rows = sec.items
+            .map((it) => ({ ...it, val: totals[it.key] ?? 0 }))
+            .filter((it) => (!hideZero ? true : it.val > 0));
+          const nonZeroCount = sec.items.filter((it) => (totals[it.key] ?? 0) > 0).length;
+
+          return (
+            <div key={sec.id} className="surface-card overflow-hidden rounded-2xl">
+              <button
+                type="button"
+                onClick={() => toggleSection(sec.id)}
+                className="flex w-full items-center justify-between px-4 py-3 text-left transition active:bg-white/[0.02]"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-zinc-200">{sec.title}</span>
+                  {nonZeroCount > 0 && (
+                    <span className="tabular rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                      {nonZeroCount}
+                    </span>
+                  )}
+                </div>
+                {isOpen ? (
+                  <ChevronDown className="h-4 w-4 text-zinc-500" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-zinc-500" />
+                )}
+              </button>
+
+              {isOpen && (
+                <div className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
+                  {rows.length === 0 ? (
+                    <div className="px-4 py-3 text-xs text-zinc-500">None logged today</div>
+                  ) : (
+                    rows.map((r) => (
+                      <div key={r.key} className="flex items-center justify-between px-4 py-2.5">
+                        <span className="text-xs text-zinc-300">{r.label}</span>
+                        <span className="tabular text-xs font-semibold text-white">
+                          {r.val}
+                          <span className="ml-0.5 font-normal text-zinc-500">{r.unit}</span>
+                          {r.refValue && (
+                            <span className="ml-1.5 font-normal text-zinc-600">
+                              / {r.refValue}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );

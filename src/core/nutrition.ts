@@ -1,5 +1,30 @@
 import type { FoodItem, FoodLogEntry, NutrientProfile, Recipe } from '@/types/nutrition';
 
+const OPTIONAL_MICRO_KEYS = [
+  'sugar',
+  'addedSugar',
+  'saturatedFat',
+  'monounsaturatedFat',
+  'polyunsaturatedFat',
+  'transFat',
+  'cholesterol',
+  'sodium',
+  'potassium',
+  'calcium',
+  'iron',
+  'magnesium',
+  'zinc',
+  'vitaminD',
+  'vitaminC',
+  'vitaminA',
+  'vitaminB12',
+  'folate',
+  'caffeine',
+  'alcohol',
+] as const;
+
+type OptionalMicroKey = (typeof OPTIONAL_MICRO_KEYS)[number];
+
 export const EMPTY_NUTRIENTS: NutrientProfile = {
   calories: 0,
   protein: 0,
@@ -7,13 +32,25 @@ export const EMPTY_NUTRIENTS: NutrientProfile = {
   fat: 0,
   fiber: 0,
   sugar: 0,
+  addedSugar: 0,
   saturatedFat: 0,
+  monounsaturatedFat: 0,
+  polyunsaturatedFat: 0,
+  transFat: 0,
+  cholesterol: 0,
   sodium: 0,
   potassium: 0,
   calcium: 0,
   iron: 0,
+  magnesium: 0,
+  zinc: 0,
+  vitaminD: 0,
   vitaminC: 0,
+  vitaminA: 0,
+  vitaminB12: 0,
+  folate: 0,
   caffeine: 0,
+  alcohol: 0,
 };
 
 function round1(n: number): number {
@@ -23,24 +60,33 @@ function round1(n: number): number {
 /** Scale a per-100g nutrient profile to a given gram weight */
 export function scaleNutrients(per100g: NutrientProfile, grams: number): NutrientProfile {
   const factor = Math.max(0, grams) / 100;
-  const scaleOpt = (v?: number) => (v !== undefined ? round1(v * factor) : undefined);
-
-  return {
+  const out: NutrientProfile = {
     calories: Math.round(per100g.calories * factor),
     protein: round1(per100g.protein * factor),
     carbs: round1(per100g.carbs * factor),
     fat: round1(per100g.fat * factor),
     fiber: round1(per100g.fiber * factor),
-    sugar: scaleOpt(per100g.sugar),
-    saturatedFat: scaleOpt(per100g.saturatedFat),
-    sodium: scaleOpt(per100g.sodium),
-    potassium: scaleOpt(per100g.potassium),
-    calcium: scaleOpt(per100g.calcium),
-    iron: scaleOpt(per100g.iron),
-    vitaminC: scaleOpt(per100g.vitaminC),
-    caffeine: scaleOpt(per100g.caffeine),
   };
+
+  for (const key of OPTIONAL_MICRO_KEYS) {
+    const val = per100g[key];
+    if (val !== undefined) {
+      out[key] = round1(val * factor);
+    }
+  }
+  return out;
 }
+
+const WHOLE_NUMBER_KEYS = new Set<OptionalMicroKey>([
+  'cholesterol',
+  'sodium',
+  'potassium',
+  'calcium',
+  'magnesium',
+  'vitaminA',
+  'folate',
+  'caffeine',
+]);
 
 /** Sum multiple NutrientProfiles */
 export function sumNutrients(items: NutrientProfile[]): NutrientProfile {
@@ -51,30 +97,23 @@ export function sumNutrients(items: NutrientProfile[]): NutrientProfile {
     total.carbs += item.carbs || 0;
     total.fat += item.fat || 0;
     total.fiber += item.fiber || 0;
-    total.sugar = (total.sugar ?? 0) + (item.sugar ?? 0);
-    total.saturatedFat = (total.saturatedFat ?? 0) + (item.saturatedFat ?? 0);
-    total.sodium = (total.sodium ?? 0) + (item.sodium ?? 0);
-    total.potassium = (total.potassium ?? 0) + (item.potassium ?? 0);
-    total.calcium = (total.calcium ?? 0) + (item.calcium ?? 0);
-    total.iron = (total.iron ?? 0) + (item.iron ?? 0);
-    total.vitaminC = (total.vitaminC ?? 0) + (item.vitaminC ?? 0);
-    total.caffeine = (total.caffeine ?? 0) + (item.caffeine ?? 0);
+    for (const key of OPTIONAL_MICRO_KEYS) {
+      total[key] = (total[key] ?? 0) + (item[key] ?? 0);
+    }
   }
-  return {
+
+  const out: NutrientProfile = {
     calories: Math.round(total.calories),
     protein: round1(total.protein),
     carbs: round1(total.carbs),
     fat: round1(total.fat),
     fiber: round1(total.fiber),
-    sugar: round1(total.sugar ?? 0),
-    saturatedFat: round1(total.saturatedFat ?? 0),
-    sodium: Math.round(total.sodium ?? 0),
-    potassium: Math.round(total.potassium ?? 0),
-    calcium: Math.round(total.calcium ?? 0),
-    iron: round1(total.iron ?? 0),
-    vitaminC: round1(total.vitaminC ?? 0),
-    caffeine: Math.round(total.caffeine ?? 0),
   };
+  for (const key of OPTIONAL_MICRO_KEYS) {
+    const v = total[key] ?? 0;
+    out[key] = WHOLE_NUMBER_KEYS.has(key) ? Math.round(v) : round1(v);
+  }
+  return out;
 }
 
 /** Compute total daily nutrients from log entries */
@@ -94,14 +133,16 @@ export function computeRecipeNutrition(recipe: Recipe): {
     scaleNutrients(ing.per100g, ing.grams)
   );
   const rawGrams = recipe.ingredients.reduce((acc, ing) => acc + Math.max(0, ing.grams), 0);
-  const totalGrams = recipe.cookedWeightGrams && recipe.cookedWeightGrams > 0
-    ? recipe.cookedWeightGrams
-    : rawGrams;
+  const totalGrams =
+    recipe.cookedWeightGrams && recipe.cookedWeightGrams > 0
+      ? recipe.cookedWeightGrams
+      : rawGrams;
   const servings = Math.max(0.1, recipe.servingsCount || 1);
   const servingGrams = totalGrams > 0 ? round1(totalGrams / servings) : 100;
 
   const total = sumNutrients(ingredientTotals);
-  const per100g = totalGrams > 0 ? scaleNutrients(total, 10000 / totalGrams) : { ...EMPTY_NUTRIENTS };
+  const per100g =
+    totalGrams > 0 ? scaleNutrients(total, 10000 / totalGrams) : { ...EMPTY_NUTRIENTS };
   const perServing = scaleNutrients(total, 100 / servings);
 
   return { totalGrams: round1(totalGrams), servingGrams, total, perServing, per100g };

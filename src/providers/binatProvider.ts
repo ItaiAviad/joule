@@ -15,11 +15,22 @@ interface BinatRecord {
   total_dietary_fiber?: number | string | null;
   total_sugars?: number | string | null;
   saturated_fat?: number | string | null;
+  mono_unsaturated_fat?: number | string | null;
+  poly_unsaturated_fat?: number | string | null;
+  trans_fatty_acids?: number | string | null;
+  cholesterol?: number | string | null;
   sodium?: number | string | null;
   potassium?: number | string | null;
   calcium?: number | string | null;
   iron?: number | string | null;
+  magnesium?: number | string | null;
+  zinc?: number | string | null;
+  vitamin_d?: number | string | null;
   vitamin_c?: number | string | null;
+  vitamin_a_re?: number | string | null;
+  vitamin_b12?: number | string | null;
+  folate?: number | string | null;
+  alcohol?: number | string | null;
 }
 
 function n(val: number | string | null | undefined): number {
@@ -53,11 +64,22 @@ function mapBinatRecord(r: BinatRecord): FoodItem | null {
       fiber: Math.round(n(r.total_dietary_fiber) * 10) / 10,
       sugar: nOpt(r.total_sugars),
       saturatedFat: nOpt(r.saturated_fat),
+      monounsaturatedFat: nOpt(r.mono_unsaturated_fat),
+      polyunsaturatedFat: nOpt(r.poly_unsaturated_fat),
+      transFat: nOpt(r.trans_fatty_acids),
+      cholesterol: nOpt(r.cholesterol),
       sodium: nOpt(r.sodium),
       potassium: nOpt(r.potassium),
       calcium: nOpt(r.calcium),
       iron: nOpt(r.iron),
+      magnesium: nOpt(r.magnesium),
+      zinc: nOpt(r.zinc),
+      vitaminD: nOpt(r.vitamin_d),
       vitaminC: nOpt(r.vitamin_c),
+      vitaminA: nOpt(r.vitamin_a_re),
+      vitaminB12: nOpt(r.vitamin_b12),
+      folate: nOpt(r.folate),
+      alcohol: nOpt(r.alcohol),
     },
     servings: [{ id: '100g', label: '100g', grams: 100, isDefault: true }],
     updatedAt: new Date().toISOString(),

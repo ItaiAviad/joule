@@ -4,15 +4,31 @@ export interface NutrientProfile {
   carbs: number;    // g
   fat: number;      // g
   fiber: number;    // g
-  // Optional micronutrients (tucked in details, never cluttering main view)
+  // Carbohydrates
   sugar?: number;       // g
-  saturatedFat?: number;// g
+  addedSugar?: number;  // g
+  // Lipids
+  saturatedFat?: number;       // g
+  monounsaturatedFat?: number; // g
+  polyunsaturatedFat?: number; // g
+  transFat?: number;           // g
+  cholesterol?: number;        // mg
+  // Minerals & Electrolytes
   sodium?: number;      // mg
   potassium?: number;   // mg
   calcium?: number;     // mg
   iron?: number;        // mg
+  magnesium?: number;   // mg
+  zinc?: number;        // mg
+  // Vitamins
+  vitaminD?: number;    // mcg
   vitaminC?: number;    // mg
+  vitaminA?: number;    // mcg
+  vitaminB12?: number;  // mcg
+  folate?: number;      // mcg
+  // Other
   caffeine?: number;    // mg
+  alcohol?: number;     // g
 }
 
 export interface ServingOption {
