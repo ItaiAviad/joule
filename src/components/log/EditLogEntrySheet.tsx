@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
@@ -53,6 +53,10 @@ function derivePer100g(entry: FoodLogEntry): NutrientProfile {
 
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const { addFoodLog, deleteFoodLog, copyFoodLogsToDate, profile } = useAppStore();
+  // Keep last entry mounted during BottomSheet exit animation so AnimatePresence runs smoothly
+  const lastEntryRef = useRef<FoodLogEntry | null>(null);
+  if (entry) lastEntryRef.current = entry;
+  const activeEntry = entry ?? lastEntryRef.current;
 
   const [unitId, setUnitId] = useState<MeasurementUnitId>('g');
   const [amount, setAmount] = useState('100');
@@ -78,10 +82,12 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     setQFib(String(entry.nutrients.fiber));
   }, [entry]);
 
-  if (!entry) return null;
+  if (!activeEntry) {
+    return <BottomSheet open={false} onClose={onClose}>{null}</BottomSheet>;
+  }
 
-  const isQuick = entry.source === 'quick' || entry.grams <= 0;
-  const per100g = isQuick ? null : derivePer100g(entry);
+  const isQuick = activeEntry.source === 'quick' || activeEntry.grams <= 0;
+  const per100g = isQuick ? null : derivePer100g(activeEntry);
   const activeUnit = UNIT_BY_ID[unitId];
   const numericAmount = Math.max(0, Number(amount) || 0);
   const numericGrams = toGrams(numericAmount, activeUnit.gramsPerUnit);
@@ -98,8 +104,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
   const presets =
     unitId === 'g'
-      ? profile.foodGramPresets?.[entry.foodId]?.length
-        ? profile.foodGramPresets[entry.foodId]!
+      ? profile.foodGramPresets?.[activeEntry.foodId]?.length
+        ? profile.foodGramPresets[activeEntry.foodId]!
         : profile.customGramPresets?.length
           ? profile.customGramPresets
           : APP_CONFIG.defaults.gramPresets
@@ -117,8 +123,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     if (!isQuick && numericGrams <= 0) return;
     haptics.success();
     const updated: FoodLogEntry = {
-      ...entry,
-      date: date || entry.date,
+      ...activeEntry,
+      date: date || activeEntry.date,
       hour,
       grams: isQuick ? 0 : Math.round(numericGrams * 10) / 10,
       servingLabel: isQuick ? 'Quick' : `${numericAmount} ${activeUnit.label}`,
@@ -131,13 +137,13 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
   const handleDuplicate = async () => {
     haptics.tap();
-    await copyFoodLogsToDate([entry], date || entry.date, hour);
+    await copyFoodLogsToDate([activeEntry], date || activeEntry.date, hour);
     onClose();
   };
 
   const handleDelete = async () => {
     haptics.delete();
-    await deleteFoodLog(entry.id);
+    await deleteFoodLog(activeEntry.id);
     onClose();
   };
 
@@ -147,8 +153,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     <BottomSheet
       open={Boolean(entry)}
       onClose={onClose}
-      title={entry.foodName}
-      subtitle={[entry.foodNameHe, entry.brand].filter(Boolean).join(' · ')}
+      title={activeEntry.foodName}
+      subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
       headerRight={
         <div className="flex items-center gap-1">
           <button

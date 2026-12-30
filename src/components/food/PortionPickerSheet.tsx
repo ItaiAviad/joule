@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, Check, X } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
@@ -30,6 +30,10 @@ export function PortionPickerSheet({
   onLogged,
 }: PortionPickerSheetProps) {
   const { selectedDate, foodLogs, addFoodLog, cacheFood, profile, updateProfile } = useAppStore();
+  const lastFoodRef = useRef<FoodItem | null>(null);
+  if (food) lastFoodRef.current = food;
+  const activeFood = food ?? lastFoodRef.current;
+
   const [unitKey, setUnitKey] = useState<string>('std:g');
   const [amount, setAmount] = useState<string>('100');
   const [hour, setHour] = useState<number>(defaultHour ?? currentTimeSlot().hour);
@@ -41,8 +45,8 @@ export function PortionPickerSheet({
 
   // Combine food-specific servings (excluding plain 100g) + all standard units (g, oz, lb, ml, tbsp, tsp, cup)
   const unitOptions = useMemo<ActiveUnit[]>(() => {
-    if (!food) return [];
-    const customServings: ActiveUnit[] = food.servings
+    if (!activeFood) return [];
+    const customServings: ActiveUnit[] = activeFood.servings
       .filter((s) => s.label.toLowerCase() !== '100g' && s.label.toLowerCase() !== '100ml')
       .map((s) => ({
         kind: 'serving',
@@ -57,7 +61,7 @@ export function PortionPickerSheet({
       gramsPerUnit: u.gramsPerUnit,
     }));
     return [stdUnits[0]!, ...customServings, ...stdUnits.slice(1)];
-  }, [food]);
+  }, [activeFood]);
 
   useEffect(() => {
     if (!food) return;
@@ -75,7 +79,9 @@ export function PortionPickerSheet({
     setHour(defaultHour ?? currentTimeSlot().hour);
   }, [food, defaultHour, lastLogForFood]);
 
-  if (!food) return null;
+  if (!activeFood) {
+    return <BottomSheet open={false} onClose={onClose}>{null}</BottomSheet>;
+  }
 
   const activeUnit: ActiveUnit =
     unitOptions.find((u) => `${u.kind === 'standard' ? 'std' : 'srv'}:${u.id}` === unitKey) ??
@@ -83,7 +89,7 @@ export function PortionPickerSheet({
 
   const numericAmount = Math.max(0, Number(amount) || 0);
   const numericGrams = toGrams(numericAmount, activeUnit.gramsPerUnit);
-  const preview = scaleNutrients(food.per100g, numericGrams);
+  const preview = scaleNutrients(activeFood.per100g, numericGrams);
 
   const switchUnit = (next: ActiveUnit) => {
     haptics.tap();
@@ -96,8 +102,8 @@ export function PortionPickerSheet({
   };
 
   // Per-item saved gram presets (when in g) or smart presets for active unit
-  const savedItemPresets = profile.foodGramPresets?.[food.id] ?? [];
-  const itemServingGrams = food.servings.map((s) => Math.round(s.grams)).filter((g) => g > 0);
+  const savedItemPresets = profile.foodGramPresets?.[activeFood.id] ?? [];
+  const itemServingGrams = activeFood.servings.map((s) => Math.round(s.grams)).filter((g) => g > 0);
   const baseFallbacks = profile.customGramPresets?.length
     ? profile.customGramPresets
     : APP_CONFIG.defaults.gramPresets;
@@ -128,7 +134,7 @@ export function PortionPickerSheet({
     await updateProfile({
       foodGramPresets: {
         ...(profile.foodGramPresets ?? {}),
-        [food.id]: nextForFood,
+        [activeFood.id]: nextForFood,
       },
     });
   };
@@ -138,9 +144,9 @@ export function PortionPickerSheet({
     const nextForFood = savedItemPresets.filter((x) => x !== g);
     const nextMap = { ...(profile.foodGramPresets ?? {}) };
     if (nextForFood.length === 0) {
-      delete nextMap[food.id];
+      delete nextMap[activeFood.id];
     } else {
-      nextMap[food.id] = nextForFood;
+      nextMap[activeFood.id] = nextForFood;
     }
     await updateProfile({ foodGramPresets: nextMap });
   };
@@ -159,12 +165,12 @@ export function PortionPickerSheet({
       date: selectedDate,
       hour,
       minute: defaultHour !== undefined ? 0 : now.getMinutes(),
-      foodId: food.id,
-      foodName: food.name,
-      foodNameHe: food.nameHe,
-      brand: food.brand,
-      barcode: food.barcode,
-      source: food.source,
+      foodId: activeFood.id,
+      foodName: activeFood.name,
+      foodNameHe: activeFood.nameHe,
+      brand: activeFood.brand,
+      barcode: activeFood.barcode,
+      source: activeFood.source,
       servingLabel: label,
       quantity: numericAmount,
       grams: Math.round(numericGrams * 10) / 10,
@@ -172,7 +178,7 @@ export function PortionPickerSheet({
       createdAt: now.toISOString(),
     };
     await addFoodLog(entry);
-    await cacheFood(food);
+    await cacheFood(activeFood);
     onLogged();
   };
 
@@ -180,8 +186,8 @@ export function PortionPickerSheet({
     <BottomSheet
       open={Boolean(food)}
       onClose={onClose}
-      title={food.name}
-      subtitle={[food.nameHe, food.brand].filter(Boolean).join(' · ')}
+      title={activeFood.name}
+      subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
     >
       <div className="space-y-3.5">
         {/* Live macro preview */}
