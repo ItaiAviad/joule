@@ -56,6 +56,7 @@ export function BottomNav({
   if (!base.includes('settings')) base.push('settings');
   const pinned: NavTabId[] = Array.from(new Set<NavTabId>(base));
   const hidden = ALL_TAB_IDS.filter((id) => !pinned.includes(id));
+  const showLabels = profile.showNavLabels !== false;
 
   // Split symmetrically around the center + FAB
   const splitIdx = Math.ceil(pinned.length / 2);
@@ -84,7 +85,14 @@ export function BottomNav({
   const addTab = (id: NavTabId) => {
     if (pinned.includes(id)) return;
     haptics.tap();
-    void updateProfile({ pinnedNavTabs: [...pinned, id] });
+    const next = [...pinned];
+    const settingsIdx = next.indexOf('settings');
+    if (settingsIdx === next.length - 1 && settingsIdx > 0) {
+      next.splice(settingsIdx, 0, id);
+    } else {
+      next.splice(Math.min(1, next.length), 0, id);
+    }
+    void updateProfile({ pinnedNavTabs: next });
   };
 
   const handlePointerDown = (id: NavTabId, e: React.PointerEvent<HTMLDivElement>) => {
@@ -171,7 +179,7 @@ export function BottomNav({
             </button>
           )}
           <Icon className="h-[19px] w-[19px] text-[#A78BFA]" />
-          <span className="truncate">{meta.label}</span>
+          {showLabels && <span className="truncate">{meta.label}</span>}
         </div>
       );
     }
@@ -180,16 +188,21 @@ export function BottomNav({
       <button
         key={id}
         type="button"
+        aria-label={meta.label}
         onClick={() => {
           haptics.tap();
           onSelectTab(id);
         }}
-        className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium active:scale-95 ${
-          active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
-        }`}
+        className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium active:scale-95 ${
+          showLabels ? 'py-2' : 'py-2.5'
+        } ${active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
       >
-        <Icon className={`h-[19px] w-[19px] ${active ? 'text-[#9D7BFF]' : ''}`} />
-        <span>{meta.label}</span>
+        <Icon
+          className={`${showLabels ? 'h-[19px] w-[19px]' : 'h-[21px] w-[21px]'} ${
+            active ? 'text-[#9D7BFF]' : ''
+          }`}
+        />
+        {showLabels && <span>{meta.label}</span>}
       </button>
     );
   };
@@ -199,18 +212,31 @@ export function BottomNav({
       <div className="mx-auto max-w-2xl space-y-2">
         {/* Floating direct-edit tray above the dock (only while editing) */}
         {editing && (
-          <div className="pointer-events-auto rounded-2xl bg-[#1C202E] px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+          <div className="pointer-events-auto rounded-2xl bg-[#1C202E] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-zinc-300">
-                Drag tabs to reorder · Tap × to hide
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  void updateProfile({ showNavLabels: !showLabels });
+                }}
+                className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold active:scale-95 ${
+                  showLabels
+                    ? 'bg-[#7C6CF6]/25 text-white'
+                    : 'bg-[#262B3C] text-zinc-400 hover:text-white'
+                }`}
+              >
+                <span>Labels</span>
+                <span className="text-[10px] opacity-75">{showLabels ? 'On' : 'Off'}</span>
+              </button>
+
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     haptics.tap();
                     setSelectedId(null);
-                    void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS });
+                    void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS, showNavLabels: true });
                   }}
                   className="flex h-8 items-center gap-1 rounded-xl bg-[#262B3C] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
                 >

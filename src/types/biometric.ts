@@ -48,6 +48,8 @@ export interface UserProfile {
   pinnedHomeNutrients?: TrackableNutrientKey[];
   /** Tabs pinned to the bottom navigation bar */
   pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
+  /** Show text labels under bottom navigation icons (default true) */
+  showNavLabels?: boolean;
 }
 
 export interface WeightEntry {

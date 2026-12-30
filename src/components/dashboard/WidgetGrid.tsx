@@ -130,10 +130,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   return (
     <div className="space-y-3">
       {editing && (
-        <div className="flex h-8 items-center justify-between px-0.5">
-          <span className="text-xs font-medium text-zinc-400">
-            {selectedId ? 'Select a slot or tile to swap' : 'Tap or drag tiles'}
-          </span>
+        <div className="flex h-8 items-center justify-end px-0.5">
           <button
             type="button"
             onClick={() => {
@@ -141,7 +138,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               setSelectedId(null);
               void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
             }}
-            className="flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-[#161820] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-xl bg-[#1C202E] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>

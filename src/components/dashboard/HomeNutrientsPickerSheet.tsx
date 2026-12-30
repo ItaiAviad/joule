@@ -38,8 +38,8 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
     <BottomSheet open={open} onClose={onClose} title="Home Nutrients">
       <div className="space-y-4 pb-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-zinc-400">
-            Choose nutrients for Home ({selected.length} selected)
+          <span className="tabular text-xs font-medium text-zinc-400">
+            {selected.length} selected
           </span>
           <button
             type="button"
