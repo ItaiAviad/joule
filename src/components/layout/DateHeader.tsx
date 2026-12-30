@@ -19,13 +19,15 @@ const TAB_TITLES: Partial<Record<NavTabId, string>> = {
 };
 
 export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHeaderProps) {
-  const { selectedDate, setSelectedDate, foodLogs } = useAppStore();
+  const { selectedDate, setSelectedDate, foodLogs, profile } = useAppStore();
   const today = toDateKey();
   const isToday = selectedDate === today;
+  const weekStartDay = profile.weekStartDay ?? 0;
 
   const weekDays = useMemo(() => {
     const sel = fromDateKey(selectedDate);
-    const startOfWeek = addDays(selectedDate, -sel.getDay());
+    const offset = (sel.getDay() - weekStartDay + 7) % 7;
+    const startOfWeek = addDays(selectedDate, -offset);
     return Array.from({ length: 7 }, (_, i) => {
       const key = addDays(startOfWeek, i);
       const d = fromDateKey(key);
@@ -35,7 +37,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
         dayNum: d.getDate(),
       };
     });
-  }, [selectedDate]);
+  }, [selectedDate, weekStartDay]);
 
   const loggedDateSet = useMemo(
     () => new Set(foodLogs.map((l) => l.date)),

@@ -563,6 +563,32 @@ export function SettingsView({
             subtitle="Layout and tiles"
             onClick={onStartEditGrid}
           />
+          <div className="px-4 py-3">
+            <div className="text-sm font-medium text-zinc-100">Week Starts On</div>
+            <div className="mt-2 grid grid-cols-7 gap-1">
+              {(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).map((label, idx) => {
+                const day = idx as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+                const active = (profile.weekStartDay ?? 0) === day;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      void updateProfile({ weekStartDay: day });
+                    }}
+                    className={`rounded-lg py-1.5 text-[11px] font-semibold ${
+                      active
+                        ? 'bg-white text-black'
+                        : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 

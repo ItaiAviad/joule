@@ -38,6 +38,8 @@ export interface UserProfile {
   customGramPresets?: number[];
   /** Per-food custom gram presets (foodId -> grams[]) */
   foodGramPresets?: Record<string, number[]>;
+  /** First day of week in calendar strip (0 = Sun .. 6 = Sat, default 0) */
+  weekStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** Optional extra nutrients pinned to the Log summary ribbon (empty by default) */
   pinnedLogNutrients?: ('fiber' | 'sugar' | 'sodium' | 'caffeine' | 'saturatedFat')[];
   /** Tabs pinned to the bottom navigation bar */
