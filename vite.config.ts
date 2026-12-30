@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Joule — Nutrition & TDEE Tracker',
         short_name: 'Joule',
         description: 'Lightweight, offline-first calorie, macro & adaptive TDEE tracker',
-        theme_color: '#0F1117',
-        background_color: '#0F1117',
+        theme_color: '#0D0F15',
+        background_color: '#0D0F15',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -31,6 +31,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+        ],
       },
     }),
   ],
