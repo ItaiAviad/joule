@@ -2,11 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { addDays, currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
+import { addDays, currentTimeSlot, formatDateLabel, formatHour, formatTime, toDateKey } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import {
+  NutrientBreakdownSheet,
+  type SelectedNutrientInfo,
+} from '@/components/dashboard/NutrientBreakdownSheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
 import type { FoodLogEntry } from '@/types/nutrition';
 
@@ -35,6 +39,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
   } = useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
+  const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
 
   // Long-press drag-to-move item between hours
   const [movingEntry, setMovingEntry] = useState<FoodLogEntry | null>(null);
@@ -172,46 +177,65 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
       <div className="grid grid-cols-4 gap-1.5">
         {[
           {
+            key: 'calories' as const,
+            title: 'Calories',
+            target: targets.calories,
             label: remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`,
             value: `${totals.calories}`,
             unit: 'kcal',
             pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
             color: accents.calories,
             bg: 'rgba(255, 122, 47, 0.16)',
-            border: 'rgba(255, 122, 47, 0.34)',
           },
           {
+            key: 'protein' as const,
+            title: 'Protein',
+            target: targets.protein,
             label: `/${targets.protein}g P`,
             value: `${Math.round(totals.protein)}`,
             unit: 'g',
             pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
             color: accents.protein,
             bg: 'rgba(56, 189, 248, 0.16)',
-            border: 'rgba(56, 189, 248, 0.34)',
           },
           {
+            key: 'carbs' as const,
+            title: 'Carbs',
+            target: targets.carbs,
             label: `/${targets.carbs}g C`,
             value: `${Math.round(totals.carbs)}`,
             unit: 'g',
             pct: Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100)),
             color: accents.carbs,
             bg: 'rgba(16, 229, 165, 0.16)',
-            border: 'rgba(16, 229, 165, 0.34)',
           },
           {
+            key: 'fat' as const,
+            title: 'Fat',
+            target: targets.fat,
             label: `/${targets.fat}g F`,
             value: `${Math.round(totals.fat)}`,
             unit: 'g',
             pct: Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100)),
             color: accents.fat,
             bg: 'rgba(255, 184, 46, 0.16)',
-            border: 'rgba(255, 184, 46, 0.34)',
           },
         ].map((tile) => (
-          <div
-            key={tile.label}
+          <button
+            key={tile.key}
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setSelectedNutrient({
+                key: tile.key,
+                label: tile.title,
+                unit: tile.unit,
+                color: tile.color,
+                target: tile.target,
+              });
+            }}
             style={{ backgroundColor: tile.bg }}
-            className="flex flex-col justify-between overflow-hidden rounded-2xl px-1.5 pt-2.5 pb-2 text-center shadow-md shadow-black/25"
+            className="flex flex-col justify-between overflow-hidden rounded-2xl px-1.5 pt-2.5 pb-2 text-center shadow-md shadow-black/25 active:scale-95"
           >
             <div className="tabular truncate text-sm leading-none font-semibold text-white">
               {tile.value}
@@ -226,7 +250,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                 style={{ width: `${tile.pct}%`, backgroundColor: tile.color }}
               />
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -458,6 +482,13 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
       <EditLogEntrySheet
         entry={editingEntry}
         onClose={() => setEditingEntry(null)}
+      />
+
+      <NutrientBreakdownSheet
+        nutrient={selectedNutrient}
+        dayLogs={dayLogs}
+        dateLabel={formatDateLabel(selectedDate)}
+        onClose={() => setSelectedNutrient(null)}
       />
     </div>
   );
