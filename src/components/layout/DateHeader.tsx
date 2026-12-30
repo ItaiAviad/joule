@@ -57,7 +57,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-[#5B8DEF]" />
-            <span className="text-sm font-semibold text-white">Edit Home Grid</span>
+            <span className="text-sm font-semibold text-white">Edit Dashboard</span>
           </div>
           <button
             type="button"
@@ -140,8 +140,8 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                   haptics.tap();
                   onToggleEditGrid();
                 }}
-                aria-label="Edit home grid"
-                title="Edit Home Grid"
+                aria-label="Edit dashboard"
+                title="Edit Dashboard"
                 className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#161820] text-zinc-300 transition duration-100 active:scale-90 hover:border-white/20 hover:text-white"
               >
                 <Pencil className="h-3.5 w-3.5" />

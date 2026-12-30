@@ -40,10 +40,10 @@ interface SettingsViewProps {
 }
 
 const OPTIONAL_NAV_TABS: { id: NavTabId; label: string; desc: string; icon: typeof Clock }[] = [
-  { id: 'log', label: 'Food Log', desc: 'Hourly timeline', icon: Clock },
-  { id: 'nutrients', label: 'Nutrients', desc: 'Macros & micronutrients', icon: PieChart },
-  { id: 'body', label: 'Body & TDEE', desc: 'Weight & expenditure', icon: Activity },
-  { id: 'recipes', label: 'Recipes', desc: 'Multi-ingredient foods', icon: BookOpen },
+  { id: 'log', label: 'Log', desc: 'Hourly food log', icon: Clock },
+  { id: 'nutrients', label: 'Nutrients', desc: 'Macros and micronutrients', icon: PieChart },
+  { id: 'body', label: 'Body', desc: 'Weight and expenditure', icon: Activity },
+  { id: 'recipes', label: 'Recipes', desc: 'Saved recipes', icon: BookOpen },
 ];
 
 export function SettingsView({
@@ -233,7 +233,7 @@ export function SettingsView({
   if (section === 'navigation') {
     return (
       <div className="space-y-4">
-        {subHeader('Bottom Bar')}
+        {subHeader('Navigation')}
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           {OPTIONAL_NAV_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -274,14 +274,14 @@ export function SettingsView({
   if (section === 'presets') {
     return (
       <div className="space-y-4">
-        {subHeader('Gram Presets')}
+        {subHeader('Default Portions')}
         {statusMsg && (
           <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
             {statusMsg}
           </div>
         )}
         <div className="surface-card space-y-3 rounded-2xl p-4">
-          <label className="text-xs text-zinc-400">Comma-separated gram amounts</label>
+          <label className="text-xs text-zinc-400">Gram values separated by commas</label>
           <div className="flex gap-2">
             <input
               value={presetsText}
@@ -304,7 +304,7 @@ export function SettingsView({
   if (section === 'data') {
     return (
       <div className="space-y-4">
-        {subHeader('Data & Backup')}
+        {subHeader('Data')}
         {statusMsg && (
           <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
             {statusMsg}
@@ -367,7 +367,7 @@ export function SettingsView({
         <button
           type="button"
           onClick={() => {
-            if (window.confirm('Clear all local Joule data? Export a JSON backup first.')) {
+            if (window.confirm('Delete all local data? Export a JSON backup first.')) {
               haptics.delete();
               void resetAllData();
               flash('All local data cleared');
@@ -426,50 +426,50 @@ export function SettingsView({
 
   return (
     <div className="space-y-5">
-      {/* Section 1: Library & Pages (gives 1-tap access to unpinned tabs like Recipes) */}
+      {/* Section 1: Library */}
       <div className="space-y-1.5">
         <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-          Tools & Library
+          Library
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
             icon={BookOpen}
             title="Recipes"
-            subtitle="Saved multi-ingredient foods"
+            subtitle="Saved recipes"
             badge={`${recipes.length}`}
             onClick={() => onNavigateTab('recipes')}
           />
           {!pinnedTabs.includes('nutrients') && (
             <Row
               icon={PieChart}
-              title="Macros & Nutrients"
-              subtitle="Energy split & micronutrients"
+              title="Nutrients"
+              subtitle="Macros and micronutrients"
               onClick={() => onNavigateTab('nutrients')}
             />
           )}
           {!pinnedTabs.includes('body') && (
             <Row
               icon={Activity}
-              title="Body & TDEE"
-              subtitle="Weight & expenditure"
+              title="Body"
+              subtitle="Weight and expenditure"
               onClick={() => onNavigateTab('body')}
             />
           )}
           {!pinnedTabs.includes('log') && (
             <Row
               icon={Clock}
-              title="Food Log"
-              subtitle="Hourly timeline"
+              title="Log"
+              subtitle="Hourly food log"
               onClick={() => onNavigateTab('log')}
             />
           )}
         </div>
       </div>
 
-      {/* Section 2: Nutrition & Targets */}
+      {/* Section 2: Nutrition */}
       <div className="space-y-1.5">
         <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-          Nutrition & Targets
+          Nutrition
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
@@ -480,66 +480,66 @@ export function SettingsView({
           />
           <Row
             icon={RotateCcw}
-            title="Gram & Portion Presets"
+            title="Default Portions"
             subtitle={`${(profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join('g, ')}g`}
             onClick={() => setSection('presets')}
           />
         </div>
       </div>
 
-      {/* Section 3: Profile & Body */}
+      {/* Section 3: Profile */}
       <div className="space-y-1.5">
         <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-          Profile & Biometrics
+          Profile
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
             icon={User}
-            title="Profile & Setup"
+            title="Body Profile"
             subtitle="Age, height, BF%, activity"
             onClick={onOpenOnboarding}
           />
         </div>
       </div>
 
-      {/* Section 4: Interface & Navigation */}
+      {/* Section 4: Appearance */}
       <div className="space-y-1.5">
         <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-          Interface & Layout
+          Appearance
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
             icon={Navigation}
-            title="Bottom Bar"
-            subtitle="Pin or hide tabs"
+            title="Navigation"
+            subtitle="Visible tabs"
             onClick={() => setSection('navigation')}
           />
           <Row
             icon={LayoutGrid}
-            title="Home Grid"
-            subtitle="Arrange & resize tiles"
+            title="Dashboard"
+            subtitle="Layout and tiles"
             onClick={onStartEditGrid}
           />
         </div>
       </div>
 
-      {/* Section 5: Data & Backup */}
+      {/* Section 5: Data */}
       <div className="space-y-1.5">
         <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-          Data & Portability
+          Data
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           <Row
             icon={Database}
-            title="Export & Backup"
-            subtitle={`JSON · Markdown · CSV`}
+            title="Backup & Export"
+            subtitle="JSON · Markdown · CSV"
             onClick={() => setSection('data')}
           />
         </div>
       </div>
 
       <p className="pb-2 text-center text-[10px] text-zinc-600">
-        {APP_CONFIG.name} v{APP_CONFIG.version} · Local-First Open-Source PWA
+        {APP_CONFIG.name} {APP_CONFIG.version}
       </p>
     </div>
   );

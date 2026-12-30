@@ -208,7 +208,7 @@ export function BodyView() {
             )}
           </>
         ) : (
-          <p className="text-xs text-zinc-500">Log weight above to calculate.</p>
+          <p className="text-xs text-zinc-500">Log a weight to calculate TDEE.</p>
         )}
 
         {/* Direct inline controls for TDEE factors */}

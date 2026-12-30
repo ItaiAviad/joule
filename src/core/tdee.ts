@@ -149,7 +149,7 @@ export function computeAdaptiveTdee(
       trendChangeKg: null,
       weeklyRateKg: null,
       confidence: 'low',
-      note: 'Log at least 2 weigh-ins across several days to unlock adaptive TDEE.',
+      note: 'Log at least 2 weights to calculate adaptive TDEE.',
     };
   }
 
@@ -173,7 +173,7 @@ export function computeAdaptiveTdee(
       trendChangeKg: null,
       weeklyRateKg: null,
       confidence: 'low',
-      note: 'Need at least 3 days between weigh-ins for a meaningful trend.',
+      note: 'Log weights across at least 3 days.',
     };
   }
 
@@ -196,7 +196,7 @@ export function computeAdaptiveTdee(
       trendChangeKg: Math.round((latest.trendKg - start.trendKg) * 100) / 100,
       weeklyRateKg: Math.round(((latest.trendKg - start.trendKg) / actualSpanDays) * 7 * 100) / 100,
       confidence: 'low',
-      note: `Need at least 3 logged nutrition days in the window (${validDays.length} so far).`,
+      note: `Log food on at least 3 days (${validDays.length} logged).`,
     };
   }
 
@@ -223,7 +223,7 @@ export function computeAdaptiveTdee(
     trendChangeKg: Math.round(trendChangeKg * 100) / 100,
     weeklyRateKg,
     confidence,
-    note: `Based on ${validDays.length} logged days over a ${actualSpanDays}-day trend window.`,
+    note: `Calculated from ${validDays.length} logged days over ${actualSpanDays} days.`,
   };
 }
 

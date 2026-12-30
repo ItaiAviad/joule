@@ -206,7 +206,7 @@ export function FoodSearchSheet({
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
                   <History className="h-3.5 w-3.5" />
-                  <span>1-Tap Recent Repeat</span>
+                  <span>Recent</span>
                 </div>
                 <div className="space-y-1.5">
                   {recent.slice(0, 6).map((entry) => (

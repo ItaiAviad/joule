@@ -119,7 +119,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           <BookOpen className="h-7 w-7 text-zinc-600" />
           <p className="text-sm font-medium text-zinc-300">No recipes yet</p>
           <p className="max-w-xs text-xs text-zinc-500">
-            Combine ingredients once (e.g. Protein Oats, Shakshuka, Chicken & Rice Bowl) and log by serving or exact grams.
+            Combine ingredients once. Log by serving or grams.
           </p>
         </div>
       ) : (

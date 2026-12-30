@@ -30,7 +30,7 @@ export function BarcodeScannerSheet({
       setScanning(true);
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
-          setCameraError('Camera unavailable in this browser. Enter barcode manually below.');
+          setCameraError('Camera is not available. Enter the barcode below.');
           setScanning(false);
           return;
         }
@@ -76,7 +76,7 @@ export function BarcodeScannerSheet({
           });
         }
       } catch {
-        setCameraError('Camera permission denied or unavailable. Enter barcode manually below.');
+        setCameraError('Camera access is blocked. Enter the barcode below.');
         setScanning(false);
       }
     }
@@ -102,7 +102,7 @@ export function BarcodeScannerSheet({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Scan Barcode">
+    <BottomSheet open={open} onClose={onClose} title="Barcode">
       <div className="space-y-4">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
           <video

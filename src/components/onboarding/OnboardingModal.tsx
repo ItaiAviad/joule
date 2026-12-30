@@ -86,7 +86,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       open={open}
       onClose={() => void handleSkip()}
       title={`Welcome to ${APP_CONFIG.name}`}
-      subtitle="Optional quick setup — skip or change anything anytime"
+      subtitle="Enter optional details. You can skip or change them later."
       headerRight={
         <button
           type="button"

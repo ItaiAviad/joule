@@ -55,7 +55,7 @@ export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps
           style={{ height }}
           className="flex items-center justify-center rounded-xl border border-dashed border-white/[0.08] bg-white/[0.01] text-xs text-zinc-500"
         >
-          Log 2+ weigh-ins to plot scale vs. trend weight
+          Log at least 2 weights to show the chart.
         </div>
       ) : (
         <ChartSvg points={sliced} height={height} />
