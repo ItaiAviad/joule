@@ -5,7 +5,7 @@ import { lookupBarcodeUnified } from '@/providers/registry';
 import { DateHeader } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
 import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
-import { NutrientsSheet } from '@/components/dashboard/NutrientsSheet';
+import { NutrientsView } from '@/components/dashboard/NutrientsView';
 import { HourlyTimeline } from '@/components/log/HourlyTimeline';
 import { FoodSearchSheet } from '@/components/food/FoodSearchSheet';
 import { BarcodeScannerSheet } from '@/components/food/BarcodeScannerSheet';
@@ -23,13 +23,13 @@ export function App() {
   const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [editingGrid, setEditingGrid] = useState(false);
+  const [nutrientsViewOpen, setNutrientsViewOpen] = useState(false);
 
   // Sheets state
   const [searchOpen, setSearchOpen] = useState(false);
   const [barcodeOpen, setBarcodeOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [customFoodOpen, setCustomFoodOpen] = useState(false);
-  const [nutrientsOpen, setNutrientsOpen] = useState(false);
   const [customFoodBarcode, setCustomFoodBarcode] = useState('');
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
@@ -48,6 +48,7 @@ export function App() {
 
   const navigateTab = (tab: AppTab) => {
     setEditingGrid(false);
+    setNutrientsViewOpen(false);
     setActiveTab(tab);
   };
 
@@ -89,8 +90,15 @@ export function App() {
         />
 
         <main className="mx-auto max-w-2xl px-3.5 pt-3.5 pb-28">
-          <div key={activeTab} className="animate-[fadeIn_90ms_ease-out]">
-            {activeTab === 'dashboard' && (
+          <div key={`${activeTab}_${nutrientsViewOpen ? 'n' : 'm'}`} className="animate-[fadeIn_90ms_ease-out]">
+            {activeTab === 'dashboard' && nutrientsViewOpen && (
+              <NutrientsView
+                onBack={() => setNutrientsViewOpen(false)}
+                onEditTargets={() => navigateTab('settings')}
+              />
+            )}
+
+            {activeTab === 'dashboard' && !nutrientsViewOpen && (
               <WidgetGrid
                 editing={editingGrid}
                 handlers={{
@@ -103,7 +111,7 @@ export function App() {
                     setLogHour(undefined);
                     setQuickAddOpen(true);
                   },
-                  onOpenNutrients: () => setNutrientsOpen(true),
+                  onOpenNutrients: () => setNutrientsViewOpen(true),
                   onNavigateTab: navigateTab,
                 }}
               />
@@ -166,13 +174,7 @@ export function App() {
           )}
         </AnimatePresence>
 
-        {/* Spring Bottom Sheets */}
-        <NutrientsSheet
-          open={nutrientsOpen}
-          onClose={() => setNutrientsOpen(false)}
-          onEditTargets={() => navigateTab('settings')}
-        />
-
+        {/* Bottom Sheets */}
         <FoodSearchSheet
           open={searchOpen}
           defaultHour={logHour}
