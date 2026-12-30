@@ -60,11 +60,13 @@ export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps
 
   return (
     <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.08] bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
-      <div className="mx-auto flex max-w-2xl items-center px-1.5 py-1">
-        {leftTabs.map(renderBtn)}
+      <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-1.5 py-1">
+        <div className="flex items-center justify-around">
+          {leftTabs.map(renderBtn)}
+        </div>
 
-        {/* MacroFactor-style crisp center + FAB */}
-        <div className="flex flex-1 justify-center">
+        {/* Always mathematically dead-center regardless of tab count */}
+        <div className="px-2">
           <button
             type="button"
             onClick={() => {
@@ -78,7 +80,9 @@ export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps
           </button>
         </div>
 
-        {rightTabs.map(renderBtn)}
+        <div className="flex items-center justify-around">
+          {rightTabs.map(renderBtn)}
+        </div>
       </div>
     </nav>
   );
