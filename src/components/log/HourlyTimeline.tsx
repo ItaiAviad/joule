@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
+import { APP_CONFIG } from '@/config/app';
 import { addDays, formatHour } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
@@ -11,10 +12,10 @@ interface HourlyTimelineProps {
   onAddAtHour: (hour: number) => void;
 }
 
-const DEFAULT_VISIBLE_HOURS = [7, 8, 9, 10, 12, 13, 14, 16, 18, 19, 20, 21, 22];
+const DEFAULT_VISIBLE_HOURS = [7, 9, 12, 14, 16, 19, 21];
 
 export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
-  const { foodLogs, selectedDate, deleteFoodLog, copyFoodLogsToDate } = useAppStore();
+  const { foodLogs, selectedDate, targets, deleteFoodLog, copyFoodLogsToDate } = useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
 
   const dayLogs = useMemo(
@@ -47,6 +48,8 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
   }, [showAllHours, byHour]);
 
   const totals = sumLogEntries(dayLogs);
+  const remaining = targets.calories - totals.calories;
+  const accents = APP_CONFIG.theme.accents;
 
   const handleCopyYesterday = async () => {
     if (yesterdayLogs.length === 0) return;
@@ -55,51 +58,83 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Compact day summary strip */}
-      <div className="surface-card flex items-center justify-between rounded-2xl px-4 py-3">
-        <div>
-          <div className="tabular text-lg font-semibold text-white">
-            {totals.calories.toLocaleString()} <span className="text-xs font-normal text-zinc-500">kcal</span>
+    <div className="space-y-3.5">
+      {/* MacroFactor-style live Macro Ribbon */}
+      <div className="surface-card rounded-2xl p-3">
+        <div className="grid grid-cols-4 divide-x divide-white/[0.06] text-center">
+          <div className="px-1">
+            <div className="tabular text-sm font-semibold text-white">
+              {totals.calories}
+            </div>
+            <div className="text-[10px] text-zinc-500">
+              {remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`}
+            </div>
           </div>
-          <div className="tabular text-[11px] text-zinc-400">
-            P {totals.protein}g · C {totals.carbs}g · F {totals.fat}g · Fiber {totals.fiber}g
+          <div className="px-1">
+            <div className="tabular text-sm font-semibold" style={{ color: accents.protein }}>
+              {Math.round(totals.protein)}g
+            </div>
+            <div className="tabular text-[10px] text-zinc-500">/{targets.protein} P</div>
+          </div>
+          <div className="px-1">
+            <div className="tabular text-sm font-semibold" style={{ color: accents.carbs }}>
+              {Math.round(totals.carbs)}g
+            </div>
+            <div className="tabular text-[10px] text-zinc-500">/{targets.carbs} C</div>
+          </div>
+          <div className="px-1">
+            <div className="tabular text-sm font-semibold" style={{ color: accents.fat }}>
+              {Math.round(totals.fat)}g
+            </div>
+            <div className="tabular text-[10px] text-zinc-500">/{targets.fat} F</div>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          {yesterdayLogs.length > 0 && (
+
+        <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2">
+          <span className="tabular text-[11px] text-zinc-500">
+            Fiber {totals.fiber}g / {targets.fiber}g
+          </span>
+          <div className="flex items-center gap-1.5">
+            {yesterdayLogs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleCopyYesterday()}
+                className="flex items-center gap-1 rounded-lg bg-white/[0.06] px-2 py-1 text-[10px] font-medium text-zinc-200 transition active:scale-95"
+              >
+                <Copy className="h-3 w-3 text-[#5B8DEF]" />
+                <span>Copy Yesterday</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => void handleCopyYesterday()}
-              className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition active:scale-95"
+              onClick={() => setShowAllHours((v) => !v)}
+              className="rounded-lg bg-white/[0.05] px-2 py-1 text-[10px] font-medium text-zinc-400 hover:text-zinc-200"
             >
-              <Copy className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Copy Yesterday</span>
+              {showAllHours ? 'Key Hours' : 'All 24h'}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowAllHours((v) => !v)}
-            className="rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-zinc-400"
-          >
-            {showAllHours ? 'Compact' : '24h'}
-          </button>
+          </div>
         </div>
       </div>
 
-      {/* Hourly timeline */}
-      <div className="space-y-2">
+      {/* Crisp vertical hourly rail */}
+      <div className="divide-y divide-white/[0.05] rounded-2xl border border-white/[0.07] bg-[#111216]">
         {hoursToRender.map((h) => {
           const entries = byHour.get(h) ?? [];
           const hourKcal = entries.reduce((acc, e) => acc + e.nutrients.calories, 0);
 
           return (
-            <div key={h} className="space-y-1.5">
-              <div className="flex items-center justify-between px-1">
+            <div key={h} className="px-3.5 py-2.5">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="tabular text-xs font-medium text-zinc-500">{formatHour(h)}</span>
+                  <span
+                    className={`tabular text-xs font-medium ${
+                      entries.length > 0 ? 'text-zinc-200' : 'text-zinc-600'
+                    }`}
+                  >
+                    {formatHour(h)}
+                  </span>
                   {hourKcal > 0 && (
-                    <span className="tabular rounded-full bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-300">
+                    <span className="tabular text-[11px] font-medium text-zinc-500">
                       {hourKcal} kcal
                     </span>
                   )}
@@ -111,34 +146,34 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                     onAddAtHour(h);
                   }}
                   aria-label={`Add food at ${formatHour(h)}`}
-                  className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.04] text-zinc-400 transition active:scale-90 hover:bg-emerald-500/20 hover:text-emerald-400"
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 transition duration-100 active:scale-90 hover:bg-white/[0.08] hover:text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
               </div>
 
               {entries.length > 0 && (
-                <div className="space-y-1.5 pl-2">
+                <div className="mt-2 space-y-1.5">
                   {entries.map((entry) => (
                     <SwipeRow
                       key={entry.id}
                       onDelete={() => void deleteFoodLog(entry.id)}
                       onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
                     >
-                      <div className="surface-card flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#17191F] px-3 py-2">
                         <div className="min-w-0 flex-1">
-                          <div dir="auto" className="truncate text-sm font-medium text-zinc-100">
+                          <div dir="auto" className="truncate text-[13px] font-medium text-zinc-100">
                             {entry.foodName}
                           </div>
                           <div className="tabular mt-0.5 text-[11px] text-zinc-500">
                             {entry.servingLabel}
-                            {entry.grams > 0 ? ` (${entry.grams}g)` : ''} · P{entry.nutrients.protein} C
+                            {entry.grams > 0 ? ` · ${entry.grams}g` : ''} · P{entry.nutrients.protein} C
                             {entry.nutrients.carbs} F{entry.nutrients.fat}
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className="tabular text-sm font-semibold text-white">
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="tabular text-[13px] font-semibold text-white">
                             {entry.nutrients.calories}
                           </span>
                           <button
@@ -148,7 +183,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                               void deleteFoodLog(entry.id);
                             }}
                             aria-label="Delete entry"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-rose-500/15 hover:text-rose-400"
+                            className="flex h-6 w-6 items-center justify-center rounded-md text-zinc-600 transition hover:bg-rose-500/15 hover:text-rose-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

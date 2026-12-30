@@ -89,7 +89,7 @@ export function App() {
           onToggleEditGrid={() => setEditingGrid((v) => !v)}
         />
 
-        <main className="mx-auto max-w-lg px-3.5 pt-3.5 pb-28">
+        <main className="mx-auto max-w-2xl px-3.5 pt-3.5 pb-28">
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, y: 3 }}

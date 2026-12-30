@@ -102,7 +102,7 @@ export function BarcodeScannerSheet({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Scan Barcode" subtitle="Supports Israeli 729... & global EAN/UPC">
+    <BottomSheet open={open} onClose={onClose} title="Scan Barcode" subtitle="Global EAN / UPC (IL, EU, US)">
       <div className="space-y-4">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
           <video
@@ -135,12 +135,12 @@ export function BarcodeScannerSheet({
             inputMode="numeric"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Or type barcode (e.g. 7290004131074)"
+            placeholder="Or type barcode (EAN / UPC)"
             className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
           />
           <button
             type="submit"
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition active:scale-95"
+            className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black transition duration-100 active:scale-95"
           >
             <Search className="h-4 w-4" />
             <span>Look up</span>

@@ -60,7 +60,7 @@ export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps
 
   return (
     <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.08] bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
-      <div className="mx-auto flex max-w-lg items-center px-1.5 py-1">
+      <div className="mx-auto flex max-w-2xl items-center px-1.5 py-1">
         {leftTabs.map(renderBtn)}
 
         {/* MacroFactor-style crisp center + FAB */}

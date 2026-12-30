@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, LayoutGrid, Zap } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Pencil, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { addDays, formatDateLabel, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
@@ -25,9 +25,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   if (activeTab === 'dashboard' && editingGrid) {
     return (
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-[#5B8DEF]" />
+            <Pencil className="h-4 w-4 text-[#5B8DEF]" />
             <span className="text-sm font-semibold text-white">Edit Home Grid</span>
           </div>
           <button
@@ -48,7 +48,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-2.5">
+      <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-2.5">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.08] text-white">
             <Zap className="h-3.5 w-3.5 fill-white" />
@@ -94,7 +94,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
             </div>
           )}
 
-          {/* Single compact icon button to edit Home Grid */}
+          {/* Single compact pencil icon button to edit Home Grid */}
           {activeTab === 'dashboard' && (
             <button
               type="button"
@@ -104,9 +104,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
               }}
               aria-label="Edit home grid"
               title="Edit Home Grid"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-[#111216] text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#161820] text-zinc-300 transition duration-100 active:scale-90 hover:border-white/20 hover:text-white"
             >
-              <LayoutGrid className="h-4 w-4" />
+              <Pencil className="h-3.5 w-3.5" />
             </button>
           )}
         </div>

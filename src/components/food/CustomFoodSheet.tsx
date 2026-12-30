@@ -128,7 +128,7 @@ export function CustomFoodSheet({
           inputMode="numeric"
           value={barcode}
           onChange={(e) => setBarcode(e.target.value)}
-          placeholder="Barcode 729... (optional)"
+          placeholder="Barcode (optional)"
           className={inputCls}
         />
 

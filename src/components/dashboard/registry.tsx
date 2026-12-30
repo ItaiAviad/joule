@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronRight, Clock, Flame, Plus, Scale, ScanBarcode, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { useAppStore } from '@/store/useAppStore';
 import { sumLogEntries } from '@/core/nutrition';
 import { computeAdaptiveTdee, computeFormulaTdee, computeWeightTrend } from '@/core/tdee';
 import { MacroBar } from '@/components/ui/MacroBar';
+import { RingGauge } from '@/components/ui/RingGauge';
 import { Sparkline } from '@/components/ui/Sparkline';
 import type { DashboardWidgetId, NavTabId } from '@/types/dashboard';
 
@@ -32,10 +33,11 @@ function CaloriesMacrosWidget({
   compact?: boolean;
 }) {
   const { foodLogs, selectedDate, targets } = useAppStore();
+  const [showRemaining, setShowRemaining] = useState(true);
+
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
   const remaining = targets.calories - totals.calories;
-  const pct = Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100));
   const accents = APP_CONFIG.theme.accents;
 
   if (compact) {
@@ -43,85 +45,93 @@ function CaloriesMacrosWidget({
       <button
         type="button"
         onClick={onOpenNutrients}
-        className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-3.5 text-left transition duration-100 active:scale-[0.98]"
+        className="surface-card flex h-full w-full items-center justify-between gap-2 rounded-2xl p-3 text-left transition duration-100 active:scale-[0.98]"
       >
-        <div className="flex items-center justify-between">
+        <div className="min-w-0">
           <span className="text-[11px] font-medium text-zinc-400">Calories</span>
-          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
-        </div>
-        <div>
-          <div className="tabular text-xl font-semibold text-white">
+          <div className="tabular mt-0.5 text-lg font-semibold text-white">
             {totals.calories.toLocaleString()}
           </div>
-          <div className="tabular text-[11px] text-zinc-500">
+          <div className="tabular text-[10px] text-zinc-500">
             {remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`}
           </div>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-          <div
-            className="h-full rounded-full transition-[width] duration-150"
-            style={{ width: `${pct}%`, backgroundColor: remaining < 0 ? '#FB7185' : accents.calories }}
-          />
-        </div>
+        <RingGauge
+          value={totals.calories}
+          max={targets.calories}
+          size={48}
+          strokeWidth={5}
+          color={accents.calories}
+        />
       </button>
     );
   }
 
+  const ringTop = showRemaining
+    ? Math.abs(remaining).toLocaleString()
+    : totals.calories.toLocaleString();
+  const ringSub = showRemaining ? (remaining >= 0 ? 'left' : 'over') : 'consumed';
+
   return (
-    <button
-      type="button"
-      onClick={onOpenNutrients}
-      className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left transition duration-100 active:scale-[0.99]"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
-            <span>Calories & Macros</span>
-            <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
-          </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="tabular text-[32px] leading-none font-semibold tracking-tight text-white">
-              {totals.calories.toLocaleString()}
-            </span>
-            <span className="tabular text-xs text-zinc-500">
-              / {targets.calories.toLocaleString()} kcal
-            </span>
-          </div>
-        </div>
+    <div className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4">
+      {/* Header row */}
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onOpenNutrients}
+          className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase hover:text-zinc-200"
+        >
+          <span>Nutrition</span>
+          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+        </button>
 
-        <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5 text-right">
-          <div className="text-[10px] font-medium text-zinc-500">
-            {remaining >= 0 ? 'Remaining' : 'Over'}
-          </div>
-          <div
-            className={`tabular text-sm font-semibold ${
-              remaining >= 0 ? 'text-white' : 'text-rose-400'
-            }`}
-          >
-            {Math.abs(remaining).toLocaleString()}
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowRemaining((v) => !v)}
+          className="rounded-md bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-zinc-400 transition duration-100 hover:text-zinc-200"
+        >
+          {showRemaining ? 'Remaining' : 'Consumed'}
+        </button>
       </div>
 
-      {/* Main calorie rail */}
-      <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-        <div
-          className="h-full rounded-full transition-[width] duration-150"
-          style={{
-            width: `${pct}%`,
-            backgroundColor: remaining < 0 ? '#FB7185' : accents.calories,
-          }}
+      {/* MacroFactor-style Ring + Macro Stack */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onOpenNutrients}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') onOpenNutrients();
+        }}
+        className="mt-3 flex cursor-pointer items-center gap-4"
+      >
+        <RingGauge
+          value={totals.calories}
+          max={targets.calories}
+          size={104}
+          strokeWidth={8}
+          color={accents.calories}
+          centerTop={ringTop}
+          centerBottom={ringSub}
         />
-      </div>
 
-      {/* Macros + Fiber */}
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-        <MacroBar label="Protein" value={totals.protein} target={targets.protein} color={accents.protein} />
-        <MacroBar label="Carbs" value={totals.carbs} target={targets.carbs} color={accents.carbs} />
-        <MacroBar label="Fat" value={totals.fat} target={targets.fat} color={accents.fat} />
-        <MacroBar label="Fiber" value={totals.fiber} target={targets.fiber} color={accents.fiber} />
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="flex items-baseline justify-between border-b border-white/[0.06] pb-1.5">
+            <span className="text-[11px] text-zinc-500">Target</span>
+            <span className="tabular text-xs font-semibold text-zinc-200">
+              {totals.calories.toLocaleString()}
+              <span className="font-normal text-zinc-500">
+                {' '}
+                / {targets.calories.toLocaleString()} kcal
+              </span>
+            </span>
+          </div>
+          <MacroBar label="Protein" value={totals.protein} target={targets.protein} color={accents.protein} compact />
+          <MacroBar label="Carbs" value={totals.carbs} target={targets.carbs} color={accents.carbs} compact />
+          <MacroBar label="Fat" value={totals.fat} target={targets.fat} color={accents.fat} compact />
+          <MacroBar label="Fiber" value={totals.fiber} target={targets.fiber} color={accents.fiber} compact />
+        </div>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -138,7 +148,9 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
       className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-3.5 text-left transition duration-100 active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-zinc-400">Weight Trend</span>
+        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+          Weight
+        </span>
         <Scale className="h-3.5 w-3.5 text-sky-400" />
       </div>
 
@@ -147,8 +159,8 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
           {latest ? latest.trendKg.toFixed(1) : '—'}
           <span className="ml-1 text-[11px] font-normal text-zinc-500">kg</span>
         </div>
-        <p className="tabular text-[11px] text-zinc-500">
-          {latest ? `Scale ${latest.scaleKg.toFixed(1)} kg` : 'Tap to log'}
+        <p className="tabular text-[10px] text-zinc-500">
+          {latest ? `Scale ${latest.scaleKg.toFixed(1)} kg` : 'Tap to weigh in'}
         </p>
       </div>
 
@@ -158,7 +170,7 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
           secondaryValues={recent.map((p) => p.scaleKg)}
           stroke={APP_CONFIG.theme.accents.weightTrend}
           secondaryStroke={APP_CONFIG.theme.accents.weightScale}
-          height={34}
+          height={32}
         />
       </div>
     </button>
@@ -186,7 +198,9 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-3.5 text-left transition duration-100 active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-zinc-400">Expenditure</span>
+        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+          Expenditure
+        </span>
         <Flame className="h-3.5 w-3.5 text-rose-400" />
       </div>
 
@@ -195,12 +209,12 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
           {primaryKcal ? primaryKcal.toLocaleString() : '—'}
           <span className="ml-1 text-[11px] font-normal text-zinc-500">kcal</span>
         </div>
-        <p className="truncate text-[11px] text-zinc-500">{sourceLabel}</p>
+        <p className="truncate text-[10px] text-zinc-500">{sourceLabel}</p>
       </div>
 
-      <div className="mt-2 flex items-center justify-between rounded-lg bg-white/[0.04] px-2 py-1 text-[10px] text-zinc-400">
-        <span>{formula ? `BMR ${formula.bmr}` : 'TDEE'}</span>
-        <ChevronRight className="h-3 w-3 text-zinc-500" />
+      <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-1.5 text-[10px] text-zinc-400">
+        <span className="tabular">{formula ? `BMR ${formula.bmr}` : 'Inspect TDEE'}</span>
+        <ChevronRight className="h-3 w-3 text-zinc-600" />
       </div>
     </button>
   );
@@ -216,27 +230,27 @@ function QuickActionsWidget({
   onOpenQuickAdd: () => void;
 }) {
   return (
-    <div className="grid h-full grid-cols-3 gap-2">
+    <div className="surface-card grid h-full grid-cols-3 divide-x divide-white/[0.06] rounded-2xl">
       <button
         type="button"
         onClick={onOpenBarcode}
-        className="surface-card flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-[11px] font-medium text-zinc-200 transition duration-100 active:scale-95"
+        className="flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-medium text-zinc-200 transition duration-100 active:bg-white/[0.04]"
       >
         <ScanBarcode className="h-4 w-4 text-white" />
-        <span>Scan 729</span>
+        <span>Scan</span>
       </button>
       <button
         type="button"
         onClick={onOpenSearch}
-        className="surface-card flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-[11px] font-medium text-zinc-200 transition duration-100 active:scale-95"
+        className="flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-medium text-zinc-200 transition duration-100 active:bg-white/[0.04]"
       >
         <Plus className="h-4 w-4 text-[#5B8DEF]" />
-        <span>Log Food</span>
+        <span>Search</span>
       </button>
       <button
         type="button"
         onClick={onOpenQuickAdd}
-        className="surface-card flex flex-col items-center justify-center gap-1 rounded-2xl py-3 text-[11px] font-medium text-zinc-200 transition duration-100 active:scale-95"
+        className="flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-medium text-zinc-200 transition duration-100 active:bg-white/[0.04]"
       >
         <Zap className="h-4 w-4 text-amber-400" />
         <span>Quick Add</span>
@@ -256,7 +270,7 @@ function RecentLogWidget({ onClick }: { onClick: () => void }) {
       className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-3.5 text-left transition duration-100 active:scale-[0.99]"
     >
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
           <Clock className="h-3.5 w-3.5 text-zinc-500" />
           Today&apos;s Log
         </span>
@@ -265,13 +279,13 @@ function RecentLogWidget({ onClick }: { onClick: () => void }) {
       {dayLogs.length === 0 ? (
         <p className="mt-2 text-xs text-zinc-500">Nothing logged yet — tap to open timeline</p>
       ) : (
-        <div className="mt-2 space-y-1">
+        <div className="mt-2 divide-y divide-white/[0.05]">
           {dayLogs.map((e) => (
-            <div key={e.id} className="flex items-center justify-between text-xs">
+            <div key={e.id} className="flex items-center justify-between py-1 text-xs">
               <span dir="auto" className="truncate text-zinc-200">
                 {e.foodName}
               </span>
-              <span className="tabular ml-2 shrink-0 text-zinc-400">{e.nutrients.calories} kcal</span>
+              <span className="tabular ml-2 shrink-0 text-zinc-400">{e.nutrients.calories}</span>
             </div>
           ))}
         </div>
@@ -298,7 +312,9 @@ function MicronutrientsWidget({ onClick }: { onClick: () => void }) {
       className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-3.5 text-left transition duration-100 active:scale-[0.99]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-zinc-400">Nutrients</span>
+        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+          Nutrients
+        </span>
         <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
       </div>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
@@ -316,8 +332,8 @@ function MicronutrientsWidget({ onClick }: { onClick: () => void }) {
 export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetDefinition> = {
   calories_macros: {
     id: 'calories_macros',
-    title: 'Calories & Macros',
-    description: 'Energy, P/C/F, Fiber + tap for all nutrients',
+    title: 'Nutrition',
+    description: 'Calorie ring, P/C/F, Fiber + tap for all nutrients',
     allowedSizes: [
       { colSpan: 4, rowSpan: 2, label: '4×2' },
       { colSpan: 4, rowSpan: 1, label: '4×1' },
@@ -329,7 +345,7 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetDefinition> = {
   },
   weight_trend: {
     id: 'weight_trend',
-    title: 'Weight Trend',
+    title: 'Weight',
     description: 'Scale vs. EWMA trend sparkline',
     allowedSizes: [
       { colSpan: 2, rowSpan: 1, label: '2×1' },
@@ -350,7 +366,7 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetDefinition> = {
   quick_actions: {
     id: 'quick_actions',
     title: 'Quick Actions',
-    description: 'Barcode, Log Food, Quick Add',
+    description: 'Barcode, Search, Quick Add',
     allowedSizes: [{ colSpan: 4, rowSpan: 1, label: '4×1' }],
     render: (h) => (
       <QuickActionsWidget

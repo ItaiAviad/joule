@@ -255,7 +255,7 @@ export function FoodSearchSheet({
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] text-zinc-500">
-              <span>{combinedResults.length} results (Local + BINAT + Open Food Facts)</span>
+              <span>{combinedResults.length} results · Local, BINAT, OFF &amp; USDA</span>
               {loadingRemote && <span>Searching online...</span>}
             </div>
             {combinedResults.length === 0 && !loadingRemote ? (

@@ -22,7 +22,7 @@ export interface ServingOption {
   isDefault?: boolean;
 }
 
-export type FoodSource = 'local' | 'custom' | 'recipe' | 'binat' | 'off' | 'quick';
+export type FoodSource = 'local' | 'custom' | 'recipe' | 'binat' | 'off' | 'usda' | 'quick';
 
 export interface FoodItem {
   id: string;

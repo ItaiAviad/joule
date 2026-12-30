@@ -61,7 +61,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
           title="Switch to Phone Resolution Preview"
           className="fixed top-3 right-4 z-50 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#12151A]/90 px-3 py-1.5 text-xs font-medium text-zinc-200 shadow-lg backdrop-blur-md transition hover:border-emerald-500/50 hover:text-white"
         >
-          <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
+          <Smartphone className="h-3.5 w-3.5 text-[#5B8DEF]" />
           <span>Phone View</span>
         </button>
         {children}
@@ -73,7 +73,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
     <div className="flex min-h-dvh flex-col items-center justify-center bg-[#050608] px-4 py-5">
       {/* Subtle desktop preview toolbar */}
       <div className="mb-3 flex items-center gap-2 rounded-full border border-white/10 bg-[#0D1014] px-2.5 py-1.5 text-xs shadow-lg">
-        <Smartphone className="ml-1 h-3.5 w-3.5 text-emerald-400" />
+        <Smartphone className="ml-1 h-3.5 w-3.5 text-[#5B8DEF]" />
         <div className="flex items-center gap-1">
           {PRESETS.map((p) => (
             <button
@@ -82,7 +82,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
               onClick={() => setPresetId(p.id)}
               className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                 presetId === p.id
-                  ? 'bg-emerald-500/20 text-emerald-300'
+                  ? 'bg-[#5B8DEF]/20 text-white'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >

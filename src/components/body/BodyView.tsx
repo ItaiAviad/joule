@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Check, Flame, Scale, Sparkles, Trash2 } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
 import {
   buildMacroPreset,
   computeAdaptiveTdee,
@@ -9,7 +8,7 @@ import {
 } from '@/core/tdee';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
-import { Sparkline } from '@/components/ui/Sparkline';
+import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import type { ActivityPreset } from '@/types/biometric';
 
 const ACTIVITY_LABELS: { id: ActivityPreset; label: string }[] = [
@@ -107,17 +106,7 @@ export function BodyView() {
         </div>
 
         <div className="mt-4">
-          <Sparkline
-            values={trend.slice(-30).map((p) => p.trendKg)}
-            secondaryValues={trend.slice(-30).map((p) => p.scaleKg)}
-            stroke={APP_CONFIG.theme.accents.weightTrend}
-            secondaryStroke={APP_CONFIG.theme.accents.weightScale}
-            height={72}
-          />
-          <div className="mt-1.5 flex items-center justify-between text-[10px] text-zinc-500">
-            <span>Solid = EWMA Trend</span>
-            <span>Dashed = Daily Scale</span>
-          </div>
+          <WeightTrendChart points={trend} height={150} />
         </div>
 
         <form onSubmit={(e) => void logWeight(e)} className="mt-4 flex gap-2">

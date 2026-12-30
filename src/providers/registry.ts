@@ -1,5 +1,6 @@
 import { binatProvider } from './binatProvider';
 import { openFoodFactsProvider } from './openFoodFacts';
+import { usdaProvider } from './usdaProvider';
 import { findLocalBarcode, searchLocalFoods } from './localProvider';
 import type { FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 
@@ -27,7 +28,7 @@ export function searchLocalInstant(query: string, ctx: LocalSearchContext): Food
   return searchLocalFoods(query, ctx);
 }
 
-/** Remote fan-out search across Israel MOH BINAT + Open Food Facts */
+/** Remote fan-out search across Israel MOH BINAT, Open Food Facts (IL/EU/Global), and USDA (US) */
 export async function searchRemoteFoods(
   query: string,
   signal?: AbortSignal
@@ -35,14 +36,16 @@ export async function searchRemoteFoods(
   const q = query.trim();
   if (q.length < 2) return [];
 
-  const [binatRes, offRes] = await Promise.allSettled([
+  const [binatRes, offRes, usdaRes] = await Promise.allSettled([
     binatProvider.search(q, signal),
     openFoodFactsProvider.search(q, signal),
+    usdaProvider.search(q, signal),
   ]);
 
   const combined: FoodItem[] = [];
   if (binatRes.status === 'fulfilled') combined.push(...binatRes.value);
   if (offRes.status === 'fulfilled') combined.push(...offRes.value);
+  if (usdaRes.status === 'fulfilled') combined.push(...usdaRes.value);
   return dedupeFoods(combined);
 }
 
