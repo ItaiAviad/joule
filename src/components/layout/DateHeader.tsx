@@ -81,34 +81,37 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black">
-      <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-2">
-        {/* Compact top row */}
-        <div className="flex items-center justify-between">
+      <div className="mx-auto max-w-2xl px-3.5 pt-2 pb-2">
+        {/* Fixed-height top row (zero layout shift on Today toggle or month change) */}
+        <div className="flex h-9 items-center justify-between gap-2">
           {showCalendar ? (
-            <div className="flex items-center gap-2">
-              <span className="text-[15px] font-semibold tracking-tight text-white">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
                 {monthLabel}
               </span>
-              {!isToday && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedDate(today);
-                  }}
-                  className="rounded-full bg-[#5B8DEF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#5B8DEF] transition duration-100 active:scale-95"
-                >
-                  Today
-                </button>
-              )}
+              <button
+                type="button"
+                tabIndex={isToday ? -1 : 0}
+                aria-hidden={isToday}
+                onClick={() => {
+                  if (isToday) return;
+                  haptics.tap();
+                  setSelectedDate(today);
+                }}
+                className={`shrink-0 rounded-full bg-[#5B8DEF]/15 px-2.5 py-1 text-[10px] leading-none font-semibold text-[#5B8DEF] active:scale-95 ${
+                  isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
+                }`}
+              >
+                Today
+              </button>
             </div>
           ) : (
-            <span className="text-[15px] font-semibold tracking-tight text-white">
+            <span className="text-[15px] leading-none font-semibold tracking-tight text-white">
               {TAB_TITLES[activeTab] ?? ''}
             </span>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {showCalendar && (
               <div className="flex items-center rounded-xl border border-white/[0.09] bg-[#161820] p-0.5">
                 <button
@@ -153,9 +156,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
           </div>
         </div>
 
-        {/* Sleek MacroFactor / Apple Fitness circular weekday strip */}
+        {/* Fixed-height 7-day circular weekday strip */}
         {showCalendar && (
-          <div className="mt-2 grid grid-cols-7">
+          <div className="mt-1.5 grid h-[52px] grid-cols-7 items-center">
             {weekDays.map((d) => {
               const selected = d.key === selectedDate;
               const isCurrentDay = d.key === today;

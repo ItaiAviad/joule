@@ -123,7 +123,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
       {/* Consistent section header + actions */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between px-1">
+        <div className="flex h-8 items-center justify-between px-1">
           <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
             Timeline
           </span>
