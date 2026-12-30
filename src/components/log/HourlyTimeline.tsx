@@ -77,6 +77,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           {
             label: remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`,
             value: `${totals.calories}`,
+            unit: 'kcal',
             pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
             color: accents.calories,
             bg: 'rgba(255, 122, 47, 0.16)',
@@ -84,7 +85,8 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           },
           {
             label: `/${targets.protein}g P`,
-            value: `${Math.round(totals.protein)}g`,
+            value: `${Math.round(totals.protein)}`,
+            unit: 'g',
             pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
             color: accents.protein,
             bg: 'rgba(56, 189, 248, 0.16)',
@@ -92,7 +94,8 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           },
           {
             label: `/${targets.carbs}g C`,
-            value: `${Math.round(totals.carbs)}g`,
+            value: `${Math.round(totals.carbs)}`,
+            unit: 'g',
             pct: Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100)),
             color: accents.carbs,
             bg: 'rgba(16, 229, 165, 0.16)',
@@ -100,7 +103,8 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           },
           {
             label: `/${targets.fat}g F`,
-            value: `${Math.round(totals.fat)}g`,
+            value: `${Math.round(totals.fat)}`,
+            unit: 'g',
             pct: Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100)),
             color: accents.fat,
             bg: 'rgba(255, 184, 46, 0.16)',
@@ -110,10 +114,11 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           <div
             key={tile.label}
             style={{ backgroundColor: tile.bg, borderColor: tile.border }}
-            className="flex flex-col justify-between overflow-hidden rounded-2xl border px-2 pt-2.5 pb-2 text-center"
+            className="flex flex-col justify-between overflow-hidden rounded-2xl border px-1.5 pt-2.5 pb-2 text-center"
           >
-            <div className="tabular text-sm leading-none font-semibold text-white">
+            <div className="tabular truncate text-sm leading-none font-semibold text-white">
               {tile.value}
+              <span className="ml-0.5 text-[10px] font-medium text-zinc-400">{tile.unit}</span>
             </div>
             <div className="tabular mt-1 truncate text-[10px] font-medium text-zinc-400">
               {tile.label}
@@ -248,6 +253,9 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                               className="tabular text-[13px] font-semibold text-white"
                             >
                               {entry.nutrients.calories}
+                              <span className="ml-0.5 text-[10px] font-medium text-zinc-400">
+                                kcal
+                              </span>
                             </button>
                             <button
                               type="button"
