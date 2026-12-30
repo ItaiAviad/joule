@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
@@ -23,6 +23,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;
+  const weekSwipeX = useRef<number | null>(null);
 
   const weekDays = useMemo(() => {
     const sel = fromDateKey(selectedDate);
@@ -160,9 +161,24 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
           </div>
         </div>
 
-        {/* Fixed-height 7-day circular weekday strip */}
+        {/* Fixed-height 7-day circular weekday strip (swipe left/right to change week) */}
         {showCalendar && (
-          <div className="mt-1.5 grid h-[52px] grid-cols-7 items-center">
+          <div
+            onPointerDown={(e) => {
+              if (e.isPrimary) weekSwipeX.current = e.clientX;
+            }}
+            onPointerUp={(e) => {
+              const startX = weekSwipeX.current;
+              weekSwipeX.current = null;
+              if (startX === null) return;
+              const dx = e.clientX - startX;
+              if (Math.abs(dx) >= 44) {
+                haptics.tap();
+                setSelectedDate(addDays(selectedDate, dx < 0 ? 7 : -7));
+              }
+            }}
+            className="mt-1.5 grid h-[52px] grid-cols-7 items-center select-none"
+          >
             {weekDays.map((d) => {
               const selected = d.key === selectedDate;
               const isCurrentDay = d.key === today;
