@@ -1,0 +1,220 @@
+import { useMemo, useState } from 'react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock } from 'lucide-react';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { formatHour } from '@/core/dates';
+import { haptics } from '@/core/haptics';
+import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
+
+export interface SelectedNutrientInfo {
+  key: keyof NutrientProfile;
+  label: string;
+  unit: string;
+  color: string;
+  target?: number;
+}
+
+interface NutrientBreakdownSheetProps {
+  nutrient: SelectedNutrientInfo | null;
+  dayLogs: FoodLogEntry[];
+  dateLabel: string;
+  onClose: () => void;
+}
+
+type SortMode = 'highest' | 'lowest' | 'time';
+
+function formatAmount(val: number): string {
+  if (val === 0) return '0';
+  if (val >= 100) return Math.round(val).toLocaleString();
+  return Number(val.toFixed(1)).toString();
+}
+
+export function NutrientBreakdownSheet({
+  nutrient,
+  dayLogs,
+  dateLabel,
+  onClose,
+}: NutrientBreakdownSheetProps) {
+  const [sortMode, setSortMode] = useState<SortMode>('highest');
+  const [showZeroItems, setShowZeroItems] = useState(false);
+
+  const { total, rows, zeroCount } = useMemo(() => {
+    if (!nutrient) return { total: 0, rows: [], zeroCount: 0 };
+
+    const mapped = dayLogs.map((entry) => ({
+      entry,
+      value: Number(entry.nutrients[nutrient.key] ?? 0),
+    }));
+
+    const sum = mapped.reduce((acc, item) => acc + item.value, 0);
+    const zeros = mapped.filter((m) => m.value <= 0).length;
+    const filtered = showZeroItems ? mapped : mapped.filter((m) => m.value > 0);
+
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortMode === 'highest') return b.value - a.value;
+      if (sortMode === 'lowest') return a.value - b.value;
+      return a.entry.hour - b.entry.hour || a.entry.minute - b.entry.minute;
+    });
+
+    return { total: sum, rows: sorted, zeroCount: zeros };
+  }, [nutrient, dayLogs, sortMode, showZeroItems]);
+
+  const maxVal = useMemo(
+    () => rows.reduce((m, r) => Math.max(m, r.value), 0),
+    [rows]
+  );
+
+  return (
+    <BottomSheet
+      open={Boolean(nutrient)}
+      onClose={onClose}
+      title={nutrient?.label}
+      subtitle={`${dateLabel} · ${dayLogs.length} logged items`}
+    >
+      {nutrient && (
+        <div className="space-y-4 pb-2">
+          {/* Summary Banner */}
+          <div className="flex items-center justify-between rounded-2xl bg-[#222636] px-4 py-3">
+            <div>
+              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                Total Today
+              </div>
+              <div className="tabular mt-0.5 text-2xl font-semibold text-white">
+                {formatAmount(total)}
+                <span className="ml-1 text-xs font-normal text-zinc-400">{nutrient.unit}</span>
+              </div>
+            </div>
+            {nutrient.target && nutrient.target > 0 && (
+              <div className="text-right">
+                <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                  Target / Ref
+                </div>
+                <div className="tabular mt-0.5 text-sm font-semibold text-zinc-200">
+                  {nutrient.target.toLocaleString()} {nutrient.unit}
+                  <span className="ml-1.5 text-xs font-medium" style={{ color: nutrient.color }}>
+                    ({Math.round((total / nutrient.target) * 100)}%)
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Sort Controls: Highest / Lowest / Time */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex gap-1.5">
+              {(
+                [
+                  { id: 'highest', label: 'Highest', icon: ArrowDownWideNarrow },
+                  { id: 'lowest', label: 'Lowest', icon: ArrowUpNarrowWide },
+                  { id: 'time', label: 'Time', icon: Clock },
+                ] as const
+              ).map((opt) => {
+                const Icon = opt.icon;
+                const active = sortMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      setSortMode(opt.id);
+                    }}
+                    className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium active:scale-95 ${
+                      active
+                        ? 'bg-[#7C6CF6] text-white'
+                        : 'bg-[#222636] text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {zeroCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setShowZeroItems((v) => !v);
+                }}
+                className="text-[11px] font-medium text-[#A78BFA]"
+              >
+                {showZeroItems ? 'Hide 0s' : `+${zeroCount} zero`}
+              </button>
+            )}
+          </div>
+
+          {/* Contributor Table */}
+          {rows.length === 0 ? (
+            <div className="rounded-2xl bg-[#222636] px-4 py-8 text-center text-xs text-zinc-400">
+              No logged foods contain {nutrient.label.toLowerCase()} today.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl bg-[#202433]">
+              {/* Table header */}
+              <div className="grid grid-cols-[1fr_auto_auto] gap-3 bg-white/[0.03] px-3.5 py-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                <span>Food</span>
+                <span className="text-right">Amount</span>
+                <span className="w-10 text-right">Share</span>
+              </div>
+
+              <div className="divide-y divide-white/[0.05]">
+                {rows.map(({ entry, value }, idx) => {
+                  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+                  const barPct = maxVal > 0 ? Math.round((value / maxVal) * 100) : 0;
+
+                  return (
+                    <div key={entry.id} className="space-y-1.5 px-3.5 py-2.5">
+                      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="tabular text-[10px] font-semibold text-zinc-500">
+                              {idx + 1}.
+                            </span>
+                            <span
+                              dir="auto"
+                              className="truncate text-xs font-medium text-white"
+                            >
+                              {entry.foodName}
+                            </span>
+                          </div>
+                          <div className="tabular mt-0.5 text-[10px] text-zinc-400">
+                            {formatHour(entry.hour)} · {entry.servingLabel}
+                            {entry.grams > 0 ? ` (${entry.grams}g)` : ''}
+                          </div>
+                        </div>
+
+                        <div className="tabular text-right text-xs font-semibold text-white">
+                          {formatAmount(value)}
+                          <span className="ml-0.5 text-[10px] font-normal text-zinc-400">
+                            {nutrient.unit}
+                          </span>
+                        </div>
+
+                        <div
+                          className="tabular w-10 text-right text-xs font-semibold"
+                          style={{ color: value > 0 ? nutrient.color : '#71717a' }}
+                        >
+                          {pct}%
+                        </div>
+                      </div>
+
+                      {/* Relative contribution bar */}
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${barPct}%`, backgroundColor: nutrient.color }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </BottomSheet>
+  );
+}

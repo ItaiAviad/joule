@@ -6,6 +6,10 @@ import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroBar } from '@/components/ui/MacroBar';
 import { RingGauge } from '@/components/ui/RingGauge';
+import {
+  NutrientBreakdownSheet,
+  type SelectedNutrientInfo,
+} from './NutrientBreakdownSheet';
 import type { NutrientProfile } from '@/types/nutrition';
 
 interface NutrientsViewProps {
@@ -82,6 +86,7 @@ const NUTRIENT_SECTIONS: NutrientSectionDef[] = [
 export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
   const { foodLogs, selectedDate, targets } = useAppStore();
   const [hideZero, setHideZero] = useState(false);
+  const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.id, s.defaultOpen]))
   );
@@ -140,7 +145,20 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
 
       {/* Primary Macros Card */}
       <div className="surface-card space-y-4 rounded-2xl p-4">
-        <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            setSelectedNutrient({
+              key: 'calories',
+              label: 'Calories',
+              unit: 'kcal',
+              color: accents.calories,
+              target: targets.calories,
+            });
+          }}
+          className="flex w-full items-center gap-4 text-left active:scale-[0.99]"
+        >
           <RingGauge
             value={totals.calories}
             max={targets.calories}
@@ -176,7 +194,7 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
               </span>
             </div>
           </div>
-        </div>
+        </button>
 
         <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
           {macroKcal > 0 && (
@@ -188,11 +206,33 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <MacroBar label="Protein" value={totals.protein} target={targets.protein} color={accents.protein} />
-          <MacroBar label="Carbs" value={totals.carbs} target={targets.carbs} color={accents.carbs} />
-          <MacroBar label="Fat" value={totals.fat} target={targets.fat} color={accents.fat} />
-          <MacroBar label="Fiber" value={totals.fiber} target={targets.fiber} color={accents.fiber} />
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              { key: 'protein', label: 'Protein', value: totals.protein, target: targets.protein, color: accents.protein },
+              { key: 'carbs', label: 'Carbs', value: totals.carbs, target: targets.carbs, color: accents.carbs },
+              { key: 'fat', label: 'Fat', value: totals.fat, target: targets.fat, color: accents.fat },
+              { key: 'fiber', label: 'Fiber', value: totals.fiber, target: targets.fiber, color: accents.fiber },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setSelectedNutrient({
+                  key: m.key,
+                  label: m.label,
+                  unit: 'g',
+                  color: m.color,
+                  target: m.target,
+                });
+              }}
+              className="rounded-xl bg-white/[0.03] p-2.5 text-left active:scale-[0.98] hover:bg-white/[0.06]"
+            >
+              <MacroBar label={m.label} value={m.value} target={m.target} color={m.color} />
+            </button>
+          ))}
         </div>
       </div>
 
@@ -249,18 +289,35 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
                     <div className="px-4 py-3 text-xs text-zinc-500">None logged today</div>
                   ) : (
                     rows.map((r) => (
-                      <div key={r.key} className="flex items-center justify-between px-4 py-2.5">
+                      <button
+                        key={r.key}
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          setSelectedNutrient({
+                            key: r.key,
+                            label: r.label,
+                            unit: r.unit,
+                            color: accents.fiber,
+                            target: r.key === 'fiber' ? targets.fiber : r.refValue,
+                          });
+                        }}
+                        className="flex w-full items-center justify-between px-4 py-2.5 text-left active:bg-white/[0.04] hover:bg-white/[0.03]"
+                      >
                         <span className="text-xs text-zinc-300">{r.label}</span>
-                        <span className="tabular text-xs font-semibold text-white">
-                          {r.val}
-                          <span className="ml-0.5 font-normal text-zinc-500">{r.unit}</span>
-                          {r.refValue && (
-                            <span className="ml-1.5 font-normal text-zinc-600">
-                              / {r.refValue}
-                            </span>
-                          )}
+                        <span className="flex items-center gap-1.5">
+                          <span className="tabular text-xs font-semibold text-white">
+                            {r.val}
+                            <span className="ml-0.5 font-normal text-zinc-500">{r.unit}</span>
+                            {r.refValue && (
+                              <span className="ml-1.5 font-normal text-zinc-600">
+                                / {r.refValue}
+                              </span>
+                            )}
+                          </span>
+                          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
                         </span>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>
@@ -269,6 +326,13 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
           );
         })}
       </div>
+
+      <NutrientBreakdownSheet
+        nutrient={selectedNutrient}
+        dayLogs={dayLogs}
+        dateLabel={selectedDate}
+        onClose={() => setSelectedNutrient(null)}
+      />
     </div>
   );
 }
