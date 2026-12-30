@@ -60,8 +60,8 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   if (activeTab === 'dashboard' && editingGrid) {
     return (
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+      <header className="bg-black">
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-3 pb-2">
           <div className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-[#5B8DEF]" />
             <span className="text-sm font-semibold text-white">Edit Dashboard</span>
@@ -83,8 +83,8 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black">
-      <div className="mx-auto max-w-2xl px-3.5 pt-2 pb-2">
+    <header className="bg-black">
+      <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
         {/* Fixed-height top row (zero layout shift) */}
         <div className="flex h-9 items-center justify-between gap-2">
           {showCalendar ? (
