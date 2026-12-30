@@ -50,6 +50,8 @@ export interface UserProfile {
   pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
   /** Show text labels under bottom navigation icons (default true) */
   showNavLabels?: boolean;
+  /** Which empty-state sections appear in Add Food search (default ['recent', 'staples']) */
+  searchSections?: ('recent' | 'frequent' | 'staples')[];
 }
 
 export interface WeightEntry {
