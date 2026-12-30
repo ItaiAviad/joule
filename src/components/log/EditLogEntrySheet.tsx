@@ -6,6 +6,7 @@ import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnit
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
@@ -178,19 +179,19 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       }
     >
       <div className="space-y-3.5">
-        {/* Live macro breakdown: crisp white numbers inside subtly tinted macro pills */}
+        {/* Live macro breakdown */}
         <div className="grid grid-cols-5 gap-1.5 text-center">
           {[
-            { val: `${preview.calories}`, label: 'kcal', bg: 'rgba(255,138,61,0.12)', bar: accents.calories },
-            { val: `${preview.protein}g`, label: 'P', bg: 'rgba(244,93,123,0.12)', bar: accents.protein },
-            { val: `${preview.carbs}g`, label: 'C', bg: 'rgba(45,212,191,0.12)', bar: accents.carbs },
-            { val: `${preview.fat}g`, label: 'F', bg: 'rgba(251,191,36,0.12)', bar: accents.fat },
-            { val: `${preview.fiber}g`, label: 'Fib', bg: 'rgba(129,140,248,0.12)', bar: accents.fiber },
+            { val: `${preview.calories}`, label: 'kcal', bg: 'rgba(255,122,47,0.12)', bar: accents.calories },
+            { val: `${preview.protein}g`, label: 'P', bg: 'rgba(56,189,248,0.12)', bar: accents.protein },
+            { val: `${preview.carbs}g`, label: 'C', bg: 'rgba(16,229,165,0.12)', bar: accents.carbs },
+            { val: `${preview.fat}g`, label: 'F', bg: 'rgba(255,184,46,0.12)', bar: accents.fat },
+            { val: `${preview.fiber}g`, label: 'Fib', bg: 'rgba(178,124,255,0.12)', bar: accents.fiber },
           ].map((m) => (
             <div
               key={m.label}
               style={{ backgroundColor: m.bg }}
-              className="overflow-hidden rounded-xl border border-white/[0.07] pt-2 pb-1.5"
+              className="overflow-hidden rounded-xl pt-2 pb-1.5"
             >
               <div className="tabular text-sm font-semibold text-white">{m.val}</div>
               <div className="text-[10px] font-medium text-zinc-400">{m.label}</div>
@@ -270,38 +271,34 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           </div>
         ) : (
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                step="any"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="tabular flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-lg font-semibold text-white focus:border-[#7C6CF6] focus:outline-none"
-              />
-              <div className="shrink-0 text-right">
-                <div className="text-sm font-semibold text-zinc-200">{activeUnit.label}</div>
-                {unitId !== 'g' && (
-                  <div className="tabular text-[10px] text-zinc-500">≈ {Math.round(numericGrams)}g</div>
-                )}
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="tabular h-12 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none"
+                />
+                <div className="min-w-[84px] max-w-[140px] shrink-0">
+                  <FloatingSelect
+                    compact
+                    align="right"
+                    value={unitId}
+                    options={MEASUREMENT_UNITS.map((u) => ({
+                      value: u.id,
+                      label: u.label,
+                    }))}
+                    onChange={switchUnit}
+                  />
+                </div>
               </div>
-            </div>
-
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-              {MEASUREMENT_UNITS.map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  onClick={() => switchUnit(u.id)}
-                  className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold active:scale-95 ${
-                    u.id === unitId
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'border border-white/10 bg-white/[0.04] text-zinc-300'
-                  }`}
-                >
-                  {u.label}
-                </button>
-              ))}
+              {unitId !== 'g' && (
+                <div className="tabular text-right text-[11px] text-zinc-500">
+                  ≈ {Math.round(numericGrams)}g
+                </div>
+              )}
             </div>
 
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
@@ -313,10 +310,10 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                     haptics.tap();
                     setAmount(String(val));
                   }}
-                  className={`tabular shrink-0 rounded-full border px-3.5 py-2 text-xs font-medium active:scale-95 ${
+                  className={`tabular shrink-0 rounded-xl px-3 py-2 text-xs font-medium active:scale-95 ${
                     Number(amount) === val
-                      ? 'border-[#7C6CF6] bg-[#7C6CF6]/20 text-white'
-                      : 'border-white/10 bg-white/[0.03] text-zinc-300'
+                      ? 'bg-[#7C6CF6] text-white'
+                      : 'bg-white/[0.06] text-zinc-300'
                   }`}
                 >
                   {val}
@@ -330,7 +327,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {/* Hour & Date editors */}
         <TimeSlotPicker hour={hour} onChange={setHour} />
 
-        <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-xl bg-white/[0.05] px-3.5 py-2 text-xs">
           <span className="text-zinc-400">Date</span>
           <input
             type="date"
