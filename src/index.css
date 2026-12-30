@@ -96,29 +96,28 @@
 }
 
 .surface-card {
-  background: linear-gradient(180deg, #1e2230 0%, #171a24 100%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  background-color: #181b25;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
 .card-nutrition {
-  background: radial-gradient(circle at 18% 45%, rgba(255, 122, 47, 0.18) 0%, transparent 58%),
-    linear-gradient(180deg, #212536 0%, #181b26 100%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  background-color: #181b25;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
 .card-weight {
-  background: linear-gradient(155deg, #322459 0%, #1a1d2b 74%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  background-color: #1f1c2e;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
 }
 
 .card-expenditure {
-  background: linear-gradient(155deg, #43241a 0%, #1b1d28 74%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  background-color: #241c1a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
 }
 
 .surface-elevated {
-  background-color: var(--surface-elevated);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  background-color: #222634;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
 
 /* Apple-style continuous curvature squircle corners (progressive enhancement) */

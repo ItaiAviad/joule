@@ -267,11 +267,7 @@ function QuickActionsWidget({
       <button
         type="button"
         onClick={onOpenBarcode}
-        style={{
-          background:
-            'linear-gradient(155deg, rgba(124, 108, 246, 0.30) 0%, rgba(27, 30, 44, 0.96) 85%)',
-        }}
-        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl py-4 text-xs font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.34)] active:scale-95"
+        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#201E30] py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 hover:bg-[#27243A]"
       >
         <ScanBarcode className="h-5 w-5 text-[#C4B5FD]" />
         <span>Scan</span>
@@ -279,11 +275,7 @@ function QuickActionsWidget({
       <button
         type="button"
         onClick={onOpenSearch}
-        style={{
-          background:
-            'linear-gradient(155deg, rgba(56, 189, 248, 0.28) 0%, rgba(24, 32, 44, 0.96) 85%)',
-        }}
-        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl py-4 text-xs font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.34)] active:scale-95"
+        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#19232F] py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 hover:bg-[#1F2C3B]"
       >
         <Plus className="h-5 w-5 text-[#7DD3FC]" />
         <span>Search</span>
@@ -291,11 +283,7 @@ function QuickActionsWidget({
       <button
         type="button"
         onClick={onOpenQuickAdd}
-        style={{
-          background:
-            'linear-gradient(155deg, rgba(255, 184, 46, 0.28) 0%, rgba(36, 31, 24, 0.96) 85%)',
-        }}
-        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl py-4 text-xs font-semibold text-white shadow-[0_8px_22px_rgba(0,0,0,0.34)] active:scale-95"
+        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#252119] py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 hover:bg-[#2E291F]"
       >
         <Zap className="h-5 w-5 text-[#FCD34D]" />
         <span>Quick Add</span>

@@ -96,11 +96,6 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
   const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
 
-  const macroKcal = totals.protein * 4 + totals.carbs * 4 + totals.fat * 9;
-  const pPct = macroKcal > 0 ? Math.round(((totals.protein * 4) / macroKcal) * 100) : 0;
-  const cPct = macroKcal > 0 ? Math.round(((totals.carbs * 4) / macroKcal) * 100) : 0;
-  const fPct = macroKcal > 0 ? Math.round(((totals.fat * 9) / macroKcal) * 100) : 0;
-
   const toggleSection = (id: string) => {
     haptics.tap();
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -108,7 +103,7 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
+      {/* Clean minimal header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <button
@@ -118,16 +113,11 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
               onBack();
             }}
             aria-label="Back"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[#161820] text-zinc-300 transition duration-100 active:scale-95 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1A1E2B] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <div>
-            <h1 className="text-sm font-semibold text-white">Macros &amp; Nutrients</h1>
-            <p className="tabular text-[11px] text-zinc-500">
-              {selectedDate} · {dayLogs.length} items
-            </p>
-          </div>
+          <h1 className="text-sm font-semibold text-white">Macros &amp; Nutrients</h1>
         </div>
 
         <button
@@ -136,7 +126,7 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
             haptics.tap();
             onEditTargets();
           }}
-          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#161820] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition duration-100 active:scale-95 hover:text-white"
+          className="flex h-9 items-center gap-1.5 rounded-xl bg-[#1A1E2B] px-3 text-xs font-medium text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
         >
           <Sliders className="h-3.5 w-3.5" />
           <span>Targets</span>
@@ -162,13 +152,13 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
           <RingGauge
             value={totals.calories}
             max={targets.calories}
-            size={92}
+            size={88}
             strokeWidth={7}
             color={accents.calories}
             centerTop={totals.calories.toLocaleString()}
             centerBottom="kcal"
           />
-          <div className="flex-1 space-y-1.5">
+          <div className="flex-1 space-y-2">
             <div className="flex items-baseline justify-between">
               <span className="text-xs text-zinc-400">Target</span>
               <span className="tabular text-sm font-semibold text-white">
@@ -187,24 +177,8 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
                 {Math.abs(remaining).toLocaleString()} kcal
               </span>
             </div>
-            <div className="flex items-baseline justify-between pt-0.5">
-              <span className="text-xs text-zinc-400">Split</span>
-              <span className="tabular text-xs font-medium text-zinc-300">
-                {pPct}% P · {cPct}% C · {fPct}% F
-              </span>
-            </div>
           </div>
         </button>
-
-        <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
-          {macroKcal > 0 && (
-            <>
-              <div style={{ width: `${pPct}%`, backgroundColor: accents.protein }} />
-              <div style={{ width: `${cPct}%`, backgroundColor: accents.carbs }} />
-              <div style={{ width: `${fPct}%`, backgroundColor: accents.fat }} />
-            </>
-          )}
-        </div>
 
         <div className="grid grid-cols-2 gap-2">
           {(

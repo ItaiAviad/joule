@@ -379,7 +379,7 @@ export function SettingsView({
     subtitle,
     onClick,
     badge,
-    tint = 'bg-[#7C6CF6]/18 text-[#A78BFA]',
+    tint = 'bg-white/[0.06] text-zinc-300',
   }: {
     icon: typeof Sliders;
     title: string;
@@ -468,14 +468,12 @@ export function SettingsView({
             icon={Sliders}
             title="Daily Targets"
             subtitle={`${targets.calories} kcal · P${targets.protein} C${targets.carbs} F${targets.fat}`}
-            tint="bg-[#FF7A2F]/18 text-[#FF9457]"
             onClick={() => setSection('targets')}
           />
           <Row
             icon={RotateCcw}
             title="Default Portions"
             subtitle={`${(profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join('g, ')}g`}
-            tint="bg-[#10E5A5]/18 text-[#10E5A5]"
             onClick={() => setSection('presets')}
           />
         </div>
@@ -505,28 +503,25 @@ export function SettingsView({
           <Row
             icon={Navigation}
             title="Navigation"
-            subtitle="Drag or hide bottom tabs"
-            tint="bg-[#38BDF8]/18 text-[#38BDF8]"
+            subtitle="Bottom dock tabs"
             onClick={onStartEditNav}
           />
           <Row
             icon={LayoutGrid}
             title="Dashboard"
             subtitle="Layout and tiles"
-            tint="bg-[#38BDF8]/18 text-[#38BDF8]"
             onClick={onStartEditGrid}
           />
           <div>
             <Row
               icon={Calendar}
               title="Week Starts On"
-              subtitle="Calendar strip start day"
+              subtitle="Calendar start day"
               badge={
                 (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const)[
                   profile.weekStartDay ?? 0
                 ]
               }
-              tint="bg-[#38BDF8]/18 text-[#38BDF8]"
               onClick={() => setWeekPickerOpen((v) => !v)}
             />
             {weekPickerOpen && (
@@ -569,7 +564,6 @@ export function SettingsView({
             icon={Database}
             title="Backup & Export"
             subtitle="JSON · Markdown · CSV"
-            tint="bg-[#FFB82E]/18 text-[#FFB82E]"
             onClick={() => setSection('data')}
           />
         </div>
