@@ -1,3 +1,5 @@
+import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
+
 export type BiologicalSex = 'male' | 'female';
 
 export type ActivityPreset =
@@ -42,6 +44,8 @@ export interface UserProfile {
   weekStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** Optional extra nutrients pinned to the Log summary ribbon (empty by default) */
   pinnedLogNutrients?: ('fiber' | 'sugar' | 'sodium' | 'caffeine' | 'saturatedFat')[];
+  /** Nutrients shown inside the Home Nutrients widget */
+  pinnedHomeNutrients?: TrackableNutrientKey[];
   /** Tabs pinned to the bottom navigation bar */
   pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
 }
