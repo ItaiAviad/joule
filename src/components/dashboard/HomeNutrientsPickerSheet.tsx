@@ -44,7 +44,7 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
           <button
             type="button"
             onClick={resetDefaults}
-            className="flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-[#242836] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-xl bg-[#252A3A] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>
@@ -66,10 +66,10 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
                       key={item.key}
                       type="button"
                       onClick={() => toggle(item.key)}
-                      className={`flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium active:scale-95 ${
+                      className={`flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium active:scale-95 ${
                         active
-                          ? 'border-[#7C6CF6]/70 bg-[#7C6CF6]/20 text-white'
-                          : 'border-white/[0.08] bg-[#242836] text-zinc-300 hover:border-white/20'
+                          ? 'bg-[#7C6CF6]/25 text-white shadow-sm shadow-[#7C6CF6]/20'
+                          : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
                       }`}
                     >
                       {active && <Check className="h-3.5 w-3.5 text-[#A78BFA]" />}

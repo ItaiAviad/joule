@@ -65,7 +65,7 @@ export function BottomSheet({
             exit={{ y: 28, opacity: 0 }}
             transition={{ duration: 0.1, ease: 'easeOut' }}
             style={{ willChange: 'transform, opacity' }}
-            className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-2xl border border-white/[0.12] bg-[#181B24] shadow-2xl sm:rounded-2xl ${
+            className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] shadow-[0_-14px_42px_rgba(0,0,0,0.65)] sm:rounded-3xl ${
               tall ? 'h-[90dvh]' : 'max-h-[86dvh]'
             }`}
           >
@@ -84,7 +84,7 @@ export function BottomSheet({
               </div>
 
               {(title || headerRight) && (
-                <div className="flex items-center justify-between border-b border-white/[0.06] px-4 pt-0.5 pb-2.5">
+                <div className="flex items-center justify-between px-4 pt-0.5 pb-2.5">
                   <div className="min-w-0">
                     {title && (
                       <h2 className="truncate text-[15px] font-semibold tracking-tight text-white">

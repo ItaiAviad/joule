@@ -136,7 +136,7 @@ export function SettingsView({
           haptics.tap();
           setSection('root');
         }}
-        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#1C1E26] text-zinc-300 active:scale-95 hover:text-white"
+        className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D212F] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
       </button>
@@ -148,7 +148,7 @@ export function SettingsView({
   );
 
   const numInputCls =
-    'tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-[#5B8DEF] focus:outline-none';
+    'tabular mt-1 w-full rounded-xl bg-[#232736] px-3 py-2 text-sm text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
 
   // --- SUB-SECTIONS ---
   if (section === 'targets') {
@@ -246,7 +246,7 @@ export function SettingsView({
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-white text-black'
-                      : 'border border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white'
+                      : 'bg-[#232736] text-zinc-400 hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -531,7 +531,7 @@ export function SettingsView({
                     className={`rounded-xl py-2.5 text-[11px] font-semibold ${
                       active
                         ? 'bg-white text-black'
-                        : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white'
+                        : 'bg-[#232736] text-zinc-400 hover:text-white'
                     }`}
                   >
                     {label}

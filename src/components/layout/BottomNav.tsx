@@ -195,27 +195,77 @@ export function BottomNav({
   };
 
   return (
-    <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.08] bg-[#161820] pb-[env(safe-area-inset-bottom)]">
-      {/* Direct-edit tray above the real bottom bar (only while editing) */}
-      {editing && (
-        <div className="mx-auto max-w-2xl border-b border-white/[0.08] bg-[#1B1E28] px-3.5 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-zinc-300">
-              Drag tabs to reorder · Tap × to hide
-            </span>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSelectedId(null);
-                  void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS });
-                }}
-                className="flex h-8 items-center gap-1 rounded-xl border border-white/10 bg-[#242836] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>Reset</span>
-              </button>
+    <nav className="pointer-events-none fixed right-0 bottom-0 left-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto max-w-2xl space-y-2">
+        {/* Floating direct-edit tray above the dock (only while editing) */}
+        {editing && (
+          <div className="pointer-events-auto rounded-2xl bg-[#1C202E] px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-zinc-300">
+                Drag tabs to reorder · Tap × to hide
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedId(null);
+                    void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS });
+                  }}
+                  className="flex h-8 items-center gap-1 rounded-xl bg-[#262B3C] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedId(null);
+                    onDoneEditing?.();
+                  }}
+                  className="h-8 rounded-xl bg-[#7C6CF6] px-3 text-[11px] font-semibold text-white active:scale-95"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+
+            {hidden.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                  Hidden
+                </span>
+                {hidden.map((id) => {
+                  const meta = TAB_META[id];
+                  const Icon = meta.icon;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => addTab(id)}
+                      className="flex h-8 items-center gap-1.5 rounded-xl bg-[#262B3C] px-2.5 text-xs font-medium text-zinc-200 active:scale-95 hover:bg-[#30364B]"
+                    >
+                      <Plus className="h-3 w-3 text-[#A78BFA]" />
+                      <Icon className="h-3.5 w-3.5 text-zinc-400" />
+                      <span>{meta.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Borderless Floating Bottom Dock */}
+        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[26px] bg-[#1A1E2B]/95 px-2 py-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+          <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
+            {leftTabs.map(renderBtn)}
+          </div>
+
+          {/* Crisp MacroFactor-style center + action (switches to ✓ Done while editing) */}
+          <div className="px-2">
+            {editing ? (
               <button
                 type="button"
                 onClick={() => {
@@ -223,76 +273,29 @@ export function BottomNav({
                   setSelectedId(null);
                   onDoneEditing?.();
                 }}
-                className="h-8 rounded-xl bg-[#7C6CF6] px-3 text-[11px] font-semibold text-white active:scale-95"
+                aria-label="Done editing navigation"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.5)] active:scale-92"
               >
-                Done
+                <Check className="h-6 w-6 stroke-[2.5]" />
               </button>
-            </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onQuickAdd();
+                }}
+                aria-label="Log food"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0D0F15] shadow-[0_8px_22px_rgba(0,0,0,0.5)] active:scale-92"
+              >
+                <Plus className="h-6 w-6 stroke-[2.4]" />
+              </button>
+            )}
           </div>
 
-          {hidden.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                Hidden
-              </span>
-              {hidden.map((id) => {
-                const meta = TAB_META[id];
-                const Icon = meta.icon;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => addTab(id)}
-                    className="flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-[#242836] px-2.5 text-xs font-medium text-zinc-200 active:scale-95 hover:border-[#7C6CF6]"
-                  >
-                    <Plus className="h-3 w-3 text-[#A78BFA]" />
-                    <Icon className="h-3.5 w-3.5 text-zinc-400" />
-                    <span>{meta.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-2 py-1.5">
-        <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
-          {leftTabs.map(renderBtn)}
-        </div>
-
-        {/* Crisp MacroFactor-style center + action (switches to ✓ Done while editing) */}
-        <div className="px-2.5">
-          {editing ? (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setSelectedId(null);
-                onDoneEditing?.();
-              }}
-              aria-label="Done editing navigation"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_6px_20px_rgba(124,108,246,0.45)] ring-4 ring-[#161820] active:scale-92"
-            >
-              <Check className="h-6 w-6 stroke-[2.5]" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                onQuickAdd();
-              }}
-              aria-label="Log food"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0F1117] shadow-[0_6px_20px_rgba(0,0,0,0.45)] ring-4 ring-[#161820] active:scale-92"
-            >
-              <Plus className="h-6 w-6 stroke-[2.4]" />
-            </button>
-          )}
-        </div>
-
-        <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
-          {rightTabs.map(renderBtn)}
+          <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
+            {rightTabs.map(renderBtn)}
+          </div>
         </div>
       </div>
     </nav>

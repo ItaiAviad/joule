@@ -113,8 +113,8 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
         ].map((tile) => (
           <div
             key={tile.label}
-            style={{ backgroundColor: tile.bg, borderColor: tile.border }}
-            className="flex flex-col justify-between overflow-hidden rounded-2xl border px-1.5 pt-2.5 pb-2 text-center"
+            style={{ backgroundColor: tile.bg }}
+            className="flex flex-col justify-between overflow-hidden rounded-2xl px-1.5 pt-2.5 pb-2 text-center shadow-md shadow-black/25"
           >
             <div className="tabular truncate text-sm leading-none font-semibold text-white">
               {tile.value}
@@ -142,7 +142,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
             return (
               <div
                 key={key}
-                className="tabular rounded-xl border border-white/[0.08] bg-[#1C1E26] px-2.5 py-1.5 text-[11px] text-zinc-300"
+                className="tabular rounded-xl bg-[#1C202C] px-2.5 py-1.5 text-[11px] text-zinc-300 shadow-sm shadow-black/20"
               >
                 <span className="text-zinc-500">{meta.label} </span>
                 <span className="font-semibold text-white">
@@ -166,7 +166,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
               <button
                 type="button"
                 onClick={() => void handleCopyYesterday()}
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#1C1E26] px-3 text-xs font-medium text-zinc-200 active:scale-95"
+                className="flex h-9 items-center gap-1.5 rounded-xl bg-[#1C202C] px-3 text-xs font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95"
               >
                 <Copy className="h-3 w-3 text-[#5B8DEF]" />
                 <span>Copy Yesterday</span>
@@ -175,7 +175,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
             <button
               type="button"
               onClick={() => setShowAllHours((v) => !v)}
-              className="h-9 rounded-xl border border-white/10 bg-[#1C1E26] px-3 text-xs font-medium text-zinc-300 active:scale-95"
+              className="h-9 rounded-xl bg-[#1C202C] px-3 text-xs font-medium text-zinc-300 shadow-sm shadow-black/25 active:scale-95"
             >
               {showAllHours ? 'Key Hours' : '24h'}
             </button>

@@ -381,7 +381,7 @@ function MicronutrientsWidget({ onClick }: { onClick: () => void }) {
               setPickerOpen(true);
             }}
             aria-label="Choose home nutrients"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#242836] text-zinc-300 active:scale-90 hover:text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#252A3A] text-zinc-300 shadow-sm shadow-black/25 active:scale-90 hover:text-white"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>

@@ -3,11 +3,11 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-canvas: #0f1117;
-    --surface: #1b1e28;
-    --surface-elevated: #242836;
-    --border-hairline: rgba(255, 255, 255, 0.11);
-    --border-strong: rgba(255, 255, 255, 0.2);
+    --bg-canvas: #0d0f15;
+    --surface: #191c26;
+    --surface-elevated: #232736;
+    --border-hairline: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.14);
   }
 
   html,
@@ -96,33 +96,29 @@
 }
 
 .surface-card {
-  background: linear-gradient(180deg, #202431 0%, #191c26 100%);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #1e2230 0%, #171a24 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
 }
 
 .card-nutrition {
-  background: radial-gradient(circle at 18% 45%, rgba(255, 122, 47, 0.16) 0%, transparent 55%),
-    linear-gradient(180deg, #212534 0%, #191c26 100%);
-  border: 1px solid rgba(255, 122, 47, 0.24);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 122, 47, 0.14);
+  background: radial-gradient(circle at 18% 45%, rgba(255, 122, 47, 0.18) 0%, transparent 58%),
+    linear-gradient(180deg, #212536 0%, #181b26 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
 }
 
 .card-weight {
-  background: linear-gradient(155deg, #312456 0%, #1b1d2b 72%);
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(167, 139, 250, 0.2);
+  background: linear-gradient(155deg, #322459 0%, #1a1d2b 74%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
 }
 
 .card-expenditure {
-  background: linear-gradient(155deg, #40241b 0%, #1c1d28 72%);
-  border: 1px solid rgba(255, 122, 47, 0.35);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 122, 47, 0.2);
+  background: linear-gradient(155deg, #43241a 0%, #1b1d28 74%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
 }
 
 .surface-elevated {
   background-color: var(--surface-elevated);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
 }
 
 .no-scrollbar::-webkit-scrollbar {

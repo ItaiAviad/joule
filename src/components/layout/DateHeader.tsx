@@ -61,7 +61,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   if (activeTab === 'dashboard' && editingGrid) {
     return (
-      <header className="bg-[#121318]">
+      <header className="bg-transparent">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-3 pb-2">
           <div className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-[#9D7BFF]" />
@@ -84,7 +84,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   }
 
   return (
-    <header className="bg-[#121318]">
+    <header className="bg-transparent">
       <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
         {/* Fixed-height top row (zero layout shift) */}
         <div className="flex h-9 items-center justify-between gap-2">
@@ -111,7 +111,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                   haptics.tap();
                   setSelectedDate(today);
                 }}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#1C1E26] text-[#9D7BFF] active:scale-95 hover:border-[#9D7BFF]/40 hover:text-white ${
+                className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-[#9D7BFF] shadow-md shadow-black/25 active:scale-95 hover:bg-[#232838] hover:text-white ${
                   isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
@@ -119,7 +119,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
               </button>
             )}
             {showCalendar && (
-              <div className="flex items-center rounded-xl border border-white/[0.09] bg-[#161820] p-0.5">
+              <div className="flex items-center rounded-xl bg-[#1B1F2C] p-0.5 shadow-md shadow-black/25">
                 <button
                   type="button"
                   onClick={() => {
@@ -154,7 +154,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                 }}
                 aria-label="Edit dashboard"
                 title="Edit Dashboard"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.12] bg-[#181B24] text-zinc-200 active:scale-95 hover:border-white/25 hover:bg-[#202430] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-200 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
               >
                 <Pencil className="h-4 w-4" />
               </button>
