@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import { haptics } from '@/core/haptics';
+
+export interface FloatingSelectOption<T extends string | number> {
+  value: T;
+  label: string;
+}
+
+interface FloatingSelectProps<T extends string | number> {
+  label: string;
+  value: T;
+  options: FloatingSelectOption<T>[];
+  onChange: (value: T) => void;
+  displayValue?: string;
+}
+
+export function FloatingSelect<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  displayValue,
+}: FloatingSelectProps<T>) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  const currentLabel =
+    displayValue ?? options.find((o) => o.value === value)?.label ?? String(value);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
+        className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/[0.08] px-3 py-2.5 text-left active:scale-[0.98] hover:bg-white/[0.12]"
+      >
+        <div className="min-w-0">
+          <div className="truncate text-[10px] font-medium text-zinc-400">{label}</div>
+          <div className="tabular truncate text-sm font-semibold text-white">{currentLabel}</div>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-150 ${
+            open ? 'rotate-180 text-white' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="no-scrollbar absolute right-0 left-0 z-30 mt-1.5 max-h-56 overflow-y-auto rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)]">
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={String(opt.value)}
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium ${
+                  active
+                    ? 'bg-[#7C6CF6]/25 text-white'
+                    : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                }`}
+              >
+                <span className="tabular">{opt.label}</span>
+                {active && <Check className="h-3.5 w-3.5 text-[#A78BFA]" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

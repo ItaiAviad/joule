@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, Check, ChevronDown, ChevronUp, Flame, Footprints, Pencil, Scale, Trash2, X } from 'lucide-react';
+import { Camera, Check, ChevronDown, ChevronUp, Flame, Pencil, Scale, Trash2, X } from 'lucide-react';
 import {
   computeSmartTdee,
   computeWeightTrend,
@@ -9,12 +9,28 @@ import { compressImageToDataUrl } from '@/core/images';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
 import type { WeightEntry } from '@/types/biometric';
 
-const STEP_PRESETS = [4000, 7000, 10000, 13000, 16000] as const;
-const WORKOUT_PRESETS = [0, 2, 3, 4, 5, 6] as const;
+const STEP_OPTIONS = [
+  { value: 3000, label: '3,000 / day' },
+  { value: 4000, label: '4,000 / day' },
+  { value: 6000, label: '6,000 / day' },
+  { value: 7000, label: '7,000 / day' },
+  { value: 8000, label: '8,000 / day' },
+  { value: 10000, label: '10,000 / day' },
+  { value: 12000, label: '12,000 / day' },
+  { value: 14000, label: '14,000 / day' },
+  { value: 16000, label: '16,000 / day' },
+  { value: 20000, label: '20,000 / day' },
+];
+
+const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  value: n,
+  label: n === 0 ? 'None (0)' : `${n} / week`,
+}));
 
 export function BodyView() {
   const {
@@ -290,63 +306,22 @@ export function BodyView() {
           <p className="text-xs text-zinc-500">Log a weight to calculate TDEE.</p>
         )}
 
-        {/* Tactile Steps selector (drives NEAT estimate) */}
-        <div className="space-y-2 pt-1">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
-              <Footprints className="h-3.5 w-3.5 text-sky-400" />
-              Daily Steps
-            </span>
-            <span className="tabular text-xs font-semibold text-white">
-              {currentSteps.toLocaleString()}
-            </span>
-          </div>
-          <div className="grid grid-cols-5 gap-1.5">
-            {STEP_PRESETS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  void updateProfile({ dailySteps: s, useManualTdeeKcal: false });
-                }}
-                className={`tabular rounded-xl py-2.5 text-xs font-semibold active:scale-95 ${
-                  currentSteps === s && !profile.useManualTdeeKcal
-                    ? 'bg-white text-black'
-                    : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {s / 1000}k
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Tactile Weekly Workouts selector (drives EAT estimate) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-zinc-400">Workouts / Week</span>
-            <span className="tabular text-xs font-semibold text-white">{currentWorkouts}×</span>
-          </div>
-          <div className="grid grid-cols-6 gap-1.5">
-            {WORKOUT_PRESETS.map((w) => (
-              <button
-                key={w}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false });
-                }}
-                className={`tabular rounded-xl py-2.5 text-xs font-semibold active:scale-95 ${
-                  currentWorkouts === w && !profile.useManualTdeeKcal
-                    ? 'bg-white text-black'
-                    : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {w}
-              </button>
-            ))}
-          </div>
+        {/* Compact side-by-side floating dropdowns for Steps & Workouts */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <FloatingSelect
+            label="Daily Steps"
+            value={currentSteps}
+            displayValue={currentSteps.toLocaleString()}
+            options={STEP_OPTIONS}
+            onChange={(s) => void updateProfile({ dailySteps: s, useManualTdeeKcal: false })}
+          />
+          <FloatingSelect
+            label="Workouts / Week"
+            value={currentWorkouts}
+            displayValue={currentWorkouts === 0 ? 'None' : `${currentWorkouts}× / wk`}
+            options={WORKOUT_OPTIONS}
+            onChange={(w) => void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false })}
+          />
         </div>
 
         {/* Expandable Advanced Formula Controls (BMR equation + optional manual kcal override) */}

@@ -6,7 +6,16 @@ import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import type { BiologicalSex } from '@/types/biometric';
+
+const STEP_OPTIONS = [3000, 4000, 6000, 7000, 8000, 10000, 12000, 14000, 16000, 20000].map(
+  (n) => ({ value: n, label: `${n.toLocaleString()} / day` })
+);
+const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  value: n,
+  label: n === 0 ? 'None (0)' : `${n} / week`,
+}));
 
 interface OnboardingModalProps {
   open: boolean;
@@ -25,6 +34,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   const [weightKg, setWeightKg] = useState('');
   const [bf, setBf] = useState(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
   const [dailySteps, setDailySteps] = useState<number>(resolveDailySteps(profile));
+  const [workoutsPerWeek, setWorkoutsPerWeek] = useState<number>(profile.workoutsPerWeek ?? 3);
 
   const previewTdee = computeFormulaTdee(
     {
@@ -34,6 +44,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       heightCm: heightCm ? Number(heightCm) : undefined,
       bodyFatPercent: bf ? Number(bf) : undefined,
       dailySteps,
+      workoutsPerWeek,
     },
     weightKg ? Number(weightKg) : undefined
   );
@@ -55,6 +66,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       heightCm: heightCm ? Number(heightCm) : undefined,
       bodyFatPercent: bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined,
       dailySteps,
+      workoutsPerWeek,
       onboardingDismissed: true,
     });
 
@@ -154,29 +166,21 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium text-zinc-500 uppercase">Daily Steps</span>
-            <span className="tabular text-xs font-semibold text-white">
-              {dailySteps.toLocaleString()}
-            </span>
-          </div>
-          <div className="grid grid-cols-5 gap-1.5">
-            {[4000, 7000, 10000, 13000, 16000].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setDailySteps(s)}
-                className={`tabular rounded-xl py-2 text-xs font-semibold transition ${
-                  dailySteps === s
-                    ? 'bg-white text-black'
-                    : 'border border-white/10 bg-white/[0.03] text-zinc-400'
-                }`}
-              >
-                {s / 1000}k
-              </button>
-            ))}
-          </div>
+        <div className="grid grid-cols-2 gap-2">
+          <FloatingSelect
+            label="Daily Steps"
+            value={dailySteps}
+            displayValue={dailySteps.toLocaleString()}
+            options={STEP_OPTIONS}
+            onChange={setDailySteps}
+          />
+          <FloatingSelect
+            label="Workouts / Week"
+            value={workoutsPerWeek}
+            displayValue={workoutsPerWeek === 0 ? 'None' : `${workoutsPerWeek}× / wk`}
+            options={WORKOUT_OPTIONS}
+            onChange={setWorkoutsPerWeek}
+          />
         </div>
 
         {previewTdee && (
