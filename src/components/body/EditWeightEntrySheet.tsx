@@ -97,69 +97,63 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
       size="medium"
       title="Weigh-in"
       headerRight={
-        <button
-          type="button"
-          onClick={() => void handleDelete()}
-          aria-label="Delete weigh-in"
-          title="Delete"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+            aria-label={photoDataUrl ? 'Replace photo' : 'Add photo'}
+            title={photoDataUrl ? 'Replace photo' : 'Add photo'}
+            className={`flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
+              photoDataUrl
+                ? 'bg-[#7C6CF6]/25 text-[#C4B5FD] hover:bg-[#7C6CF6]/35'
+                : 'bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white'
+            }`}
+          >
+            <Camera className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            aria-label="Delete weigh-in"
+            title="Delete"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
       }
     >
       {activeEntry && (
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4 pb-2">
-          {/* Progress Photo */}
-          <div className="space-y-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={(e) => void handlePickPhoto(e)}
-              className="hidden"
-            />
-            {photoDataUrl ? (
-              <div className="relative overflow-hidden rounded-2xl bg-black/40">
-                <img
-                  src={photoDataUrl}
-                  alt={`Weigh-in ${date}`}
-                  className="max-h-72 w-full object-contain"
-                />
-                <div className="absolute top-2 right-2 flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="flex h-9 items-center gap-1.5 rounded-xl bg-black/70 px-3 text-xs font-medium text-white active:scale-95"
-                  >
-                    <Camera className="h-3.5 w-3.5" />
-                    <span>Replace</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      setPhotoDataUrl(undefined);
-                    }}
-                    aria-label="Remove photo"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-black/70 text-rose-400 active:scale-95"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ) : (
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => void handlePickPhoto(e)}
+            className="hidden"
+          />
+
+          {photoDataUrl && (
+            <div className="relative overflow-hidden rounded-2xl bg-black/40">
+              <img
+                src={photoDataUrl}
+                alt={`Weigh-in ${date}`}
+                className="max-h-72 w-full object-contain"
+              />
               <button
                 type="button"
-                disabled={uploading}
-                onClick={() => fileRef.current?.click()}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#232736] text-xs font-medium text-zinc-300 active:scale-[0.98] hover:text-white"
+                onClick={() => {
+                  haptics.tap();
+                  setPhotoDataUrl(undefined);
+                }}
+                aria-label="Remove photo"
+                className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-xl bg-black/70 text-rose-400 active:scale-95"
               >
-                <Camera className="h-4 w-4 text-[#A78BFA]" />
-                <span>{uploading ? 'Processing photo...' : 'Add Progress Photo'}</span>
+                <X className="h-4 w-4" />
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
