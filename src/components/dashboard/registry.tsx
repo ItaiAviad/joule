@@ -4,7 +4,7 @@ import { APP_CONFIG } from '@/config/app';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { sumLogEntries } from '@/core/nutrition';
-import { computeAdaptiveTdee, computeFormulaTdee, computeWeightTrend } from '@/core/tdee';
+import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { MacroBar } from '@/components/ui/MacroBar';
 import { RingGauge } from '@/components/ui/RingGauge';
 import { Sparkline } from '@/components/ui/Sparkline';
@@ -178,17 +178,16 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
 
 function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
   const { profile, weightEntries, foodLogs } = useAppStore();
-  const trend = computeWeightTrend(weightEntries);
-  const latestKg = trend[trend.length - 1]?.scaleKg;
-  const formula = computeFormulaTdee(profile, latestKg);
-  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs);
+  const smart = computeSmartTdee(profile, weightEntries, foodLogs);
 
-  const primaryKcal = adaptive.estimatedTdee ?? formula?.total ?? null;
-  const sourceLabel = adaptive.estimatedTdee
-    ? `Observed · ${adaptive.windowDays}d`
-    : formula
-      ? `Formula · ${formula.formulaUsed === 'katch' ? 'Katch' : 'Mifflin'}`
-      : 'Open Body';
+  const primaryKcal = smart?.tdee ?? null;
+  const sourceLabel = smart
+    ? smart.mode === 'observed'
+      ? `Observed · ${smart.adaptive.windowDays}d`
+      : smart.mode === 'blended'
+        ? `Blended · ${smart.adaptive.loggedCalorieDays}d`
+        : 'Estimated'
+    : 'Open Body';
 
   return (
     <button
@@ -212,7 +211,7 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       </div>
 
       <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-1.5 text-[10px] text-zinc-400">
-        <span className="tabular">{formula ? `BMR ${formula.bmr}` : 'Inspect TDEE'}</span>
+        <span className="tabular">{smart ? `BMR ${smart.breakdown.bmr}` : 'Inspect TDEE'}</span>
         <ChevronRight className="h-3 w-3 text-zinc-600" />
       </div>
     </button>

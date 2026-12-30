@@ -16,12 +16,20 @@ export interface UserProfile {
   bodyFatPercent?: number;
   /** Preferred BMR equation */
   bmrFormula: 'auto' | 'mifflin' | 'katch';
-  /** Activity preset for NEAT estimation */
+  /** Legacy activity preset (mapped to steps if dailySteps unset) */
   activityPreset: ActivityPreset;
-  /** Explicit NEAT override (kcal/day) when user wants full manual control */
+  /** Average daily step count (drives physiological NEAT estimate) */
+  dailySteps?: number;
+  /** Weekly structured training sessions (drives EAT estimate) */
+  workoutsPerWeek?: number;
+  /** Average session duration in minutes (default 50) */
+  avgWorkoutMinutes?: number;
+  /** Optional explicit NEAT override (kcal/day) */
   customNeatKcal?: number;
-  /** Average daily exercise expenditure (EAT, kcal/day) */
+  /** Optional explicit EAT override (kcal/day); leave undefined to compute from workouts */
   eatKcal: number;
+  /** Whether user wants manual kcal overrides for NEAT/EAT */
+  useManualTdeeKcal?: boolean;
   /** Thermic Effect of Food percentage (default 0.10 = 10%) */
   tefPercent: number;
   /** Whether onboarding was completed or skipped */
@@ -69,4 +77,19 @@ export interface AdaptiveTdeeResult {
   weeklyRateKg: number | null;
   confidence: 'low' | 'medium' | 'high';
   note: string;
+}
+
+export interface SmartTdeeResult {
+  /** Best current TDEE (blended observed + formula prior) */
+  tdee: number;
+  /** Pure formula estimate from profile, steps, and workouts */
+  formulaTdee: number;
+  /** Pure observed TDEE from intake + weight trend (null if insufficient data) */
+  observedTdee: number | null;
+  /** Weight given to observed data (0..1) */
+  observedWeight: number;
+  mode: 'estimated' | 'blended' | 'observed';
+  /** Reverse-decomposed components summing to `tdee` */
+  breakdown: FormulaTdeeBreakdown;
+  adaptive: AdaptiveTdeeResult;
 }

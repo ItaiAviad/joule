@@ -4,23 +4,33 @@ import type {
   ActivityPreset,
   AdaptiveTdeeResult,
   FormulaTdeeBreakdown,
+  SmartTdeeResult,
   TrendWeightPoint,
   UserProfile,
   WeightEntry,
 } from '@/types/biometric';
 import type { DailyTargets, FoodLogEntry } from '@/types/nutrition';
 
-const NEAT_MULTIPLIER_BY_PRESET: Record<Exclude<ActivityPreset, 'custom'>, number> = {
-  sedentary: 0.15,    // desk job, <5k steps
-  light: 0.25,        // 5k-7.5k steps
-  moderate: 0.35,     // 7.5k-10k steps
-  active: 0.45,       // 10k-14k steps
-  very_active: 0.58,  // physical job / >14k steps
+const STEPS_BY_LEGACY_PRESET: Record<Exclude<ActivityPreset, 'custom'>, number> = {
+  sedentary: 4000,
+  light: 6500,
+  moderate: 9000,
+  active: 12000,
+  very_active: 15500,
 };
+
+/** Resolve effective daily steps from profile */
+export function resolveDailySteps(profile: UserProfile): number {
+  if (typeof profile.dailySteps === 'number' && profile.dailySteps >= 0) {
+    return profile.dailySteps;
+  }
+  const key = profile.activityPreset === 'custom' ? 'moderate' : profile.activityPreset;
+  return STEPS_BY_LEGACY_PRESET[key];
+}
 
 /**
  * Exponentially smoothed trend weight (EWMA), MacroFactor-style.
- * Accounts for missing days by scaling alpha slightly when gaps exist.
+ * Accounts for missing days by scaling alpha when gaps exist.
  */
 export function computeWeightTrend(
   entries: WeightEntry[],
@@ -28,7 +38,6 @@ export function computeWeightTrend(
 ): TrendWeightPoint[] {
   if (entries.length === 0) return [];
 
-  // Deduplicate by date (latest entry per date wins) and sort ascending
   const byDate = new Map<string, WeightEntry>();
   for (const entry of entries) {
     const existing = byDate.get(entry.date);
@@ -48,7 +57,6 @@ export function computeWeightTrend(
       prevTrend = e.weightKg;
     } else {
       const gap = Math.max(1, diffDays(prevDate, e.date));
-      // Effective alpha over multi-day gaps: 1 - (1 - alpha)^gap
       const effAlpha = 1 - Math.pow(1 - alpha, Math.min(gap, 7));
       prevTrend = prevTrend + effAlpha * (e.weightKg - prevTrend);
     }
@@ -66,10 +74,34 @@ export function computeWeightTrend(
 }
 
 /**
- * Transparent Formula TDEE Breakdown:
- * - BMR via Mifflin-St Jeor or Katch-McArdle (when BF% is provided)
- * - NEAT (Non-Exercise Activity Thermogenesis)
- * - EAT (Exercise Activity Thermogenesis)
+ * Estimate daily EAT from weekly training sessions & duration.
+ * ~4.8 net METs average across resistance + moderate conditioning.
+ */
+export function estimateDailyEatKcal(
+  weightKg: number,
+  workoutsPerWeek: number,
+  avgMinutes: number = 50
+): number {
+  if (workoutsPerWeek <= 0 || avgMinutes <= 0 || weightKg <= 0) return 0;
+  const weeklyHours = (workoutsPerWeek * avgMinutes) / 60;
+  return Math.round((weightKg * 4.8 * weeklyHours) / 7);
+}
+
+/**
+ * Estimate daily NEAT from BMR (postural/fidgeting baseline ~10% BMR) + daily steps
+ * (~0.00045 kcal per kg per step, i.e., ~34 kcal per 1000 steps at 75 kg).
+ */
+export function estimateDailyNeatKcal(bmr: number, weightKg: number, dailySteps: number): number {
+  const baselinePostural = bmr * 0.1;
+  const stepBurn = weightKg * 0.00045 * Math.max(0, dailySteps);
+  return Math.round(baselinePostural + stepBurn);
+}
+
+/**
+ * Formula TDEE Breakdown from profile, steps, and workouts:
+ * - BMR (Mifflin-St Jeor or Katch-McArdle when BF% is provided)
+ * - NEAT (steps + postural baseline, or manual override)
+ * - EAT (weekly workouts, or manual override)
  * - TEF (Thermic Effect of Food)
  */
 export function computeFormulaTdee(
@@ -95,25 +127,25 @@ export function computeFormulaTdee(
     leanBodyMassKg = Math.round(latestWeightKg * (1 - profile.bodyFatPercent / 100) * 10) / 10;
     bmr = 370 + 21.6 * leanBodyMassKg;
   } else {
-    // Mifflin-St Jeor fallback requires height, age, sex; if missing, use sane neutral defaults
     const heightCm = profile.heightCm ?? 175;
     const age = profile.age ?? 28;
     const sexOffset = profile.sex === 'female' ? -161 : 5;
     bmr = 10 * latestWeightKg + 6.25 * heightCm - 5 * age + sexOffset;
   }
 
+  const steps = resolveDailySteps(profile);
   const neat =
-    profile.activityPreset === 'custom' && typeof profile.customNeatKcal === 'number'
+    profile.useManualTdeeKcal && typeof profile.customNeatKcal === 'number'
       ? Math.max(0, profile.customNeatKcal)
-      : bmr *
-        NEAT_MULTIPLIER_BY_PRESET[
-          profile.activityPreset === 'custom' ? 'moderate' : profile.activityPreset
-        ];
+      : estimateDailyNeatKcal(bmr, latestWeightKg, steps);
 
-  const eat = Math.max(0, profile.eatKcal || 0);
+  const workouts = profile.workoutsPerWeek ?? 3;
+  const eat =
+    profile.useManualTdeeKcal
+      ? Math.max(0, profile.eatKcal || 0)
+      : estimateDailyEatKcal(latestWeightKg, workouts, profile.avgWorkoutMinutes ?? 50);
+
   const tefRate = Math.max(0, Math.min(0.25, profile.tefPercent ?? APP_CONFIG.defaults.tefPercent));
-
-  // Total = (BMR + NEAT + EAT) / (1 - TEF) so TEF is tefRate of total expenditure
   const nonTef = bmr + neat + eat;
   const total = nonTef / (1 - tefRate);
   const tef = total - nonTef;
@@ -130,9 +162,7 @@ export function computeFormulaTdee(
 }
 
 /**
- * Rolling Adaptive Observed TDEE:
- * TDEE ≈ Avg Daily Intake - (TrendWeightDeltaKg * 7700 / days)
- * Pure transparent calculation — never mutates user targets automatically.
+ * Rolling Adaptive Observed TDEE from real intake + trend weight velocity.
  */
 export function computeAdaptiveTdee(
   weightEntries: WeightEntry[],
@@ -154,7 +184,6 @@ export function computeAdaptiveTdee(
   }
 
   const latest = trend[trend.length - 1]!;
-  // Find earliest trend point within windowDays (or closest before it)
   let start = trend[0]!;
   for (let i = trend.length - 2; i >= 0; i--) {
     const candidate = trend[i]!;
@@ -177,7 +206,6 @@ export function computeAdaptiveTdee(
     };
   }
 
-  // Group calories by date strictly within [start.date, latest.date]
   const dailyCalories = new Map<string, number>();
   for (const log of foodLogs) {
     if (log.date >= start.date && log.date <= latest.date) {
@@ -185,7 +213,6 @@ export function computeAdaptiveTdee(
     }
   }
 
-  // Filter out partially logged days (<400 kcal) so empty/abandoned days don't skew TDEE
   const validDays = Array.from(dailyCalories.values()).filter((kcal) => kcal >= 400);
   if (validDays.length < 3) {
     return {
@@ -228,15 +255,76 @@ export function computeAdaptiveTdee(
 }
 
 /**
+ * Smart Unified TDEE + Reverse Decomposition:
+ * 1. Computes Formula TDEE prior from all user inputs (weight, BF%, steps, workouts).
+ * 2. Computes Observed TDEE from real calories & trend weight.
+ * 3. Smoothly blends Observed + Prior by confidence (0 -> 1) so early noise stays stable.
+ * 4. Reverse-decomposes the final TDEE back into BMR, TEF, EAT, and adaptive NEAT residual.
+ */
+export function computeSmartTdee(
+  profile: UserProfile,
+  weightEntries: WeightEntry[],
+  foodLogs: FoodLogEntry[],
+  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays
+): SmartTdeeResult | null {
+  const trend = computeWeightTrend(weightEntries);
+  const latestKg = trend[trend.length - 1]?.trendKg ?? trend[trend.length - 1]?.scaleKg;
+  const formula = computeFormulaTdee(profile, latestKg);
+  if (!formula) return null;
+
+  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs, windowDays);
+
+  let observedWeight = 0;
+  if (adaptive.estimatedTdee !== null) {
+    // Ramp smoothly from 0.25 at 3 days to 0.92 at 14+ high-confidence days
+    const dayFactor = Math.min(1, adaptive.loggedCalorieDays / 14);
+    const confBoost = adaptive.confidence === 'high' ? 0.92 : adaptive.confidence === 'medium' ? 0.68 : 0.35;
+    observedWeight = Math.round(Math.min(confBoost, 0.2 + dayFactor * 0.72) * 100) / 100;
+  }
+
+  const finalTdee =
+    adaptive.estimatedTdee !== null
+      ? Math.round(formula.total * (1 - observedWeight) + adaptive.estimatedTdee * observedWeight)
+      : formula.total;
+
+  const mode: SmartTdeeResult['mode'] =
+    observedWeight >= 0.8 ? 'observed' : observedWeight > 0 ? 'blended' : 'estimated';
+
+  // Reverse decomposition of finalTdee into BMR, TEF, EAT, and NEAT residual
+  const tefRate = Math.max(0, Math.min(0.25, profile.tefPercent ?? APP_CONFIG.defaults.tefPercent));
+  const tef = Math.round((adaptive.avgIntakeKcal ?? finalTdee) * tefRate);
+  const bmr = formula.bmr;
+  const eat = formula.eat;
+  const neat = Math.max(0, finalTdee - bmr - eat - tef);
+
+  return {
+    tdee: finalTdee,
+    formulaTdee: formula.total,
+    observedTdee: adaptive.estimatedTdee,
+    observedWeight,
+    mode,
+    breakdown: {
+      formulaUsed: formula.formulaUsed,
+      bmr,
+      neat,
+      eat,
+      tef,
+      total: bmr + neat + eat + tef,
+      leanBodyMassKg: formula.leanBodyMassKg,
+    },
+    adaptive,
+  };
+}
+
+/**
  * Optional, non-intrusive 1-tap macro preset generator.
- * User explicitly clicks to apply — never forced.
  */
 export function buildMacroPreset(params: {
   tdeeKcal: number;
   weightKg: number;
-  calorieDelta: number; // e.g., -500 cut, 0 maintain, +250 lean bulk
+  calorieDelta: number;
   proteinPerKg?: number;
-  fatShare?: number; // fraction of total calories (default 0.27)
+  fatShare?: number;
 }): DailyTargets {
   const calories = Math.max(1200, Math.round(params.tdeeKcal + params.calorieDelta));
   const protein = Math.round(params.weightKg * (params.proteinPerKg ?? 2.0));

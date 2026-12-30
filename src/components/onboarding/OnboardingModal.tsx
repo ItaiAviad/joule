@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ArrowRight, Sparkles, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { buildMacroPreset, computeFormulaTdee } from '@/core/tdee';
+import { buildMacroPreset, computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import type { ActivityPreset, BiologicalSex } from '@/types/biometric';
+import type { BiologicalSex } from '@/types/biometric';
 
 interface OnboardingModalProps {
   open: boolean;
@@ -24,7 +24,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   const [heightCm, setHeightCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
   const [weightKg, setWeightKg] = useState('');
   const [bf, setBf] = useState(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
-  const [activity, setActivity] = useState<ActivityPreset>(profile.activityPreset);
+  const [dailySteps, setDailySteps] = useState<number>(resolveDailySteps(profile));
 
   const previewTdee = computeFormulaTdee(
     {
@@ -33,7 +33,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       age: age ? Number(age) : undefined,
       heightCm: heightCm ? Number(heightCm) : undefined,
       bodyFatPercent: bf ? Number(bf) : undefined,
-      activityPreset: activity,
+      dailySteps,
     },
     weightKg ? Number(weightKg) : undefined
   );
@@ -54,7 +54,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       age: age ? Number(age) : undefined,
       heightCm: heightCm ? Number(heightCm) : undefined,
       bodyFatPercent: bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined,
-      activityPreset: activity,
+      dailySteps,
       onboardingDismissed: true,
     });
 
@@ -160,19 +160,29 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           />
         </div>
 
-        <div>
-          <label className="text-[10px] text-zinc-500 uppercase">Daily Activity (NEAT)</label>
-          <select
-            value={activity}
-            onChange={(e) => setActivity(e.target.value as ActivityPreset)}
-            className="mt-1 w-full rounded-xl border border-white/10 bg-[#12151A] px-3 py-2.5 text-sm text-zinc-200"
-          >
-            <option value="sedentary">Sedentary (&lt;5k steps)</option>
-            <option value="light">Light (5k–7.5k steps)</option>
-            <option value="moderate">Moderate (7.5k–10k steps)</option>
-            <option value="active">Active (10k–14k steps)</option>
-            <option value="very_active">Very Active (&gt;14k steps)</option>
-          </select>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-medium text-zinc-500 uppercase">Daily Steps</span>
+            <span className="tabular text-xs font-semibold text-white">
+              {dailySteps.toLocaleString()}
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {[4000, 7000, 10000, 13000, 16000].map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setDailySteps(s)}
+                className={`tabular rounded-xl py-2 text-xs font-semibold transition ${
+                  dailySteps === s
+                    ? 'bg-white text-black'
+                    : 'border border-white/10 bg-white/[0.03] text-zinc-400'
+                }`}
+              >
+                {s / 1000}k
+              </button>
+            ))}
+          </div>
         </div>
 
         {previewTdee && (

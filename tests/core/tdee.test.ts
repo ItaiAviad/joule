@@ -3,6 +3,7 @@ import {
   buildMacroPreset,
   computeAdaptiveTdee,
   computeFormulaTdee,
+  computeSmartTdee,
   computeWeightTrend,
 } from '@/core/tdee';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
@@ -86,5 +87,21 @@ describe('TDEE & weight trend engine', () => {
     expect(preset.protein).toBe(160);
     expect(preset.fat).toBe(63);
     expect(preset.carbs).toBeGreaterThan(180);
+  });
+
+  it('computes Smart TDEE with steps/workouts and reverse-decomposes into BMR/NEAT/EAT/TEF', () => {
+    const weights: WeightEntry[] = [
+      { id: 'w1', date: '2026-01-01', weightKg: 80, createdAt: '2026-01-01T08:00:00Z' },
+    ];
+    const smart = computeSmartTdee(
+      { ...BASE_PROFILE, dailySteps: 10000, workoutsPerWeek: 4 },
+      weights,
+      []
+    );
+    expect(smart).not.toBeNull();
+    expect(smart!.mode).toBe('estimated');
+    expect(smart!.breakdown.bmr + smart!.breakdown.neat + smart!.breakdown.eat + smart!.breakdown.tef).toBe(
+      smart!.tdee
+    );
   });
 });
