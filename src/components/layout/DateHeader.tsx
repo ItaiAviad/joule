@@ -99,6 +99,20 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
           )}
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {activeTab === 'dashboard' && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onToggleEditGrid();
+                }}
+                aria-label="Edit dashboard"
+                title="Edit Dashboard"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-200 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            )}
             {showCalendar && (
               <button
                 type="button"
@@ -143,21 +157,6 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
-            )}
-
-            {activeTab === 'dashboard' && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  onToggleEditGrid();
-                }}
-                aria-label="Edit dashboard"
-                title="Edit Dashboard"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-200 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
             )}
           </div>
         </div>
