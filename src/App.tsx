@@ -15,6 +15,7 @@ import { RecipesView } from '@/components/recipes/RecipesView';
 import { BodyView } from '@/components/body/BodyView';
 import { SettingsView } from '@/components/settings/SettingsView';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
+import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
 import type { FoodItem } from '@/types/nutrition';
 
 export function App() {
@@ -71,6 +72,7 @@ export function App() {
   }
 
   return (
+    <MobilePreviewFrame>
     <div className="min-h-dvh bg-black text-zinc-100">
       <DateHeader />
 
@@ -211,5 +213,6 @@ export function App() {
         onClose={() => setOnboardingOpen(false)}
       />
     </div>
+    </MobilePreviewFrame>
   );
 }
