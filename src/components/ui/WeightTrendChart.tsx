@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { APP_CONFIG } from '@/config/app';
+import { haptics } from '@/core/haptics';
+import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
+import { useAppStore } from '@/store/useAppStore';
 import type { TrendWeightPoint } from '@/types/biometric';
 
 interface WeightTrendChartProps {
@@ -7,64 +10,90 @@ interface WeightTrendChartProps {
   height?: number;
 }
 
-const RANGES = [
-  { id: 7, label: '7D' },
-  { id: 14, label: '14D' },
-  { id: 30, label: '30D' },
-  { id: 0, label: 'ALL' },
-] as const;
+type ChartRangeId = '7d' | '14d' | '30d' | 'ytd' | 'all';
+
+const RANGES: { id: ChartRangeId; label: string }[] = [
+  { id: '7d', label: '7D' },
+  { id: '14d', label: '14D' },
+  { id: '30d', label: '30D' },
+  { id: 'ytd', label: 'YTD' },
+  { id: 'all', label: 'ALL' },
+];
 
 export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps) {
-  const [rangeDays, setRangeDays] = useState<number>(30);
-  const sliced = rangeDays === 0 ? points : points.slice(-rangeDays);
+  const { profile } = useAppStore();
+  const unit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
+  const [range, setRange] = useState<ChartRangeId>('30d');
+
+  const sliced = (() => {
+    if (range === 'all') return points;
+    if (range === 'ytd') {
+      const yearStart = `${new Date().getFullYear()}-01-01`;
+      return points.filter((p) => p.date >= yearStart);
+    }
+    const days = range === '7d' ? 7 : range === '14d' ? 14 : 30;
+    return points.slice(-days);
+  })();
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 text-[10px] font-medium text-zinc-500">
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-3 rounded-full bg-[#9D7BFF]" />
-            Trend
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-            Scale
-          </span>
-        </div>
-
-        <div className="flex items-center gap-0.5 rounded-lg bg-white/[0.04] p-0.5">
-          {RANGES.map((r) => (
-            <button
-              key={r.label}
-              type="button"
-              onClick={() => setRangeDays(r.id)}
-              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition duration-100 ${
-                rangeDays === r.id
-                  ? 'bg-white/[0.12] text-white'
-                  : 'text-zinc-500 hover:text-zinc-300'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 text-[11px] font-medium text-zinc-400">
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-3 rounded-full bg-[#9D7BFF]" />
+          Trend
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
+          Scale
+        </span>
       </div>
 
       {sliced.length < 2 ? (
         <div
           style={{ height }}
-          className="flex items-center justify-center rounded-xl border border-dashed border-white/[0.08] bg-white/[0.01] text-xs text-zinc-500"
+          className="flex items-center justify-center rounded-xl bg-black/20 text-xs text-zinc-400"
         >
-          Log at least 2 weights to show the chart.
+          Log at least 2 weights to show chart
         </div>
       ) : (
-        <ChartSvg points={sliced} height={height} />
+        <ChartSvg points={sliced} height={height} unit={unit} />
       )}
+
+      <div className="grid grid-cols-5 gap-1 rounded-2xl bg-black/25 p-1">
+        {RANGES.map((r) => {
+          const active = range === r.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setRange(r.id);
+              }}
+              className={`flex h-9 items-center justify-center rounded-xl text-xs font-semibold active:scale-95 ${
+                active
+                  ? 'bg-white/[0.14] text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {r.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function ChartSvg({ points, height }: { points: TrendWeightPoint[]; height: number }) {
+function ChartSvg({
+  points,
+  height,
+  unit,
+}: {
+  points: TrendWeightPoint[];
+  height: number;
+  unit: BodyWeightUnitId;
+}) {
   const width = 340;
   const padL = 6;
   const padR = 38;
@@ -126,7 +155,7 @@ function ChartSvg({ points, height }: { points: TrendWeightPoint[]; height: numb
               fontSize="9.5"
               className="tabular"
             >
-              {t.toFixed(1)}
+              {formatWeightValue(t, unit)}
             </text>
           </g>
         );
