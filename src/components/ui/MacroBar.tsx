@@ -27,8 +27,9 @@ export function MacroBar({
         </span>
         <span className={`tabular ${compact ? 'text-xs' : 'text-xs'} font-medium text-zinc-200`}>
           {Math.round(value)}
-          <span className="text-zinc-500">
-            /{Math.round(target)}
+          <span className="font-normal text-zinc-500">
+            {' '}
+            / {Math.round(target)}
             {unit}
           </span>
         </span>
