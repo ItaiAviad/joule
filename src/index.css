@@ -104,6 +104,18 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     cursor: pointer;
   }
+
+  /* Hide clunky browser-native number spinners for clean mobile/desktop inputs */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }
 
 .tabular {

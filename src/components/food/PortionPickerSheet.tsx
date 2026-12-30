@@ -224,9 +224,7 @@ export function PortionPickerSheet({
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={`tabular h-12 w-full rounded-xl bg-white/[0.07] pl-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none ${
-                !(activeUnit.kind === 'standard' && activeUnit.id === 'g') ? 'pr-24' : 'pr-11'
-              }`}
+              className="tabular h-12 w-full rounded-xl bg-white/[0.07] pr-24 pl-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none"
             />
             <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
               {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (
