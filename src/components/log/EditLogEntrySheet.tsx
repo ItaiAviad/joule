@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
+import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -51,7 +52,8 @@ function derivePer100g(entry: FoodLogEntry): NutrientProfile {
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const { addFoodLog, deleteFoodLog, copyFoodLogsToDate, profile } = useAppStore();
 
-  const [grams, setGrams] = useState('100');
+  const [unitId, setUnitId] = useState<MeasurementUnitId>('g');
+  const [amount, setAmount] = useState('100');
   const [hour, setHour] = useState(12);
   const [date, setDate] = useState('');
   // Direct macro inputs for quick-add (0g) entries
@@ -63,7 +65,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
   useEffect(() => {
     if (!entry) return;
-    setGrams(String(entry.grams));
+    setUnitId('g');
+    setAmount(String(entry.grams));
     setHour(entry.hour);
     setDate(entry.date);
     setQCal(String(entry.nutrients.calories));
@@ -77,7 +80,9 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
   const isQuick = entry.source === 'quick' || entry.grams <= 0;
   const per100g = isQuick ? null : derivePer100g(entry);
-  const numericGrams = Math.max(0, Number(grams) || 0);
+  const activeUnit = UNIT_BY_ID[unitId];
+  const numericAmount = Math.max(0, Number(amount) || 0);
+  const numericGrams = toGrams(numericAmount, activeUnit.gramsPerUnit);
 
   const preview: NutrientProfile = isQuick
     ? {
@@ -90,11 +95,21 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     : scaleNutrients(per100g!, numericGrams);
 
   const presets =
-    profile.foodGramPresets?.[entry.foodId]?.length
-      ? profile.foodGramPresets[entry.foodId]!
-      : profile.customGramPresets?.length
-        ? profile.customGramPresets
-        : APP_CONFIG.defaults.gramPresets;
+    unitId === 'g'
+      ? profile.foodGramPresets?.[entry.foodId]?.length
+        ? profile.foodGramPresets[entry.foodId]!
+        : profile.customGramPresets?.length
+          ? profile.customGramPresets
+          : APP_CONFIG.defaults.gramPresets
+      : activeUnit.presets;
+
+  const switchUnit = (nextId: MeasurementUnitId) => {
+    haptics.tap();
+    if (nextId === unitId) return;
+    const nextUnit = UNIT_BY_ID[nextId];
+    setAmount(String(fromGrams(numericGrams, nextUnit.gramsPerUnit)));
+    setUnitId(nextId);
+  };
 
   const handleSave = async () => {
     if (!isQuick && numericGrams <= 0) return;
@@ -104,8 +119,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       date: date || entry.date,
       hour,
       grams: isQuick ? 0 : Math.round(numericGrams * 10) / 10,
-      servingLabel: isQuick ? 'Quick' : `${Math.round(numericGrams)}g`,
-      quantity: 1,
+      servingLabel: isQuick ? 'Quick' : `${numericAmount} ${activeUnit.label}`,
+      quantity: numericAmount,
       nutrients: preview,
     };
     await addFoodLog(updated);
@@ -254,34 +269,58 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             </div>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                step="any"
                 inputMode="decimal"
-                value={grams}
-                onChange={(e) => setGrams(e.target.value)}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
                 className="tabular flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-lg font-semibold text-white focus:border-[#7C6CF6] focus:outline-none"
               />
-              <span className="text-sm font-medium text-zinc-400">grams</span>
+              <div className="shrink-0 text-right">
+                <div className="text-sm font-semibold text-zinc-200">{activeUnit.label}</div>
+                {unitId !== 'g' && (
+                  <div className="tabular text-[10px] text-zinc-500">≈ {Math.round(numericGrams)}g</div>
+                )}
+              </div>
             </div>
 
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-              {presets.map((g) => (
+              {MEASUREMENT_UNITS.map((u) => (
                 <button
-                  key={g}
+                  key={u.id}
+                  type="button"
+                  onClick={() => switchUnit(u.id)}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold active:scale-95 ${
+                    u.id === unitId
+                      ? 'bg-[#7C6CF6] text-white'
+                      : 'border border-white/10 bg-white/[0.04] text-zinc-300'
+                  }`}
+                >
+                  {u.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+              {presets.map((val) => (
+                <button
+                  key={val}
                   type="button"
                   onClick={() => {
                     haptics.tap();
-                    setGrams(String(g));
+                    setAmount(String(val));
                   }}
-                  className={`tabular shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium active:scale-95 ${
-                    Number(grams) === g
+                  className={`tabular shrink-0 rounded-full border px-3.5 py-2 text-xs font-medium active:scale-95 ${
+                    Number(amount) === val
                       ? 'border-[#7C6CF6] bg-[#7C6CF6]/20 text-white'
                       : 'border-white/10 bg-white/[0.03] text-zinc-300'
                   }`}
                 >
-                  {g}g
+                  {val}
+                  {activeUnit.label}
                 </button>
               ))}
             </div>
