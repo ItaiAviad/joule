@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -84,36 +84,38 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black">
       <div className="mx-auto max-w-2xl px-3.5 pt-2 pb-2">
-        {/* Fixed-height top row (zero layout shift on Today toggle or month change) */}
+        {/* Fixed-height top row (zero layout shift) */}
         <div className="flex h-9 items-center justify-between gap-2">
           {showCalendar ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
-                {monthLabel}
-              </span>
-              <button
-                type="button"
-                tabIndex={isToday ? -1 : 0}
-                aria-hidden={isToday}
-                onClick={() => {
-                  if (isToday) return;
-                  haptics.tap();
-                  setSelectedDate(today);
-                }}
-                className={`shrink-0 rounded-full bg-[#5B8DEF]/15 px-2.5 py-1 text-[10px] leading-none font-semibold text-[#5B8DEF] active:scale-95 ${
-                  isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
-                }`}
-              >
-                Today
-              </button>
-            </div>
+            <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
+              {monthLabel}
+            </span>
           ) : (
             <span className="text-[15px] leading-none font-semibold tracking-tight text-white">
               {TAB_TITLES[activeTab] ?? ''}
             </span>
           )}
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
+            {showCalendar && (
+              <button
+                type="button"
+                tabIndex={isToday ? -1 : 0}
+                aria-hidden={isToday}
+                title="Jump to Today"
+                onClick={() => {
+                  if (isToday) return;
+                  haptics.tap();
+                  setSelectedDate(today);
+                }}
+                className={`flex h-8 items-center gap-1 rounded-xl border border-white/10 bg-[#161820] px-2.5 text-[11px] font-medium text-zinc-200 active:scale-95 hover:text-white ${
+                  isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
+                }`}
+              >
+                <RotateCcw className="h-3 w-3 text-[#5B8DEF]" />
+                <span>Today</span>
+              </button>
+            )}
             {showCalendar && (
               <div className="flex items-center rounded-xl border border-white/[0.09] bg-[#161820] p-0.5">
                 <button
