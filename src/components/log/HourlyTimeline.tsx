@@ -71,57 +71,84 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
   return (
     <div className="space-y-4">
-      {/* Unified Macro Ribbon (Calories + P / C / F only by default) */}
-      <div className="surface-card rounded-2xl p-3.5">
-        <div className="grid grid-cols-4 divide-x divide-white/[0.06] text-center">
-          <div className="px-1">
-            <div className="tabular text-sm font-semibold text-white">{totals.calories}</div>
-            <div className="tabular text-[10px] text-zinc-500">
-              {remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`}
+      {/* MacroFactor-style Macro Ribbon: crisp white numbers, tinted pills + mini progress bars */}
+      <div className="grid grid-cols-4 gap-1.5">
+        {[
+          {
+            label: remaining >= 0 ? `${remaining} left` : `${Math.abs(remaining)} over`,
+            value: `${totals.calories}`,
+            pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
+            color: accents.calories,
+            bg: 'rgba(255, 138, 61, 0.11)',
+            border: 'rgba(255, 138, 61, 0.22)',
+          },
+          {
+            label: `/${targets.protein}g P`,
+            value: `${Math.round(totals.protein)}g`,
+            pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
+            color: accents.protein,
+            bg: 'rgba(244, 93, 123, 0.11)',
+            border: 'rgba(244, 93, 123, 0.22)',
+          },
+          {
+            label: `/${targets.carbs}g C`,
+            value: `${Math.round(totals.carbs)}g`,
+            pct: Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100)),
+            color: accents.carbs,
+            bg: 'rgba(45, 212, 191, 0.11)',
+            border: 'rgba(45, 212, 191, 0.22)',
+          },
+          {
+            label: `/${targets.fat}g F`,
+            value: `${Math.round(totals.fat)}g`,
+            pct: Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100)),
+            color: accents.fat,
+            bg: 'rgba(251, 191, 36, 0.11)',
+            border: 'rgba(251, 191, 36, 0.22)',
+          },
+        ].map((tile) => (
+          <div
+            key={tile.label}
+            style={{ backgroundColor: tile.bg, borderColor: tile.border }}
+            className="flex flex-col justify-between overflow-hidden rounded-2xl border px-2 pt-2.5 pb-2 text-center"
+          >
+            <div className="tabular text-sm leading-none font-semibold text-white">
+              {tile.value}
+            </div>
+            <div className="tabular mt-1 truncate text-[10px] font-medium text-zinc-400">
+              {tile.label}
+            </div>
+            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-black/30">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${tile.pct}%`, backgroundColor: tile.color }}
+              />
             </div>
           </div>
-          <div className="px-1">
-            <div className="tabular text-sm font-semibold" style={{ color: accents.protein }}>
-              {Math.round(totals.protein)}g
-            </div>
-            <div className="tabular text-[10px] text-zinc-500">/{targets.protein} P</div>
-          </div>
-          <div className="px-1">
-            <div className="tabular text-sm font-semibold" style={{ color: accents.carbs }}>
-              {Math.round(totals.carbs)}g
-            </div>
-            <div className="tabular text-[10px] text-zinc-500">/{targets.carbs} C</div>
-          </div>
-          <div className="px-1">
-            <div className="tabular text-sm font-semibold" style={{ color: accents.fat }}>
-              {Math.round(totals.fat)}g
-            </div>
-            <div className="tabular text-[10px] text-zinc-500">/{targets.fat} F</div>
-          </div>
-        </div>
-
-        {/* Optional user-pinned extra nutrients */}
-        {pinnedExtras.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-2 border-t border-white/[0.06] pt-2.5">
-            {pinnedExtras.map((key) => {
-              const meta = EXTRA_NUTRIENT_META[key];
-              const val = totals[key] ?? 0;
-              return (
-                <div
-                  key={key}
-                  className="tabular rounded-lg bg-white/[0.04] px-2 py-1 text-[11px] text-zinc-300"
-                >
-                  <span className="text-zinc-500">{meta.label} </span>
-                  <span className="font-semibold text-white">
-                    {val}
-                    {meta.unit}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        ))}
       </div>
+
+      {/* Optional user-pinned extra nutrients */}
+      {pinnedExtras.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {pinnedExtras.map((key) => {
+            const meta = EXTRA_NUTRIENT_META[key];
+            const val = totals[key] ?? 0;
+            return (
+              <div
+                key={key}
+                className="tabular rounded-xl border border-white/[0.08] bg-[#1C1E26] px-2.5 py-1.5 text-[11px] text-zinc-300"
+              >
+                <span className="text-zinc-500">{meta.label} </span>
+                <span className="font-semibold text-white">
+                  {val}
+                  {meta.unit}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Consistent section header + actions */}
       <div className="space-y-2">

@@ -149,28 +149,25 @@ export function PortionPickerSheet({
       subtitle={[food.nameHe, food.brand].filter(Boolean).join(' · ')}
     >
       <div className="space-y-3.5">
-        {/* Live macro preview banner */}
-        <div className="surface-elevated grid grid-cols-5 gap-1.5 rounded-2xl p-3 text-center">
-          <div>
-            <div className="tabular text-base font-semibold text-white">{preview.calories}</div>
-            <div className="text-[10px] text-zinc-500">kcal</div>
-          </div>
-          <div>
-            <div className="tabular text-base font-semibold text-[#5B8DEF]">{preview.protein}g</div>
-            <div className="text-[10px] text-zinc-500">Protein</div>
-          </div>
-          <div>
-            <div className="tabular text-base font-semibold text-emerald-400">{preview.carbs}g</div>
-            <div className="text-[10px] text-zinc-500">Carbs</div>
-          </div>
-          <div>
-            <div className="tabular text-base font-semibold text-amber-400">{preview.fat}g</div>
-            <div className="text-[10px] text-zinc-500">Fat</div>
-          </div>
-          <div>
-            <div className="tabular text-base font-semibold text-violet-400">{preview.fiber}g</div>
-            <div className="text-[10px] text-zinc-500">Fiber</div>
-          </div>
+        {/* Live macro preview: crisp white numbers inside subtly tinted macro pills */}
+        <div className="grid grid-cols-5 gap-1.5 text-center">
+          {[
+            { val: `${preview.calories}`, label: 'kcal', bg: 'rgba(255,138,61,0.12)', bar: APP_CONFIG.theme.accents.calories },
+            { val: `${preview.protein}g`, label: 'P', bg: 'rgba(244,93,123,0.12)', bar: APP_CONFIG.theme.accents.protein },
+            { val: `${preview.carbs}g`, label: 'C', bg: 'rgba(45,212,191,0.12)', bar: APP_CONFIG.theme.accents.carbs },
+            { val: `${preview.fat}g`, label: 'F', bg: 'rgba(251,191,36,0.12)', bar: APP_CONFIG.theme.accents.fat },
+            { val: `${preview.fiber}g`, label: 'Fib', bg: 'rgba(129,140,248,0.12)', bar: APP_CONFIG.theme.accents.fiber },
+          ].map((m) => (
+            <div
+              key={m.label}
+              style={{ backgroundColor: m.bg }}
+              className="overflow-hidden rounded-xl border border-white/[0.07] pt-2 pb-1.5"
+            >
+              <div className="tabular text-sm font-semibold text-white">{m.val}</div>
+              <div className="text-[10px] font-medium text-zinc-400">{m.label}</div>
+              <div className="mx-2 mt-1.5 h-0.5 rounded-full" style={{ backgroundColor: m.bar }} />
+            </div>
+          ))}
         </div>
 
         {/* Mode toggle: Grams vs Servings */}
