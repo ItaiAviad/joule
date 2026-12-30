@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, Check, ChevronDown, ChevronUp, Flame, Pencil, Scale, Trash2, X } from 'lucide-react';
+import { Camera, Check, ChevronDown, ChevronUp, Flame, Scale, Trash2, X } from 'lucide-react';
 import {
   computeSmartTdee,
   computeWeightTrend,
@@ -529,30 +529,17 @@ export function BodyView() {
                     {w.note && <p className="truncate text-[11px] text-zinc-500">{w.note}</p>}
                   </div>
                 </button>
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      setEditingEntry(w);
-                    }}
-                    aria-label={`Edit ${w.date}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.08] hover:text-white"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.delete();
-                      void deleteWeightEntry(w.id);
-                    }}
-                    aria-label={`Delete ${w.date}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.delete();
+                    void deleteWeightEntry(w.id);
+                  }}
+                  aria-label={`Delete ${w.date}`}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             ))}
           </div>

@@ -309,7 +309,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#7C6CF6] py-3 text-sm font-semibold text-white active:scale-[0.98]"
         >
           <Check className="h-4 w-4 stroke-[2.5]" />
-          <span>Save Changes</span>
+          <span>Save</span>
         </button>
       </div>
     </BottomSheet>

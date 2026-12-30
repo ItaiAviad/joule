@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, Trash2, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { compressImageToDataUrl } from '@/core/images';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -13,6 +14,9 @@ interface EditWeightEntrySheetProps {
 
 export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetProps) {
   const { upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
+  const lastEntryRef = useRef<WeightEntry | null>(null);
+  if (entry) lastEntryRef.current = entry;
+  const activeEntry = entry ?? lastEntryRef.current;
   const [date, setDate] = useState('');
   const [weight, setWeight] = useState('');
   const [bf, setBf] = useState('');
@@ -87,8 +91,24 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
     'tabular mt-1 w-full rounded-xl bg-[#232736] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none';
 
   return (
-    <BottomSheet open={Boolean(entry)} onClose={onClose} size="medium" title="Edit Weigh-in">
-      {entry && (
+    <BottomSheet
+      open={Boolean(entry)}
+      onClose={onClose}
+      size="medium"
+      title="Weigh-in"
+      headerRight={
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          aria-label="Delete weigh-in"
+          title="Delete"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      }
+    >
+      {activeEntry && (
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4 pb-2">
           {/* Progress Photo */}
           <div className="space-y-2">
@@ -168,16 +188,7 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
             </div>
           </div>
 
-          <div>
-            <label className="text-[10px] font-medium text-zinc-400 uppercase">Date</label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className={inputCls}
-            />
-          </div>
+          <DatePickerRow value={date} onChange={setDate} />
 
           <div>
             <label className="text-[10px] font-medium text-zinc-400 uppercase">Note</label>
@@ -190,23 +201,13 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
             />
           </div>
 
-          <div className="flex gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => void handleDelete()}
-              className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-rose-500/15 px-4 text-xs font-semibold text-rose-400 active:scale-95"
-            >
-              <Trash2 className="h-4 w-4" />
-              <span>Delete</span>
-            </button>
-            <button
-              type="submit"
-              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
-            >
-              <Check className="h-4 w-4 stroke-[2.5]" />
-              <span>Save Changes</span>
-            </button>
-          </div>
+          <button
+            type="submit"
+            className="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
+          >
+            <Check className="h-4 w-4 stroke-[2.5]" />
+            <span>Save</span>
+          </button>
         </form>
       )}
     </BottomSheet>
