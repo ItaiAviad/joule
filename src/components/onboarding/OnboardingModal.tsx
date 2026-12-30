@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
 import { computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
 import { toDateKey } from '@/core/dates';
 import {
@@ -14,13 +13,8 @@ import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
-import { FloatingSelect } from '@/components/ui/FloatingSelect';
+import { ActivityControls } from '@/components/body/ActivityControls';
 import type { BiologicalSex } from '@/types/biometric';
-
-const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
-  value: n,
-  label: n === 0 ? 'None (0)' : `${n} / week`,
-}));
 
 interface OnboardingModalProps {
   open: boolean;
@@ -45,7 +39,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   );
   const [weight, setWeight] = useState('');
   const [bf, setBf] = useState(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
-  const [dailySteps, setDailySteps] = useState<string>(() => String(resolveDailySteps(profile)));
+  const [dailySteps, setDailySteps] = useState<number>(() => resolveDailySteps(profile));
   const [workoutsPerWeek, setWorkoutsPerWeek] = useState<number>(profile.workoutsPerWeek ?? 3);
 
   useEffect(() => {
@@ -65,7 +59,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
     }
     setWeight('');
     setBf(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
-    setDailySteps(String(resolveDailySteps(profile)));
+    setDailySteps(resolveDailySteps(profile));
     setWorkoutsPerWeek(profile.workoutsPerWeek ?? 3);
   }, [open, profile]);
 
@@ -108,8 +102,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         : Number(weight)
       : undefined;
 
-  const resolvedSteps = Math.max(0, Number(dailySteps) || 0);
-
   const previewTdee = computeFormulaTdee(
     {
       ...profile,
@@ -117,7 +109,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       birthDate: birthDate || undefined,
       heightCm: resolvedHeightCm,
       bodyFatPercent: bf ? Number(bf) : undefined,
-      dailySteps: resolvedSteps,
+      dailySteps,
       workoutsPerWeek,
     },
     resolvedWeightKg
@@ -141,7 +133,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       birthDate: birthDate || undefined,
       heightCm: resolvedHeightCm,
       bodyFatPercent: validBf,
-      dailySteps: resolvedSteps,
+      dailySteps,
       workoutsPerWeek,
       onboardingDismissed: true,
     });
@@ -168,7 +160,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       open={open}
       onClose={() => void handleSkip()}
       size="medium"
-      title={profile.onboardingDismissed ? 'Body Profile' : `Welcome to ${APP_CONFIG.name}`}
+      title="Body Profile"
       headerRight={
         !profile.onboardingDismissed ? (
           <button
@@ -307,33 +299,13 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-white/[0.08] px-3 py-2 focus-within:ring-2 focus-within:ring-[#7C6CF6]/60">
-            <label
-              htmlFor="profile-steps-input"
-              className="block text-[10px] font-medium text-zinc-400"
-            >
-              Daily Steps
-            </label>
-            <input
-              id="profile-steps-input"
-              type="number"
-              min={0}
-              step={500}
-              inputMode="numeric"
-              value={dailySteps}
-              onChange={(e) => setDailySteps(e.target.value)}
-              className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
-            />
-          </div>
-          <FloatingSelect
-            label="Workouts / Week"
-            value={workoutsPerWeek}
-            displayValue={workoutsPerWeek === 0 ? 'None' : `${workoutsPerWeek}× / wk`}
-            options={WORKOUT_OPTIONS}
-            onChange={setWorkoutsPerWeek}
-          />
-        </div>
+        <ActivityControls
+          steps={dailySteps}
+          workouts={workoutsPerWeek}
+          onChangeSteps={setDailySteps}
+          onChangeWorkouts={setWorkoutsPerWeek}
+          accent="violet"
+        />
 
         {previewTdee && (
           <div className="surface-elevated flex items-center justify-between rounded-2xl px-4 py-3">

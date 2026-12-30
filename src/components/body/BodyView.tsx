@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Flame, Plus, Trash2 } from 'lucide-react';
 import {
   computeSmartTdee,
@@ -8,17 +8,10 @@ import {
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
-import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
+import { ActivityControls } from './ActivityControls';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
 import type { WeightEntry } from '@/types/biometric';
-
-const STEP_PRESETS = [0, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 20000];
-
-const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
-  value: n,
-  label: n === 0 ? 'None (0)' : `${n} / week`,
-}));
 
 export function BodyView() {
   const {
@@ -30,22 +23,9 @@ export function BodyView() {
   } = useAppStore();
 
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [stepPresetsOpen, setStepPresetsOpen] = useState(false);
-  const stepPresetsRef = useRef<HTMLDivElement | null>(null);
   const [weightSheetOpen, setWeightSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<WeightEntry | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
-
-  useEffect(() => {
-    if (!stepPresetsOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (stepPresetsRef.current && !stepPresetsRef.current.contains(e.target as Node)) {
-        setStepPresetsOpen(false);
-      }
-    };
-    window.addEventListener('pointerdown', onDown);
-    return () => window.removeEventListener('pointerdown', onDown);
-  }, [stepPresetsOpen]);
 
   const trend = useMemo(() => computeWeightTrend(weightEntries), [weightEntries]);
   const latest = trend[trend.length - 1];
@@ -203,81 +183,16 @@ export function BodyView() {
           <p className="text-xs text-zinc-500">Log a weight to calculate TDEE</p>
         )}
 
-        {/* Compact side-by-side controls for Steps & Workouts */}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <div ref={stepPresetsRef} className="relative">
-            <div className="flex items-center justify-between gap-1 rounded-xl bg-white/[0.08] px-3 py-2.5 focus-within:ring-2 focus-within:ring-[#FF8A3D]/50">
-              <div className="min-w-0 flex-1">
-                <label
-                  htmlFor="daily-steps-input"
-                  className="block truncate text-[10px] font-medium text-zinc-400"
-                >
-                  Daily Steps
-                </label>
-                <input
-                  id="daily-steps-input"
-                  type="number"
-                  min={0}
-                  step={500}
-                  inputMode="numeric"
-                  value={currentSteps}
-                  onChange={(e) =>
-                    void updateProfile({
-                      dailySteps: Math.max(0, Number(e.target.value) || 0),
-                      useManualTdeeKcal: false,
-                    })
-                  }
-                  className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setStepPresetsOpen((v) => !v);
-                }}
-                aria-label="Step presets"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.08] hover:text-white active:scale-95"
-              >
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform duration-150 ${
-                    stepPresetsOpen ? 'rotate-180 text-white' : ''
-                  }`}
-                />
-              </button>
-            </div>
-            {stepPresetsOpen && (
-              <div className="absolute right-0 left-0 z-30 mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)]">
-                {STEP_PRESETS.map((s) => {
-                  const active = currentSteps === s;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        void updateProfile({ dailySteps: s, useManualTdeeKcal: false });
-                        setStepPresetsOpen(false);
-                      }}
-                      className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
-                        active
-                          ? 'bg-[#FF8A3D] text-black'
-                          : 'bg-white/[0.05] text-zinc-200 hover:bg-white/[0.12]'
-                      }`}
-                    >
-                      {s === 0 ? '0' : `${s / 1000}k`}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-          <FloatingSelect
-            label="Workouts / Week"
-            value={currentWorkouts}
-            displayValue={currentWorkouts === 0 ? 'None' : `${currentWorkouts}× / wk`}
-            options={WORKOUT_OPTIONS}
-            onChange={(w) => void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false })}
+        {/* Shared Daily Steps + Workouts / Week controls */}
+        <div className="pt-1">
+          <ActivityControls
+            steps={currentSteps}
+            workouts={currentWorkouts}
+            onChangeSteps={(s) => void updateProfile({ dailySteps: s, useManualTdeeKcal: false })}
+            onChangeWorkouts={(w) =>
+              void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false })
+            }
+            accent="orange"
           />
         </div>
 
