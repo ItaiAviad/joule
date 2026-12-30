@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { addDays, formatHour } from '@/core/dates';
@@ -24,10 +25,98 @@ const EXTRA_NUTRIENT_META = {
 } as const;
 
 export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
-  const { foodLogs, selectedDate, targets, profile, deleteFoodLog, copyFoodLogsToDate } =
+  const { foodLogs, selectedDate, targets, profile, addFoodLog, deleteFoodLog, copyFoodLogsToDate } =
     useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
+
+  // Long-press drag-to-move item between hours
+  const [movingEntry, setMovingEntry] = useState<FoodLogEntry | null>(null);
+  const [hoverHour, setHoverHour] = useState<number | null>(null);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartRef = useRef<{ x: number; y: number } | null>(null);
+  const justMovedRef = useRef(false);
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    holdStartRef.current = null;
+  };
+
+  const findHourAtPoint = (clientX: number, clientY: number): number | null => {
+    const els = document.elementsFromPoint(clientX, clientY);
+    for (const el of els) {
+      const slot = (el as HTMLElement).closest?.('[data-hour-slot]') as HTMLElement | null;
+      if (slot?.dataset.hourSlot !== undefined) {
+        return Number(slot.dataset.hourSlot);
+      }
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (!movingEntry) return;
+
+    const onMove = (e: PointerEvent) => {
+      e.preventDefault();
+      setDragPos({ x: e.clientX, y: e.clientY });
+      const target = findHourAtPoint(e.clientX, e.clientY);
+      setHoverHour((prev) => {
+        if (target !== null && target !== prev) haptics.tap();
+        return target;
+      });
+    };
+
+    const onUp = () => {
+      if (hoverHour !== null && hoverHour !== movingEntry.hour) {
+        haptics.success();
+        void addFoodLog({ ...movingEntry, hour: hoverHour });
+      }
+      setMovingEntry(null);
+      setHoverHour(null);
+      setDragPos(null);
+      justMovedRef.current = true;
+      window.setTimeout(() => {
+        justMovedRef.current = false;
+      }, 120);
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [movingEntry, hoverHour, addFoodLog]);
+
+  const startHold = (entry: FoodLogEntry, e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    clearHoldTimer();
+    holdStartRef.current = { x: e.clientX, y: e.clientY };
+    const startX = e.clientX;
+    const startY = e.clientY;
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      haptics.tap();
+      setMovingEntry(entry);
+      setHoverHour(entry.hour);
+      setDragPos({ x: startX, y: startY });
+    }, 380);
+  };
+
+  const trackHoldMove = (e: React.PointerEvent) => {
+    if (!holdStartRef.current) return;
+    const dx = Math.abs(e.clientX - holdStartRef.current.x);
+    const dy = Math.abs(e.clientY - holdStartRef.current.y);
+    if (dx > 8 || dy > 8) {
+      clearHoldTimer();
+    }
+  };
 
   const dayLogs = useMemo(
     () =>
@@ -188,13 +277,25 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
             const entries = byHour.get(h) ?? [];
             const hourKcal = entries.reduce((acc, e) => acc + e.nutrients.calories, 0);
 
+            const isDropTarget = movingEntry !== null && hoverHour === h;
+
             return (
-              <div key={h} className="px-4 py-2.5">
+              <div
+                key={h}
+                data-hour-slot={h}
+                className={`px-4 py-2.5 transition-colors duration-100 ${
+                  isDropTarget ? 'bg-[#7C6CF6]/18' : ''
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
                       className={`tabular text-xs font-semibold ${
-                        entries.length > 0 ? 'text-zinc-200' : 'text-zinc-600'
+                        isDropTarget
+                          ? 'text-[#A78BFA]'
+                          : entries.length > 0
+                            ? 'text-zinc-200'
+                            : 'text-zinc-600'
                       }`}
                     >
                       {formatHour(h)}
@@ -218,60 +319,74 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
                 {entries.length > 0 && (
                   <div className="mt-2 space-y-1.5">
-                    {entries.map((entry) => (
-                      <SwipeRow
-                        key={entry.id}
-                        onDelete={() => void deleteFoodLog(entry.id)}
-                        onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
-                      >
-                        <div className="surface-elevated flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              haptics.tap();
-                              setEditingEntry(entry);
-                            }}
-                            className="min-w-0 flex-1 text-left"
+                    {entries.map((entry) => {
+                      const isBeingMoved = movingEntry?.id === entry.id;
+                      return (
+                        <SwipeRow
+                          key={entry.id}
+                          disabled={movingEntry !== null}
+                          onDelete={() => void deleteFoodLog(entry.id)}
+                          onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
+                        >
+                          <div
+                            onPointerDown={(e) => startHold(entry, e)}
+                            onPointerMove={trackHoldMove}
+                            onPointerUp={clearHoldTimer}
+                            onPointerCancel={clearHoldTimer}
+                            className={`surface-elevated flex select-none items-center justify-between gap-2 rounded-xl px-3 py-2 transition-opacity duration-100 ${
+                              isBeingMoved ? 'opacity-35' : ''
+                            }`}
                           >
-                            <div dir="auto" className="truncate text-[13px] font-medium text-white">
-                              {entry.foodName}
-                            </div>
-                            <div className="tabular mt-0.5 text-[11px] text-zinc-400">
-                              {entry.servingLabel}
-                              {entry.grams > 0 ? ` · ${entry.grams}g` : ''} · P{entry.nutrients.protein} C
-                              {entry.nutrients.carbs} F{entry.nutrients.fat}
-                            </div>
-                          </button>
-
-                          <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => {
+                                if (justMovedRef.current) return;
                                 haptics.tap();
                                 setEditingEntry(entry);
                               }}
-                              className="tabular text-[13px] font-semibold text-white"
+                              className="min-w-0 flex-1 text-left"
                             >
-                              {entry.nutrients.calories}
-                              <span className="ml-0.5 text-[10px] font-medium text-zinc-400">
-                                kcal
-                              </span>
+                              <div dir="auto" className="truncate text-[13px] font-medium text-white">
+                                {entry.foodName}
+                              </div>
+                              <div className="tabular mt-0.5 text-[11px] text-zinc-400">
+                                {entry.servingLabel}
+                                {entry.grams > 0 ? ` · ${entry.grams}g` : ''} · P{entry.nutrients.protein} C
+                                {entry.nutrients.carbs} F{entry.nutrients.fat}
+                              </div>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                haptics.delete();
-                                void deleteFoodLog(entry.id);
-                              }}
-                              aria-label="Delete entry"
-                              className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (justMovedRef.current) return;
+                                  haptics.tap();
+                                  setEditingEntry(entry);
+                                }}
+                                className="tabular text-[13px] font-semibold text-white"
+                              >
+                                {entry.nutrients.calories}
+                                <span className="ml-0.5 text-[10px] font-medium text-zinc-400">
+                                  kcal
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  haptics.delete();
+                                  void deleteFoodLog(entry.id);
+                                }}
+                                aria-label="Delete entry"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      </SwipeRow>
-                    ))}
+                        </SwipeRow>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -279,6 +394,30 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           })}
         </div>
       </div>
+
+      {/* Floating drag ghost while moving an item to another hour (portaled to body for exact viewport coords) */}
+      {movingEntry &&
+        dragPos &&
+        createPortal(
+          <div
+            style={{
+              left: dragPos.x,
+              top: dragPos.y,
+              transform: 'translate(-50%, -65%)',
+            }}
+            className="pointer-events-none fixed z-[9999] flex max-w-[260px] items-center gap-2 rounded-2xl bg-[#272B3C] px-3.5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.75)] ring-1 ring-[#7C6CF6]/60"
+          >
+            <span dir="auto" className="truncate text-xs font-semibold text-white">
+              {movingEntry.foodName}
+            </span>
+            {hoverHour !== null && (
+              <span className="tabular shrink-0 rounded-lg bg-[#7C6CF6] px-2 py-0.5 text-[10px] font-semibold text-white">
+                {formatHour(hoverHour)}
+              </span>
+            )}
+          </div>,
+          document.body
+        )}
 
       <EditLogEntrySheet
         entry={editingEntry}
