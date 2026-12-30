@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Flame, Footprints, Scale, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Camera, Check, ChevronDown, ChevronUp, Flame, Footprints, Pencil, Scale, Trash2, X } from 'lucide-react';
 import {
   computeSmartTdee,
   computeWeightTrend,
   resolveDailySteps,
 } from '@/core/tdee';
+import { compressImageToDataUrl } from '@/core/images';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
+import { EditWeightEntrySheet } from './EditWeightEntrySheet';
+import type { WeightEntry } from '@/types/biometric';
 
 const STEP_PRESETS = [4000, 7000, 10000, 13000, 16000] as const;
 const WORKOUT_PRESETS = [0, 2, 3, 4, 5, 6] as const;
@@ -29,6 +32,11 @@ export function BodyView() {
     profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : ''
   );
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<WeightEntry | null>(null);
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const trend = useMemo(() => computeWeightTrend(weightEntries), [weightEntries]);
   const latest = trend[trend.length - 1];
@@ -37,8 +45,31 @@ export function BodyView() {
     [profile, weightEntries, foodLogs]
   );
 
+  const sortedHistory = useMemo(
+    () => [...weightEntries].sort((a, b) => b.date.localeCompare(a.date)),
+    [weightEntries]
+  );
+  const photoEntries = useMemo(
+    () => sortedHistory.filter((w) => Boolean(w.photoDataUrl)),
+    [sortedHistory]
+  );
+
   const currentSteps = resolveDailySteps(profile);
   const currentWorkouts = profile.workoutsPerWeek ?? 3;
+
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setPhotoDataUrl(dataUrl);
+      haptics.tap();
+    } finally {
+      setUploadingPhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  };
 
   const logWeight = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,12 +82,14 @@ export function BodyView() {
       date: weightDate,
       weightKg: Math.round(kg * 100) / 100,
       bodyFatPercent: bf && bf >= 3 && bf <= 60 ? bf : undefined,
+      photoDataUrl,
       createdAt: new Date().toISOString(),
     });
     if (bf && bf >= 3 && bf <= 60) {
       await updateProfile({ bodyFatPercent: bf });
     }
     setWeightInput('');
+    setPhotoDataUrl(undefined);
   };
 
   return (
@@ -88,7 +121,14 @@ export function BodyView() {
           <WeightTrendChart points={trend} height={150} />
         </div>
 
-        <form onSubmit={(e) => void logWeight(e)} className="mt-4 space-y-2">
+        <form onSubmit={(e) => void logWeight(e)} className="mt-4 space-y-2.5">
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => void handlePickPhoto(e)}
+            className="hidden"
+          />
           <div className="flex gap-2">
             <input
               type="number"
@@ -97,7 +137,7 @@ export function BodyView() {
               value={weightInput}
               onChange={(e) => setWeightInput(e.target.value)}
               placeholder="Weight (kg)"
-              className="tabular flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#9D7BFF] focus:outline-none"
+              className="tabular flex-1 rounded-xl bg-white/[0.08] px-3 py-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
             />
             <input
               type="number"
@@ -106,8 +146,21 @@ export function BodyView() {
               value={bfInput}
               onChange={(e) => setBfInput(e.target.value)}
               placeholder="BF%"
-              className="tabular w-20 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#9D7BFF] focus:outline-none"
+              className="tabular w-20 rounded-xl bg-white/[0.08] px-3 py-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
             />
+            <button
+              type="button"
+              disabled={uploadingPhoto}
+              onClick={() => photoInputRef.current?.click()}
+              aria-label="Attach progress photo"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
+                photoDataUrl
+                  ? 'bg-[#A78BFA]/30 text-white'
+                  : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
+              }`}
+            >
+              <Camera className="h-4 w-4" />
+            </button>
             <button
               type="submit"
               className="flex items-center justify-center rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-black active:scale-95"
@@ -115,13 +168,33 @@ export function BodyView() {
               <Check className="h-4 w-4 stroke-[2.5]" />
             </button>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-zinc-500">
+
+          {photoDataUrl && (
+            <div className="flex items-center gap-2.5 rounded-xl bg-black/25 p-2">
+              <img
+                src={photoDataUrl}
+                alt="Pending progress photo"
+                className="h-12 w-12 rounded-lg object-cover"
+              />
+              <span className="flex-1 text-xs text-zinc-300">Photo attached</span>
+              <button
+                type="button"
+                onClick={() => setPhotoDataUrl(undefined)}
+                aria-label="Remove attached photo"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-[11px] text-zinc-400">
             <span>Weigh-in date</span>
             <input
               type="date"
               value={weightDate}
               onChange={(e) => setWeightDate(e.target.value)}
-              className="tabular rounded-lg bg-white/[0.05] px-2 py-1 text-[11px] text-zinc-300 focus:outline-none"
+              className="tabular rounded-lg bg-white/[0.08] px-2.5 py-1 text-[11px] text-zinc-200 focus:outline-none"
             />
           </div>
         </form>
@@ -402,43 +475,116 @@ export function BodyView() {
         </div>
       </div>
 
-      {/* Recent weigh-ins */}
-      {weightEntries.length > 0 && (
-        <div className="surface-card space-y-2 rounded-2xl p-4">
-          <div className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-            History
+      {/* Weigh-in History & Photo Timeline */}
+      {sortedHistory.length > 0 && (
+        <div className="surface-card space-y-3 rounded-2xl p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+              History ({sortedHistory.length})
+            </span>
+            {sortedHistory.length > 10 && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setShowAllHistory((v) => !v);
+                }}
+                className="text-[11px] font-medium text-[#A78BFA]"
+              >
+                {showAllHistory ? 'Show recent' : 'Show all'}
+              </button>
+            )}
           </div>
-          <div className="divide-y divide-white/[0.05]">
-            {[...weightEntries]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .slice(0, 10)
-              .map((w) => (
-                <div
-                  key={w.id}
-                  className="flex items-center justify-between py-2 text-xs"
+
+          {/* Horizontal Progress Photo Timeline */}
+          {photoEntries.length > 0 && (
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+              {photoEntries.map((w) => (
+                <button
+                  key={`photo_${w.id}`}
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setEditingEntry(w);
+                  }}
+                  className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-black/30 active:scale-95"
                 >
-                  <span className="tabular text-zinc-400">{w.date}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="tabular font-semibold text-white">{w.weightKg} kg</span>
-                    {w.bodyFatPercent !== undefined && (
-                      <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.delete();
-                        void deleteWeightEntry(w.id);
-                      }}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                  <img
+                    src={w.photoDataUrl}
+                    alt={`Progress ${w.date}`}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-1.5 pt-3 pb-1 text-left">
+                    <div className="tabular text-[10px] leading-tight font-semibold text-white">
+                      {w.weightKg} kg
+                    </div>
+                    <div className="tabular text-[9px] text-zinc-300">{w.date.slice(5)}</div>
                   </div>
-                </div>
+                </button>
               ))}
+            </div>
+          )}
+
+          <div className="divide-y divide-white/[0.05]">
+            {(showAllHistory ? sortedHistory : sortedHistory.slice(0, 10)).map((w) => (
+              <div key={w.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setEditingEntry(w);
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                >
+                  {w.photoDataUrl && (
+                    <img
+                      src={w.photoDataUrl}
+                      alt={w.date}
+                      className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="tabular text-zinc-400">{w.date}</span>
+                      <span className="tabular font-semibold text-white">{w.weightKg} kg</span>
+                      {w.bodyFatPercent !== undefined && (
+                        <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
+                      )}
+                    </div>
+                    {w.note && <p className="truncate text-[11px] text-zinc-500">{w.note}</p>}
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      setEditingEntry(w);
+                    }}
+                    aria-label={`Edit ${w.date}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.08] hover:text-white"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.delete();
+                      void deleteWeightEntry(w.id);
+                    }}
+                    aria-label={`Delete ${w.date}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
+
+      <EditWeightEntrySheet entry={editingEntry} onClose={() => setEditingEntry(null)} />
     </div>
   );
 }

@@ -56,6 +56,8 @@ export interface WeightEntry {
   weightKg: number;
   bodyFatPercent?: number;
   note?: string;
+  /** Optional compressed JPEG data URL for progress photo */
+  photoDataUrl?: string;
   createdAt: string;
 }
 
