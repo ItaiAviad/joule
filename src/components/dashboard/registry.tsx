@@ -2,7 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { ChevronRight, Clock, Flame, Plus, Scale, ScanBarcode, SlidersHorizontal, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { haptics } from '@/core/haptics';
-import { DEFAULT_HOME_NUTRIENTS, NUTRIENT_META_BY_KEY } from '@/core/nutrientsCatalog';
+import {
+  DEFAULT_HOME_NUTRIENTS,
+  NUTRIENT_META_BY_KEY,
+  type TrackableNutrientKey,
+} from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
 import { sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
@@ -17,7 +21,7 @@ export interface WidgetActionHandlers {
   onOpenSearch: () => void;
   onOpenBarcode: () => void;
   onOpenQuickAdd: () => void;
-  onOpenNutrients: () => void;
+  onOpenNutrients: (focusKey?: TrackableNutrientKey) => void;
   onNavigateTab: (tab: NavTabId) => void;
 }
 
@@ -331,15 +335,16 @@ function RecentLogWidget({ onClick }: { onClick: () => void }) {
   );
 }
 
-function MicronutrientsWidget({ onClick }: { onClick: () => void }) {
+function MicronutrientsWidget({
+  onOpenNutrients,
+}: {
+  onOpenNutrients: (focusKey?: TrackableNutrientKey) => void;
+}) {
   const { foodLogs, selectedDate, profile } = useAppStore();
   const [pickerOpen, setPickerOpen] = useState(false);
   const totals = sumLogEntries(foodLogs.filter((l) => l.date === selectedDate));
 
-  const keys =
-    profile.pinnedHomeNutrients && profile.pinnedHomeNutrients.length > 0
-      ? profile.pinnedHomeNutrients
-      : DEFAULT_HOME_NUTRIENTS;
+  const keys = profile.pinnedHomeNutrients ?? DEFAULT_HOME_NUTRIENTS;
 
   const items = keys
     .map((key) => NUTRIENT_META_BY_KEY[key])
@@ -359,7 +364,7 @@ function MicronutrientsWidget({ onClick }: { onClick: () => void }) {
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={onClick}
+            onClick={() => onOpenNutrients()}
             className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
           >
             <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
@@ -381,18 +386,35 @@ function MicronutrientsWidget({ onClick }: { onClick: () => void }) {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClick}
-          className={`mt-2.5 grid w-full ${gridCols} gap-1.5 text-left active:scale-[0.99]`}
-        >
-          {items.map((it) => (
-            <div key={it.key} className="rounded-xl bg-white/[0.04] px-2 py-2">
-              <div className="truncate text-[9px] text-zinc-400">{it.label}</div>
-              <div className="tabular truncate text-xs font-semibold text-white">{it.val}</div>
-            </div>
-          ))}
-        </button>
+        {items.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setPickerOpen(true);
+            }}
+            className="mt-2.5 flex h-11 w-full items-center justify-center rounded-xl bg-white/[0.04] text-xs text-zinc-500 hover:bg-white/[0.07] hover:text-zinc-300"
+          >
+            No pinned nutrients
+          </button>
+        ) : (
+          <div className={`mt-2.5 grid w-full ${gridCols} gap-1.5`}>
+            {items.map((it) => (
+              <button
+                key={it.key}
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onOpenNutrients(it.key);
+                }}
+                className="rounded-xl bg-white/[0.04] px-2 py-2 text-left active:scale-95 hover:bg-white/[0.08]"
+              >
+                <div className="truncate text-[9px] text-zinc-400">{it.label}</div>
+                <div className="tabular truncate text-xs font-semibold text-white">{it.val}</div>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <HomeNutrientsPickerSheet open={pickerOpen} onClose={() => setPickerOpen(false)} />
@@ -443,6 +465,6 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetDefinition> = {
     id: 'micronutrients',
     title: 'Nutrients',
     allowedSpans: [2],
-    render: (h) => <MicronutrientsWidget onClick={h.onOpenNutrients} />,
+    render: (h) => <MicronutrientsWidget onOpenNutrients={h.onOpenNutrients} />,
   },
 };

@@ -16,15 +16,11 @@ interface HomeNutrientsPickerSheetProps {
 
 export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerSheetProps) {
   const { profile, updateProfile } = useAppStore();
-  const selected: TrackableNutrientKey[] =
-    profile.pinnedHomeNutrients && profile.pinnedHomeNutrients.length > 0
-      ? profile.pinnedHomeNutrients
-      : DEFAULT_HOME_NUTRIENTS;
+  const selected: TrackableNutrientKey[] = profile.pinnedHomeNutrients ?? DEFAULT_HOME_NUTRIENTS;
 
   const toggle = (key: TrackableNutrientKey) => {
     haptics.tap();
     const exists = selected.includes(key);
-    if (exists && selected.length <= 1) return; // Always keep at least 1 nutrient visible
     const next = exists ? selected.filter((k) => k !== key) : [...selected, key];
     void updateProfile({ pinnedHomeNutrients: next });
   };

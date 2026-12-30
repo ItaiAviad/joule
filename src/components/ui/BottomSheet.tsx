@@ -103,7 +103,7 @@ export function BottomSheet({
   const isDragging = dragY > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div
         onClick={onClose}
         style={{
@@ -125,7 +125,7 @@ export function BottomSheet({
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
               : 'sheetIn 90ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards',
         }}
-        className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] shadow-[0_-10px_28px_rgba(0,0,0,0.55)] sm:rounded-3xl ${heightCls}`}
+        className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.55)] ${heightCls}`}
       >
         {/* Swipe-down handle + header zone */}
         <div

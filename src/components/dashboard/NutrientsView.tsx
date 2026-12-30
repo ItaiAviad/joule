@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, Sliders } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
+import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroBar } from '@/components/ui/MacroBar';
 import { RingGauge } from '@/components/ui/RingGauge';
@@ -13,6 +14,7 @@ import {
 import type { NutrientProfile } from '@/types/nutrition';
 
 interface NutrientsViewProps {
+  focusNutrient?: TrackableNutrientKey | null;
   onBack: () => void;
   onEditTargets: () => void;
 }
@@ -83,13 +85,39 @@ const NUTRIENT_SECTIONS: NutrientSectionDef[] = [
   },
 ];
 
-export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
+export function NutrientsView({ focusNutrient, onBack, onEditTargets }: NutrientsViewProps) {
   const { foodLogs, selectedDate, targets } = useAppStore();
   const [hideZero, setHideZero] = useState(false);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.id, s.defaultOpen]))
-  );
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const initial = Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.id, s.defaultOpen]));
+    if (focusNutrient) {
+      const match = NUTRIENT_SECTIONS.find((s) => s.items.some((it) => it.key === focusNutrient));
+      if (match) initial[match.id] = true;
+    }
+    return initial;
+  });
+
+  useEffect(() => {
+    if (!focusNutrient) return;
+    const match = NUTRIENT_SECTIONS.find((s) => s.items.some((it) => it.key === focusNutrient));
+    if (match) {
+      setOpenSections((prev) => ({ ...prev, [match.id]: true }));
+    }
+    setHideZero(false);
+    setHighlightedKey(focusNutrient);
+
+    const scrollTimer = window.setTimeout(() => {
+      const el = document.querySelector(`[data-nutrient-key="${focusNutrient}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+    const clearTimer = window.setTimeout(() => setHighlightedKey(null), 1600);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [focusNutrient]);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
@@ -265,6 +293,7 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
                     rows.map((r) => (
                       <button
                         key={r.key}
+                        data-nutrient-key={r.key}
                         type="button"
                         onClick={() => {
                           haptics.tap();
@@ -276,7 +305,9 @@ export function NutrientsView({ onBack, onEditTargets }: NutrientsViewProps) {
                             target: r.key === 'fiber' ? targets.fiber : r.refValue,
                           });
                         }}
-                        className="flex w-full items-center justify-between px-4 py-2.5 text-left active:bg-white/[0.04] hover:bg-white/[0.03]"
+                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors active:bg-white/[0.04] hover:bg-white/[0.03] ${
+                          highlightedKey === r.key ? 'bg-[#7C6CF6]/20' : ''
+                        }`}
                       >
                         <span className="text-xs text-zinc-300">{r.label}</span>
                         <span className="flex items-center gap-1.5">

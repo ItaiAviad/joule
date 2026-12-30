@@ -19,6 +19,7 @@ import { BodyView } from '@/components/body/BodyView';
 import { SettingsView, type SettingsSection } from '@/components/settings/SettingsView';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
+import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { FoodItem } from '@/types/nutrition';
 
 export function App() {
@@ -46,6 +47,7 @@ export function App() {
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
+  const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export function App() {
     setEditingGrid(false);
     setEditingNav(false);
     setSettingsSection('root');
+    if (tab !== 'nutrients') setFocusNutrient(null);
     setSlideDir(dir);
     setActiveTab(tab);
   };
@@ -166,7 +169,10 @@ export function App() {
                     setLogHour(undefined);
                     setQuickAddOpen(true);
                   },
-                  onOpenNutrients: () => navigateTab('nutrients'),
+                  onOpenNutrients: (key) => {
+                    setFocusNutrient(key ?? null);
+                    navigateTab('nutrients');
+                  },
                   onNavigateTab: navigateTab,
                 }}
               />
@@ -174,6 +180,7 @@ export function App() {
 
             {activeTab === 'nutrients' && (
               <NutrientsView
+                focusNutrient={focusNutrient}
                 onBack={() => navigateTab('dashboard')}
                 onEditTargets={() => {
                   navigateTab('settings');
