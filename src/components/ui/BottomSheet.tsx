@@ -65,7 +65,7 @@ export function BottomSheet({
             exit={{ y: 28, opacity: 0 }}
             transition={{ duration: 0.1, ease: 'easeOut' }}
             style={{ willChange: 'transform, opacity' }}
-            className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-2xl border border-white/10 bg-[#13151B] shadow-2xl sm:rounded-2xl ${
+            className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-2xl border border-white/[0.12] bg-[#181B24] shadow-2xl sm:rounded-2xl ${
               tall ? 'h-[90dvh]' : 'max-h-[86dvh]'
             }`}
           >
@@ -110,7 +110,7 @@ export function BottomSheet({
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-3.5">{children}</div>
+            <div className="no-scrollbar flex-1 overflow-y-auto px-4 py-3.5">{children}</div>
           </motion.div>
         </div>
       )}
