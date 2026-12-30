@@ -19,6 +19,25 @@ const TAB_TITLES: Partial<Record<NavTabId, string>> = {
   settings: 'More',
 };
 
+function JouleMark() {
+  return (
+    <svg
+      viewBox="112 96 288 320"
+      aria-hidden="true"
+      className="h-[18px] w-[18px] shrink-0"
+    >
+      <path
+        d="M 334 138 L 334 298 A 78 78 0 0 1 178 298"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="62"
+        strokeLinecap="round"
+      />
+      <circle cx="178" cy="156" r="36" fill="#FF7A2F" />
+    </svg>
+  );
+}
+
 export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHeaderProps) {
   const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useAppStore();
   const today = toDateKey();
@@ -69,7 +88,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
           {isEditingDashboard ? (
             <>
               <div className="flex min-w-0 items-center gap-2">
-                <Pencil className="h-4 w-4 shrink-0 text-[#9D7BFF]" />
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                  <Pencil className="h-4 w-4 text-[#9D7BFF]" />
+                </span>
                 <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
                   Edit Dashboard
                 </span>
@@ -103,6 +124,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
           ) : (
             <>
               <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                  <JouleMark />
+                </span>
                 {showCalendar ? (
                   <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
                     {monthLabel}
