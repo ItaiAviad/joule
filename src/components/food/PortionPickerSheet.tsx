@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookmarkPlus, Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
+import { AmountPresetsButton } from '@/components/food/AmountPresetsButton';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
@@ -214,93 +215,57 @@ export function PortionPickerSheet({
         {/* All label nutrients collapsible dropdown */}
         <NutrientDetailsDropdown nutrients={preview} />
 
-        {/* Amount input + compact unit dropdown */}
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+        {/* Amount input (with inline ≈grams + tiny presets dropdown) + compact unit dropdown */}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <input
               type="number"
               step="any"
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="tabular h-12 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none"
+              className={`tabular h-12 w-full rounded-xl bg-white/[0.07] pl-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none ${
+                !(activeUnit.kind === 'standard' && activeUnit.id === 'g') ? 'pr-24' : 'pr-11'
+              }`}
             />
-            <div className="min-w-[84px] max-w-[155px] shrink-0">
-              <FloatingSelect
-                compact
-                align="right"
-                value={unitKey}
-                options={unitOptions.map((u) => ({
-                  value: `${u.kind === 'standard' ? 'std' : 'srv'}:${u.id}`,
-                  label: u.label,
-                }))}
-                onChange={(nextKey) => {
-                  const found = unitOptions.find(
-                    (u) => `${u.kind === 'standard' ? 'std' : 'srv'}:${u.id}` === nextKey
-                  );
-                  if (found) switchUnit(found);
-                }}
+            <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
+              {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (
+                <span className="tabular pointer-events-none text-[11px] text-zinc-500">
+                  ≈{Math.round(numericGrams)}g
+                </span>
+              )}
+              <AmountPresetsButton
+                presets={presetsForUnit}
+                unitSuffix={activeUnit.kind === 'standard' ? activeUnit.label : '×'}
+                currentAmount={Number(amount)}
+                onSelect={(val) => setAmount(String(val))}
+                savedPresets={
+                  activeUnit.kind === 'standard' && activeUnit.id === 'g' ? savedItemPresets : []
+                }
+                pinGramsValue={canPinCurrentGrams ? roundedCurrentGrams : undefined}
+                onPinGrams={(g) => void pinItemPreset(g)}
+                onRemoveSaved={(g) => void removeItemPreset(g)}
               />
             </div>
-            {canPinCurrentGrams && (
-              <button
-                type="button"
-                onClick={() => void pinItemPreset(roundedCurrentGrams)}
-                title={`Pin ${roundedCurrentGrams}g preset`}
-                className="flex h-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] px-3 text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
-              >
-                <BookmarkPlus className="h-4 w-4" />
-              </button>
-            )}
           </div>
-          {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (
-            <div className="tabular text-right text-[11px] text-zinc-500">
-              ≈ {Math.round(numericGrams)}g
-            </div>
-          )}
-        </div>
 
-        {/* Quick amount preset chips (25g / 50g / 100g / etc.) */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {presetsForUnit.map((val) => {
-            const isG = activeUnit.kind === 'standard' && activeUnit.id === 'g';
-            const isPinned = isG && savedItemPresets.includes(val);
-            const isSelected = Number(amount) === val;
-            return (
-              <div
-                key={val}
-                className={`flex shrink-0 items-center rounded-xl ${
-                  isSelected
-                    ? 'bg-[#7C6CF6] text-white'
-                    : isPinned
-                      ? 'bg-white/[0.11] text-zinc-100'
-                      : 'bg-white/[0.06] text-zinc-300'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setAmount(String(val));
-                  }}
-                  className="tabular px-3 py-2 text-xs font-medium active:scale-95"
-                >
-                  {val}
-                  {activeUnit.kind === 'standard' ? activeUnit.label : '×'}
-                </button>
-                {isPinned && (
-                  <button
-                    type="button"
-                    onClick={() => void removeItemPreset(val)}
-                    aria-label={`Remove ${val}g preset`}
-                    className="pr-2 text-zinc-400 hover:text-rose-400"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <div className="min-w-[84px] max-w-[155px] shrink-0">
+            <FloatingSelect
+              compact
+              align="right"
+              value={unitKey}
+              options={unitOptions.map((u) => ({
+                value: `${u.kind === 'standard' ? 'std' : 'srv'}:${u.id}`,
+                label: u.label,
+              }))}
+              onChange={(nextKey) => {
+                const found = unitOptions.find(
+                  (u) => `${u.kind === 'standard' ? 'std' : 'srv'}:${u.id}` === nextKey
+                );
+                if (found) switchUnit(found);
+              }}
+            />
+          </div>
         </div>
 
         <TimeSlotPicker hour={hour} onChange={setHour} />

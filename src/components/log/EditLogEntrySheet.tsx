@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
+import { AmountPresetsButton } from '@/components/food/AmountPresetsButton';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
@@ -257,56 +258,43 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="any"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="tabular h-12 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none"
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <input
+                type="number"
+                step="any"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className={`tabular h-12 w-full rounded-xl bg-white/[0.07] pl-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none ${
+                  unitId !== 'g' ? 'pr-24' : 'pr-11'
+                }`}
+              />
+              <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
+                {unitId !== 'g' && (
+                  <span className="tabular pointer-events-none text-[11px] text-zinc-500">
+                    ≈{Math.round(numericGrams)}g
+                  </span>
+                )}
+                <AmountPresetsButton
+                  presets={presets}
+                  unitSuffix={activeUnit.label}
+                  currentAmount={Number(amount)}
+                  onSelect={(val) => setAmount(String(val))}
                 />
-                <div className="min-w-[84px] max-w-[140px] shrink-0">
-                  <FloatingSelect
-                    compact
-                    align="right"
-                    value={unitId}
-                    options={MEASUREMENT_UNITS.map((u) => ({
-                      value: u.id,
-                      label: u.label,
-                    }))}
-                    onChange={switchUnit}
-                  />
-                </div>
               </div>
-              {unitId !== 'g' && (
-                <div className="tabular text-right text-[11px] text-zinc-500">
-                  ≈ {Math.round(numericGrams)}g
-                </div>
-              )}
             </div>
-
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-              {presets.map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setAmount(String(val));
-                  }}
-                  className={`tabular shrink-0 rounded-xl px-3 py-2 text-xs font-medium active:scale-95 ${
-                    Number(amount) === val
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-white/[0.06] text-zinc-300'
-                  }`}
-                >
-                  {val}
-                  {activeUnit.label}
-                </button>
-              ))}
+            <div className="min-w-[84px] max-w-[140px] shrink-0">
+              <FloatingSelect
+                compact
+                align="right"
+                value={unitId}
+                options={MEASUREMENT_UNITS.map((u) => ({
+                  value: u.id,
+                  label: u.label,
+                }))}
+                onChange={switchUnit}
+              />
             </div>
           </div>
         )}
