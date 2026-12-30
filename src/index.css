@@ -121,6 +121,22 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
 }
 
+/* Apple-style continuous curvature squircle corners (progressive enhancement) */
+@supports (corner-shape: squircle) {
+  .squircle,
+  .surface-card,
+  .card-nutrition,
+  .card-weight,
+  .card-expenditure,
+  .surface-elevated,
+  [class*='rounded-xl'],
+  [class*='rounded-2xl'],
+  [class*='rounded-3xl'],
+  [class*='rounded-\['] {
+    corner-shape: squircle;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
