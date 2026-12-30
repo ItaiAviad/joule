@@ -1,0 +1,45 @@
+import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
+import type { UserProfile, WeightEntry } from '@/types/biometric';
+import type { WidgetLayoutItem } from '@/types/dashboard';
+import type { JouleExportPayload } from '@/types/export';
+
+export interface AppSnapshot {
+  profile: UserProfile;
+  targets: DailyTargets;
+  dashboardLayout: WidgetLayoutItem[];
+  foodLogs: FoodLogEntry[];
+  weightEntries: WeightEntry[];
+  customFoods: FoodItem[];
+  recipes: Recipe[];
+  cachedFoods: FoodItem[];
+}
+
+/**
+ * Clean storage boundary.
+ * v1 uses IndexedDBStorageAdapter. Future cloud sync / auth adapters
+ * implement this exact interface without touching UI or domain code.
+ */
+export interface StorageAdapter {
+  loadAll(): Promise<AppSnapshot>;
+  saveProfile(profile: UserProfile): Promise<void>;
+  saveTargets(targets: DailyTargets): Promise<void>;
+  saveDashboardLayout(layout: WidgetLayoutItem[]): Promise<void>;
+
+  putFoodLog(entry: FoodLogEntry): Promise<void>;
+  deleteFoodLog(id: string): Promise<void>;
+
+  putWeightEntry(entry: WeightEntry): Promise<void>;
+  deleteWeightEntry(id: string): Promise<void>;
+
+  putCustomFood(food: FoodItem): Promise<void>;
+  deleteCustomFood(id: string): Promise<void>;
+
+  putRecipe(recipe: Recipe): Promise<void>;
+  deleteRecipe(id: string): Promise<void>;
+
+  putCachedFood(food: FoodItem): Promise<void>;
+
+  exportData(): Promise<JouleExportPayload>;
+  importData(payload: JouleExportPayload): Promise<void>;
+  clearAll(): Promise<void>;
+}

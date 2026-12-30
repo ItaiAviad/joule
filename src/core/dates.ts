@@ -1,0 +1,50 @@
+/** Format a Date as local YYYY-MM-DD */
+export function toDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Parse local YYYY-MM-DD safely without UTC shift */
+export function fromDateKey(dateKey: string): Date {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+}
+
+/** Shift a YYYY-MM-DD date key by N days */
+export function addDays(dateKey: string, delta: number): string {
+  const d = fromDateKey(dateKey);
+  d.setDate(d.getDate() + delta);
+  return toDateKey(d);
+}
+
+/** Number of calendar days between two YYYY-MM-DD keys (b - a) */
+export function diffDays(a: string, b: string): number {
+  const da = fromDateKey(a).getTime();
+  const db = fromDateKey(b).getTime();
+  return Math.round((db - da) / 86_400_000);
+}
+
+/** Friendly short date label like "Today", "Yesterday", or "Tue, Dec 30" */
+export function formatDateLabel(dateKey: string, todayKey: string = toDateKey()): string {
+  if (dateKey === todayKey) return 'Today';
+  if (dateKey === addDays(todayKey, -1)) return 'Yesterday';
+  if (dateKey === addDays(todayKey, 1)) return 'Tomorrow';
+  return fromDateKey(dateKey).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/** Format hour 0..23 as "08:00" */
+export function formatHour(hour: number): string {
+  return `${String(Math.max(0, Math.min(23, Math.floor(hour)))).padStart(2, '0')}:00`;
+}
+
+/** Current local hour & minute */
+export function currentTimeSlot(): { hour: number; minute: number } {
+  const now = new Date();
+  return { hour: now.getHours(), minute: now.getMinutes() };
+}
