@@ -31,7 +31,7 @@ export interface UserProfile {
   /** Per-food custom gram presets (foodId -> grams[]) */
   foodGramPresets?: Record<string, number[]>;
   /** Tabs pinned to the bottom navigation bar */
-  pinnedNavTabs?: ('dashboard' | 'log' | 'body' | 'recipes' | 'settings')[];
+  pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
 }
 
 export interface WeightEntry {

@@ -59,7 +59,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
         </div>
 
         <div className="flex items-center gap-1.5">
-          {(activeTab === 'dashboard' || activeTab === 'log' || activeTab === 'body') && (
+          {(activeTab === 'dashboard' || activeTab === 'log' || activeTab === 'nutrients' || activeTab === 'body') && (
             <div className="flex items-center gap-0.5 rounded-full border border-white/[0.08] bg-[#111216] p-0.5">
               <button
                 type="button"

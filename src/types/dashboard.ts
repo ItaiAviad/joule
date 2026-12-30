@@ -6,7 +6,7 @@ export type DashboardWidgetId =
   | 'recent_log'
   | 'micronutrients';
 
-export type NavTabId = 'dashboard' | 'log' | 'body' | 'recipes' | 'settings';
+export type NavTabId = 'dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings';
 
 /**
  * Spatial 4-column dashboard grid item.

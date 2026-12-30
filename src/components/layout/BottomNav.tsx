@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Clock, LayoutDashboard, Menu, Plus } from 'lucide-react';
+import { Activity, BookOpen, Clock, LayoutDashboard, Menu, PieChart, Plus } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
@@ -14,6 +14,7 @@ interface BottomNavProps {
 const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard }> = {
   dashboard: { label: 'Home', icon: LayoutDashboard },
   log: { label: 'Log', icon: Clock },
+  nutrients: { label: 'Nutrients', icon: PieChart },
   body: { label: 'Body', icon: Activity },
   recipes: { label: 'Recipes', icon: BookOpen },
   settings: { label: 'More', icon: Menu },

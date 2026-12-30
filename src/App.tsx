@@ -23,7 +23,6 @@ export function App() {
   const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [editingGrid, setEditingGrid] = useState(false);
-  const [nutrientsViewOpen, setNutrientsViewOpen] = useState(false);
 
   // Sheets state
   const [searchOpen, setSearchOpen] = useState(false);
@@ -48,7 +47,6 @@ export function App() {
 
   const navigateTab = (tab: AppTab) => {
     setEditingGrid(false);
-    setNutrientsViewOpen(false);
     setActiveTab(tab);
   };
 
@@ -90,15 +88,8 @@ export function App() {
         />
 
         <main className="mx-auto max-w-2xl px-3.5 pt-3.5 pb-28">
-          <div key={`${activeTab}_${nutrientsViewOpen ? 'n' : 'm'}`} className="animate-[fadeIn_90ms_ease-out]">
-            {activeTab === 'dashboard' && nutrientsViewOpen && (
-              <NutrientsView
-                onBack={() => setNutrientsViewOpen(false)}
-                onEditTargets={() => navigateTab('settings')}
-              />
-            )}
-
-            {activeTab === 'dashboard' && !nutrientsViewOpen && (
+          <div key={activeTab} className="animate-[fadeIn_90ms_ease-out]">
+            {activeTab === 'dashboard' && (
               <WidgetGrid
                 editing={editingGrid}
                 handlers={{
@@ -111,9 +102,16 @@ export function App() {
                     setLogHour(undefined);
                     setQuickAddOpen(true);
                   },
-                  onOpenNutrients: () => setNutrientsViewOpen(true),
+                  onOpenNutrients: () => navigateTab('nutrients'),
                   onNavigateTab: navigateTab,
                 }}
+              />
+            )}
+
+            {activeTab === 'nutrients' && (
+              <NutrientsView
+                onBack={() => navigateTab('dashboard')}
+                onEditTargets={() => navigateTab('settings')}
               />
             )}
 

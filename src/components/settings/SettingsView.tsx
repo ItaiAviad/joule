@@ -12,6 +12,7 @@ import {
   FileText,
   LayoutGrid,
   Navigation,
+  PieChart,
   RotateCcw,
   Sliders,
   Trash2,
@@ -39,9 +40,10 @@ interface SettingsViewProps {
 }
 
 const OPTIONAL_NAV_TABS: { id: NavTabId; label: string; desc: string; icon: typeof Clock }[] = [
-  { id: 'log', label: 'Food Log', desc: 'Hourly food timeline', icon: Clock },
-  { id: 'body', label: 'Body & TDEE', desc: 'Weight trend & expenditure', icon: Activity },
-  { id: 'recipes', label: 'Recipes', desc: 'Multi-ingredient meal builder', icon: BookOpen },
+  { id: 'log', label: 'Food Log', desc: 'Hourly timeline', icon: Clock },
+  { id: 'nutrients', label: 'Nutrients', desc: 'Macros & micronutrients', icon: PieChart },
+  { id: 'body', label: 'Body & TDEE', desc: 'Weight & expenditure', icon: Activity },
+  { id: 'recipes', label: 'Recipes', desc: 'Multi-ingredient foods', icon: BookOpen },
 ];
 
 export function SettingsView({
@@ -437,6 +439,14 @@ export function SettingsView({
             badge={`${recipes.length}`}
             onClick={() => onNavigateTab('recipes')}
           />
+          {!pinnedTabs.includes('nutrients') && (
+            <Row
+              icon={PieChart}
+              title="Macros & Nutrients"
+              subtitle="Energy split & micronutrients"
+              onClick={() => onNavigateTab('nutrients')}
+            />
+          )}
           {!pinnedTabs.includes('body') && (
             <Row
               icon={Activity}
