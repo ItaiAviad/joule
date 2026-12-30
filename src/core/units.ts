@@ -33,3 +33,41 @@ export function fromGrams(grams: number, gramsPerUnit: number): number {
   if (gramsPerUnit === 1) return Math.round(raw * 10) / 10;
   return Math.round(raw * 100) / 100;
 }
+
+export type BodyWeightUnitId = 'kg' | 'lb' | 'st';
+
+export interface BodyWeightUnit {
+  id: BodyWeightUnitId;
+  label: string;
+  kgPerUnit: number;
+  step: number;
+  decimals: number;
+}
+
+export const BODY_WEIGHT_UNITS: BodyWeightUnit[] = [
+  { id: 'kg', label: 'kg', kgPerUnit: 1, step: 0.05, decimals: 1 },
+  { id: 'lb', label: 'lb', kgPerUnit: 0.45359237, step: 0.1, decimals: 1 },
+  { id: 'st', label: 'st', kgPerUnit: 6.35029318, step: 0.05, decimals: 2 },
+];
+
+export const BODY_WEIGHT_UNIT_BY_ID: Record<BodyWeightUnitId, BodyWeightUnit> = Object.fromEntries(
+  BODY_WEIGHT_UNITS.map((u) => [u.id, u])
+) as Record<BodyWeightUnitId, BodyWeightUnit>;
+
+export function toKg(amount: number, unit: BodyWeightUnitId): number {
+  return Math.max(0, amount * BODY_WEIGHT_UNIT_BY_ID[unit].kgPerUnit);
+}
+
+export function fromKg(kg: number, unit: BodyWeightUnitId, decimals?: number): number {
+  const meta = BODY_WEIGHT_UNIT_BY_ID[unit];
+  const raw = kg / meta.kgPerUnit;
+  const d = decimals ?? meta.decimals;
+  const factor = Math.pow(10, d);
+  return Math.round(raw * factor) / factor;
+}
+
+export function formatWeightValue(kg: number, unit: BodyWeightUnitId, decimals?: number): string {
+  const meta = BODY_WEIGHT_UNIT_BY_ID[unit];
+  const d = decimals ?? meta.decimals;
+  return (kg / meta.kgPerUnit).toFixed(d);
+}

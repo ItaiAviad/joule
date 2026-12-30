@@ -6,6 +6,14 @@ import {
   resolveDailySteps,
 } from '@/core/tdee';
 import { compressImageToDataUrl } from '@/core/images';
+import {
+  BODY_WEIGHT_UNIT_BY_ID,
+  BODY_WEIGHT_UNITS,
+  formatWeightValue,
+  fromKg,
+  toKg,
+  type BodyWeightUnitId,
+} from '@/core/units';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -88,10 +96,28 @@ export function BodyView() {
     }
   };
 
+  const weightUnit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
+  const weightUnitMeta = BODY_WEIGHT_UNIT_BY_ID[weightUnit];
+  const weightUnitOptions = useMemo(
+    () => BODY_WEIGHT_UNITS.map((u) => ({ value: u.id, label: u.label })),
+    []
+  );
+
+  const handleWeightUnitChange = (nextUnit: BodyWeightUnitId) => {
+    if (nextUnit === weightUnit) return;
+    const num = Number(weightInput);
+    if (weightInput && Number.isFinite(num) && num > 0) {
+      const kg = toKg(num, weightUnit);
+      setWeightInput(String(fromKg(kg, nextUnit)));
+    }
+    void updateProfile({ weightUnit: nextUnit });
+  };
+
   const logWeight = async (e: React.FormEvent) => {
     e.preventDefault();
-    const kg = Number(weightInput);
-    if (!Number.isFinite(kg) || kg < 25 || kg > 350) return;
+    const raw = Number(weightInput);
+    const kg = toKg(raw, weightUnit);
+    if (!Number.isFinite(raw) || kg < 25 || kg > 350) return;
     haptics.success();
     const bf = bfInput ? Number(bfInput) : undefined;
     await upsertWeightEntry({
@@ -120,13 +146,14 @@ export function BodyView() {
             </p>
             <div className="mt-1 flex items-baseline gap-2.5">
               <span className="tabular text-3xl font-semibold text-white">
-                {latest ? latest.trendKg.toFixed(1) : '—'}
-                <span className="ml-1 text-xs font-normal text-zinc-500">kg trend</span>
+                {latest ? formatWeightValue(latest.trendKg, weightUnit) : '—'}
+                <span className="ml-1 text-xs font-normal text-zinc-500">{weightUnit} trend</span>
               </span>
               {latest && (
                 <span className="tabular text-xs text-zinc-400">
-                  Scale {latest.scaleKg.toFixed(1)} kg ({latest.deltaFromTrend >= 0 ? '+' : ''}
-                  {latest.deltaFromTrend.toFixed(2)})
+                  Scale {formatWeightValue(latest.scaleKg, weightUnit)} {weightUnit} (
+                  {latest.deltaFromTrend >= 0 ? '+' : ''}
+                  {formatWeightValue(latest.deltaFromTrend, weightUnit, 2)})
                 </span>
               )}
             </div>
@@ -146,16 +173,25 @@ export function BodyView() {
             onChange={(e) => void handlePickPhoto(e)}
             className="hidden"
           />
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1.5">
             <input
               type="number"
-              step="0.05"
+              step={weightUnitMeta.step}
               inputMode="decimal"
               value={weightInput}
               onChange={(e) => setWeightInput(e.target.value)}
-              placeholder="Weight (kg)"
-              className="tabular flex-1 rounded-xl bg-white/[0.08] px-3 py-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
+              placeholder={`Weight (${weightUnit})`}
+              className="tabular h-12 min-w-0 flex-1 rounded-xl bg-white/[0.08] px-3 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
             />
+            <div className="w-[70px] shrink-0">
+              <FloatingSelect
+                compact
+                align="right"
+                value={weightUnit}
+                options={weightUnitOptions}
+                onChange={handleWeightUnitChange}
+              />
+            </div>
             <input
               type="number"
               step="0.5"
@@ -163,14 +199,14 @@ export function BodyView() {
               value={bfInput}
               onChange={(e) => setBfInput(e.target.value)}
               placeholder="BF%"
-              className="tabular w-20 rounded-xl bg-white/[0.08] px-3 py-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
+              className="tabular h-12 w-16 shrink-0 rounded-xl bg-white/[0.08] px-2.5 text-sm text-white placeholder:text-zinc-400 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
             />
             <button
               type="button"
               disabled={uploadingPhoto}
               onClick={() => photoInputRef.current?.click()}
               aria-label="Attach progress photo"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
+              className={`flex h-12 w-11 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
                 photoDataUrl
                   ? 'bg-[#A78BFA]/30 text-white'
                   : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
@@ -180,7 +216,7 @@ export function BodyView() {
             </button>
             <button
               type="submit"
-              className="flex items-center justify-center rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-black active:scale-95"
+              className="flex h-12 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-semibold text-black active:scale-95"
             >
               <Check className="h-4 w-4 stroke-[2.5]" />
             </button>
@@ -294,7 +330,10 @@ export function BodyView() {
                   <span>Avg {smart.adaptive.avgIntakeKcal} kcal</span>
                   <span>
                     Rate {smart.adaptive.weeklyRateKg && smart.adaptive.weeklyRateKg > 0 ? '+' : ''}
-                    {smart.adaptive.weeklyRateKg} kg/wk
+                    {smart.adaptive.weeklyRateKg !== null
+                      ? formatWeightValue(smart.adaptive.weeklyRateKg, weightUnit, 2)
+                      : '0'}{' '}
+                    {weightUnit}/wk
                   </span>
                 </div>
               )}
@@ -489,7 +528,7 @@ export function BodyView() {
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-1.5 pt-3 pb-1 text-left">
                     <div className="tabular text-[10px] leading-tight font-semibold text-white">
-                      {w.weightKg} kg
+                      {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
                     </div>
                     <div className="tabular text-[9px] text-zinc-300">{w.date.slice(5)}</div>
                   </div>
@@ -519,7 +558,9 @@ export function BodyView() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="tabular text-zinc-400">{w.date}</span>
-                      <span className="tabular font-semibold text-white">{w.weightKg} kg</span>
+                      <span className="tabular font-semibold text-white">
+                        {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
+                      </span>
                       {w.bodyFatPercent !== undefined && (
                         <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
                       )}

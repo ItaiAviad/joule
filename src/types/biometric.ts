@@ -1,4 +1,5 @@
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
+import type { BodyWeightUnitId } from '@/core/units';
 
 export type BiologicalSex = 'male' | 'female';
 
@@ -54,6 +55,8 @@ export interface UserProfile {
   searchSections?: ('recent' | 'frequent' | 'staples')[];
   /** Show exact HH:MM timestamps on logged food items (default false) */
   showExactLogTime?: boolean;
+  /** Preferred body weight display & input unit (default 'kg') */
+  weightUnit?: BodyWeightUnitId;
 }
 
 export interface WeightEntry {

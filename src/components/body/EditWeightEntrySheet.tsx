@@ -1,8 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, Trash2, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { compressImageToDataUrl } from '@/core/images';
+import {
+  BODY_WEIGHT_UNIT_BY_ID,
+  BODY_WEIGHT_UNITS,
+  fromKg,
+  toKg,
+  type BodyWeightUnitId,
+} from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import type { WeightEntry } from '@/types/biometric';
@@ -13,26 +21,45 @@ interface EditWeightEntrySheetProps {
 }
 
 export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetProps) {
-  const { upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
+  const { profile, upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
   const lastEntryRef = useRef<WeightEntry | null>(null);
   if (entry) lastEntryRef.current = entry;
   const activeEntry = entry ?? lastEntryRef.current;
   const [date, setDate] = useState('');
   const [weight, setWeight] = useState('');
+  const [unit, setUnit] = useState<BodyWeightUnitId>(profile.weightUnit ?? 'kg');
   const [bf, setBf] = useState('');
   const [note, setNote] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  const unitOptions = useMemo(
+    () => BODY_WEIGHT_UNITS.map((u) => ({ value: u.id, label: u.label })),
+    []
+  );
+
   useEffect(() => {
     if (!entry) return;
+    const preferred = profile.weightUnit ?? 'kg';
+    setUnit(preferred);
     setDate(entry.date);
-    setWeight(String(entry.weightKg));
+    setWeight(String(fromKg(entry.weightKg, preferred)));
     setBf(entry.bodyFatPercent !== undefined ? String(entry.bodyFatPercent) : '');
     setNote(entry.note ?? '');
     setPhotoDataUrl(entry.photoDataUrl);
-  }, [entry]);
+  }, [entry, profile.weightUnit]);
+
+  const handleUnitChange = (nextUnit: BodyWeightUnitId) => {
+    if (nextUnit === unit) return;
+    const num = Number(weight);
+    if (weight && Number.isFinite(num) && num > 0) {
+      const kg = toKg(num, unit);
+      setWeight(String(fromKg(kg, nextUnit)));
+    }
+    setUnit(nextUnit);
+    void updateProfile({ weightUnit: nextUnit });
+  };
 
   const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -51,8 +78,9 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!entry) return;
-    const kg = Number(weight);
-    if (!Number.isFinite(kg) || kg < 25 || kg > 350 || !date) return;
+    const raw = Number(weight);
+    const kg = toKg(raw, unit);
+    if (!Number.isFinite(raw) || kg < 25 || kg > 350 || !date) return;
 
     haptics.success();
     const bfNum = bf ? Number(bf) : undefined;
@@ -155,20 +183,31 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-[1fr_auto] gap-2.5">
             <div>
-              <label className="text-[10px] font-medium text-zinc-400 uppercase">Weight (kg)</label>
-              <input
-                type="number"
-                step="0.05"
-                inputMode="decimal"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                required
-                className={inputCls}
-              />
+              <label className="text-[10px] font-medium text-zinc-400 uppercase">Weight</label>
+              <div className="mt-1 flex items-center gap-1.5">
+                <input
+                  type="number"
+                  step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
+                  inputMode="decimal"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  required
+                  className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
+                />
+                <div className="w-[74px] shrink-0">
+                  <FloatingSelect
+                    compact
+                    align="right"
+                    value={unit}
+                    options={unitOptions}
+                    onChange={handleUnitChange}
+                  />
+                </div>
+              </div>
             </div>
-            <div>
+            <div className="w-24">
               <label className="text-[10px] font-medium text-zinc-400 uppercase">Body Fat %</label>
               <input
                 type="number"
@@ -177,7 +216,7 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
                 value={bf}
                 onChange={(e) => setBf(e.target.value)}
                 placeholder="Optional"
-                className={inputCls}
+                className="tabular mt-1 h-12 w-full rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
               />
             </div>
           </div>

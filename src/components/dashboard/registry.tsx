@@ -6,6 +6,7 @@ import { DEFAULT_HOME_NUTRIENTS, NUTRIENT_META_BY_KEY } from '@/core/nutrientsCa
 import { useAppStore } from '@/store/useAppStore';
 import { sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
+import { formatWeightValue } from '@/core/units';
 import { MacroBar } from '@/components/ui/MacroBar';
 import { RingGauge } from '@/components/ui/RingGauge';
 import { Sparkline } from '@/components/ui/Sparkline';
@@ -157,7 +158,8 @@ function CaloriesMacrosWidget({
 }
 
 function WeightTrendWidget({ onClick }: { onClick: () => void }) {
-  const { weightEntries } = useAppStore();
+  const { profile, weightEntries } = useAppStore();
+  const unit = profile.weightUnit ?? 'kg';
   const trend = computeWeightTrend(weightEntries);
   const latest = trend[trend.length - 1];
   const recent = trend.slice(-14);
@@ -177,11 +179,11 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
 
       <div>
         <div className="tabular text-2xl font-semibold tracking-tight text-white">
-          {latest ? latest.trendKg.toFixed(1) : '—'}
-          <span className="ml-1 text-xs font-normal text-zinc-500">kg</span>
+          {latest ? formatWeightValue(latest.trendKg, unit) : '—'}
+          <span className="ml-1 text-xs font-normal text-zinc-500">{unit}</span>
         </div>
         <p className="tabular mt-0.5 text-[11px] text-zinc-500">
-          {latest ? `Scale ${latest.scaleKg.toFixed(1)} kg` : 'No entries'}
+          {latest ? `Scale ${formatWeightValue(latest.scaleKg, unit)} ${unit}` : 'No entries'}
         </p>
       </div>
 
