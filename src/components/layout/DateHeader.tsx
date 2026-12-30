@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pencil, Zap } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
+import { Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -76,61 +75,62 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
     );
   }
 
+  const TAB_TITLES: Partial<Record<NavTabId, string>> = {
+    recipes: 'Recipes',
+    settings: 'More',
+  };
+
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/95 backdrop-blur-md">
       <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-2">
-        {/* Top bar: Brand + Month/Week controls + Edit pencil */}
+        {/* Top bar: Clean Month/Week switcher on left, Today + Pencil on right */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.09] text-white">
-              <Zap className="h-3.5 w-3.5 fill-white" />
+          {showCalendar ? (
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedDate(addDays(selectedDate, -7));
+                }}
+                aria-label="Previous week"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="tabular min-w-[74px] text-center text-sm font-semibold tracking-tight text-white">
+                {monthLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedDate(addDays(selectedDate, 7));
+                }}
+                aria-label="Next week"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-            <span className="text-sm font-semibold tracking-tight text-white">
-              {APP_CONFIG.name}
+          ) : (
+            <span className="px-1 text-base font-semibold tracking-tight text-white">
+              {TAB_TITLES[activeTab] ?? ''}
             </span>
-          </div>
+          )}
 
           <div className="flex items-center gap-1.5">
-            {showCalendar && (
-              <div className="flex items-center gap-1">
-                {!isToday && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      setSelectedDate(today);
-                    }}
-                    className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[10px] font-semibold text-zinc-200 transition duration-100 active:scale-95 hover:bg-white/15"
-                  >
-                    Today
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedDate(addDays(selectedDate, -7));
-                  }}
-                  aria-label="Previous week"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="tabular min-w-[68px] text-center text-xs font-medium text-zinc-300">
-                  {monthLabel}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedDate(addDays(selectedDate, 7));
-                  }}
-                  aria-label="Next week"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
+            {showCalendar && !isToday && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedDate(today);
+                }}
+                className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition duration-100 active:scale-95 hover:bg-white/15"
+              >
+                Today
+              </button>
             )}
 
             {activeTab === 'dashboard' && (
