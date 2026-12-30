@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, ChevronDown, ChevronUp, Flame, Scale, Trash2, X } from 'lucide-react';
 import {
   computeSmartTdee,
@@ -23,18 +23,7 @@ import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
 import type { WeightEntry } from '@/types/biometric';
 
-const STEP_OPTIONS = [
-  { value: 3000, label: '3,000 / day' },
-  { value: 4000, label: '4,000 / day' },
-  { value: 6000, label: '6,000 / day' },
-  { value: 7000, label: '7,000 / day' },
-  { value: 8000, label: '8,000 / day' },
-  { value: 10000, label: '10,000 / day' },
-  { value: 12000, label: '12,000 / day' },
-  { value: 14000, label: '14,000 / day' },
-  { value: 16000, label: '16,000 / day' },
-  { value: 20000, label: '20,000 / day' },
-];
+const STEP_PRESETS = [0, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 20000];
 
 const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
   value: n,
@@ -57,11 +46,24 @@ export function BodyView() {
     profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : ''
   );
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [stepPresetsOpen, setStepPresetsOpen] = useState(false);
+  const stepPresetsRef = useRef<HTMLDivElement | null>(null);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [editingEntry, setEditingEntry] = useState<WeightEntry | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!stepPresetsOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (stepPresetsRef.current && !stepPresetsRef.current.contains(e.target as Node)) {
+        setStepPresetsOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [stepPresetsOpen]);
 
   const trend = useMemo(() => computeWeightTrend(weightEntries), [weightEntries]);
   const latest = trend[trend.length - 1];
@@ -336,15 +338,75 @@ export function BodyView() {
           <p className="text-xs text-zinc-500">Log a weight to calculate TDEE</p>
         )}
 
-        {/* Compact side-by-side floating dropdowns for Steps & Workouts */}
+        {/* Compact side-by-side controls for Steps & Workouts */}
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <FloatingSelect
-            label="Daily Steps"
-            value={currentSteps}
-            displayValue={currentSteps.toLocaleString()}
-            options={STEP_OPTIONS}
-            onChange={(s) => void updateProfile({ dailySteps: s, useManualTdeeKcal: false })}
-          />
+          <div ref={stepPresetsRef} className="relative">
+            <div className="flex items-center justify-between gap-1 rounded-xl bg-white/[0.08] px-3 py-2.5 focus-within:ring-2 focus-within:ring-[#FF8A3D]/50">
+              <div className="min-w-0 flex-1">
+                <label
+                  htmlFor="daily-steps-input"
+                  className="block truncate text-[10px] font-medium text-zinc-400"
+                >
+                  Daily Steps
+                </label>
+                <input
+                  id="daily-steps-input"
+                  type="number"
+                  min={0}
+                  step={500}
+                  inputMode="numeric"
+                  value={currentSteps}
+                  onChange={(e) =>
+                    void updateProfile({
+                      dailySteps: Math.max(0, Number(e.target.value) || 0),
+                      useManualTdeeKcal: false,
+                    })
+                  }
+                  className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setStepPresetsOpen((v) => !v);
+                }}
+                aria-label="Step presets"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.08] hover:text-white active:scale-95"
+              >
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-150 ${
+                    stepPresetsOpen ? 'rotate-180 text-white' : ''
+                  }`}
+                />
+              </button>
+            </div>
+            {stepPresetsOpen && (
+              <div className="absolute right-0 left-0 z-30 mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)]">
+                {STEP_PRESETS.map((s) => {
+                  const active = currentSteps === s;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        void updateProfile({ dailySteps: s, useManualTdeeKcal: false });
+                        setStepPresetsOpen(false);
+                      }}
+                      className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
+                        active
+                          ? 'bg-[#FF8A3D] text-black'
+                          : 'bg-white/[0.05] text-zinc-200 hover:bg-white/[0.12]'
+                      }`}
+                    >
+                      {s === 0 ? '0' : `${s / 1000}k`}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <FloatingSelect
             label="Workouts / Week"
             value={currentWorkouts}
@@ -391,7 +453,7 @@ export function BodyView() {
                       className={`rounded-xl py-1.5 text-[11px] font-semibold transition ${
                         profile.bmrFormula === opt.id
                           ? 'bg-[#5B8DEF] text-white'
-                          : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400'
+                          : 'bg-white/[0.06] text-zinc-400 hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -400,37 +462,21 @@ export function BodyView() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[10px] text-zinc-500 uppercase">Exact Steps</label>
-                  <input
-                    type="number"
-                    step="500"
-                    value={currentSteps}
-                    onChange={(e) =>
-                      void updateProfile({
-                        dailySteps: Math.max(0, Number(e.target.value) || 0),
-                        useManualTdeeKcal: false,
-                      })
-                    }
-                    className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] text-zinc-500 uppercase">Session (min)</label>
-                  <input
-                    type="number"
-                    step="5"
-                    value={profile.avgWorkoutMinutes ?? 50}
-                    onChange={(e) =>
-                      void updateProfile({
-                        avgWorkoutMinutes: Math.max(0, Number(e.target.value) || 0),
-                        useManualTdeeKcal: false,
-                      })
-                    }
-                    className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-white"
-                  />
-                </div>
+              <div>
+                <label className="text-[10px] text-zinc-500 uppercase">Avg Workout (min)</label>
+                <input
+                  type="number"
+                  step="5"
+                  inputMode="numeric"
+                  value={profile.avgWorkoutMinutes ?? 50}
+                  onChange={(e) =>
+                    void updateProfile({
+                      avgWorkoutMinutes: Math.max(0, Number(e.target.value) || 0),
+                      useManualTdeeKcal: false,
+                    })
+                  }
+                  className="tabular mt-1 w-full rounded-xl bg-white/[0.08] px-3 py-2 text-xs text-white focus:outline-none"
+                />
               </div>
 
               <button
@@ -439,7 +485,7 @@ export function BodyView() {
                   haptics.tap();
                   void updateProfile({ useManualTdeeKcal: !profile.useManualTdeeKcal });
                 }}
-                className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-xs text-zinc-300"
+                className="flex w-full items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2 text-xs text-zinc-300"
               >
                 <span>Manual NEAT / EAT kcal</span>
                 <span className="font-semibold text-[#5B8DEF]">
