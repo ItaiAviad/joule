@@ -178,7 +178,9 @@ export function BottomNav({
               <X className="h-3 w-3" />
             </button>
           )}
-          <Icon className="h-[19px] w-[19px] text-[#A78BFA]" />
+          <Icon
+            className={`${showLabels ? 'h-[19px] w-[19px]' : 'h-[21px] w-[21px]'} text-[#A78BFA]`}
+          />
           {showLabels && <span className="truncate">{meta.label}</span>}
         </div>
       );
@@ -209,10 +211,10 @@ export function BottomNav({
 
   return (
     <nav className="pointer-events-none fixed right-0 bottom-0 left-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto max-w-2xl space-y-2">
-        {/* Floating direct-edit tray above the dock (only while editing) */}
+      <div className="relative mx-auto max-w-2xl">
+        {/* Floating direct-edit tray anchored above the dock (zero dock reflow) */}
         {editing && (
-          <div className="pointer-events-auto rounded-2xl bg-[#1C202E] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+          <div className="pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl bg-[#1C202E] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -287,7 +289,7 @@ export function BottomNav({
 
         {/* Borderless Floating Bottom Dock */}
         <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[26px] bg-[#1A1E2B]/95 px-2 py-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
-          <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
+          <div className="flex items-center justify-around gap-1.5">
             {leftTabs.map(renderBtn)}
           </div>
 
@@ -321,7 +323,7 @@ export function BottomNav({
             )}
           </div>
 
-          <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
+          <div className="flex items-center justify-around gap-1.5">
             {rightTabs.map(renderBtn)}
           </div>
         </div>
