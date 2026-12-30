@@ -26,6 +26,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [slideDir, setSlideDir] = useState<'none' | 'left' | 'right'>('none');
   const [editingGrid, setEditingGrid] = useState(false);
+  const [editingNav, setEditingNav] = useState(false);
   const swipeStart = useRef<{ x: number; y: number; ignored: boolean } | null>(null);
 
   const orderedTabs = useMemo<AppTab[]>(() => {
@@ -58,6 +59,7 @@ export function App() {
 
   const navigateTab = (tab: AppTab, dir: 'none' | 'left' | 'right' = 'none') => {
     setEditingGrid(false);
+    setEditingNav(false);
     setSlideDir(dir);
     setActiveTab(tab);
   };
@@ -66,7 +68,7 @@ export function App() {
     searchOpen || barcodeOpen || quickAddOpen || customFoodOpen || Boolean(selectedFood) || onboardingOpen;
 
   const startSwipe = (x: number, y: number, target: EventTarget | null) => {
-    if (editingGrid || anySheetOpen) return;
+    if (editingGrid || editingNav || anySheetOpen) return;
     const el = target as HTMLElement | null;
     const ignored = Boolean(
       el?.closest('input, textarea, select, button, [data-no-tab-swipe="true"], .no-scrollbar')
@@ -200,8 +202,13 @@ export function App() {
                 onOpenOnboarding={() => setOnboardingOpen(true)}
                 onNavigateTab={navigateTab}
                 onStartEditGrid={() => {
+                  setEditingNav(false);
                   setActiveTab('dashboard');
                   setEditingGrid(true);
+                }}
+                onStartEditNav={() => {
+                  setEditingGrid(false);
+                  setEditingNav(true);
                 }}
               />
             )}
@@ -210,7 +217,9 @@ export function App() {
 
         <BottomNav
           activeTab={activeTab}
+          editing={editingNav}
           onSelectTab={navigateTab}
+          onDoneEditing={() => setEditingNav(false)}
           onQuickAdd={() => {
             setLogHour(undefined);
             setSearchOpen(true);

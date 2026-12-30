@@ -1,4 +1,16 @@
-import { Activity, BookOpen, Clock, LayoutDashboard, Menu, PieChart, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  Activity,
+  BookOpen,
+  Check,
+  Clock,
+  LayoutDashboard,
+  Menu,
+  PieChart,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
@@ -7,39 +19,162 @@ export type AppTab = NavTabId;
 
 interface BottomNavProps {
   activeTab: AppTab;
+  editing?: boolean;
   onSelectTab: (tab: AppTab) => void;
   onQuickAdd: () => void;
+  onDoneEditing?: () => void;
 }
 
-const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard }> = {
-  dashboard: { label: 'Home', icon: LayoutDashboard },
+const ALL_TAB_IDS: NavTabId[] = ['dashboard', 'log', 'nutrients', 'body', 'recipes', 'settings'];
+
+const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard; locked?: boolean }> = {
+  dashboard: { label: 'Home', icon: LayoutDashboard, locked: true },
   log: { label: 'Log', icon: Clock },
   nutrients: { label: 'Nutrients', icon: PieChart },
   body: { label: 'Body', icon: Activity },
   recipes: { label: 'Recipes', icon: BookOpen },
-  settings: { label: 'More', icon: Menu },
+  settings: { label: 'More', icon: Menu, locked: true },
 };
 
-export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps) {
-  const { profile } = useAppStore();
+export function BottomNav({
+  activeTab,
+  editing = false,
+  onSelectTab,
+  onQuickAdd,
+  onDoneEditing,
+}: BottomNavProps) {
+  const { profile, updateProfile } = useAppStore();
+  const [draggingId, setDraggingId] = useState<NavTabId | null>(null);
+  const [selectedId, setSelectedId] = useState<NavTabId | null>(null);
+  const dragStartX = useRef(0);
+  const didDrag = useRef(false);
+  const tabRefs = useRef<Partial<Record<NavTabId, HTMLElement | null>>>({});
 
   // Respect user's exact pinned tab order (ensuring dashboard & settings remain present)
   const base = profile.pinnedNavTabs?.length ? [...profile.pinnedNavTabs] : [...DEFAULT_PINNED_TABS];
   if (!base.includes('dashboard')) base.unshift('dashboard');
   if (!base.includes('settings')) base.push('settings');
   const pinned: NavTabId[] = Array.from(new Set<NavTabId>(base));
+  const hidden = ALL_TAB_IDS.filter((id) => !pinned.includes(id));
 
   // Split symmetrically around the center + FAB
   const splitIdx = Math.ceil(pinned.length / 2);
   const leftTabs = pinned.slice(0, splitIdx);
   const rightTabs = pinned.slice(splitIdx);
 
+  const reorder = (fromId: NavTabId, toId: NavTabId) => {
+    if (fromId === toId) return;
+    const fromIdx = pinned.indexOf(fromId);
+    const toIdx = pinned.indexOf(toId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...pinned];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved!);
+    haptics.tap();
+    void updateProfile({ pinnedNavTabs: next });
+  };
+
+  const hideTab = (id: NavTabId) => {
+    if (TAB_META[id].locked) return;
+    haptics.tap();
+    if (selectedId === id) setSelectedId(null);
+    void updateProfile({ pinnedNavTabs: pinned.filter((t) => t !== id) });
+  };
+
+  const addTab = (id: NavTabId) => {
+    if (pinned.includes(id)) return;
+    haptics.tap();
+    void updateProfile({ pinnedNavTabs: [...pinned, id] });
+  };
+
+  const handlePointerDown = (id: NavTabId, e: React.PointerEvent<HTMLDivElement>) => {
+    if (!editing) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartX.current = e.clientX;
+    didDrag.current = false;
+    setDraggingId(id);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!editing || !draggingId) return;
+    if (Math.abs(e.clientX - dragStartX.current) > 8) {
+      didDrag.current = true;
+    }
+    if (!didDrag.current) return;
+
+    for (const candidate of pinned) {
+      if (candidate === draggingId) continue;
+      const el = tabRefs.current[candidate];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (e.clientX >= rect.left && e.clientX <= rect.right) {
+        reorder(draggingId, candidate);
+        dragStartX.current = e.clientX;
+        break;
+      }
+    }
+  };
+
+  const handlePointerEnd = (id: NavTabId) => {
+    if (!editing) return;
+    if (!didDrag.current) {
+      haptics.tap();
+      if (selectedId && selectedId !== id) {
+        reorder(selectedId, id);
+        setSelectedId(null);
+      } else {
+        setSelectedId(selectedId === id ? null : id);
+      }
+    }
+    setDraggingId(null);
+  };
+
   const renderBtn = (id: NavTabId) => {
     const meta = TAB_META[id];
     const Icon = meta.icon;
-    // Highlight "More" if user is viewing an unpinned tab like Recipes
     const isUnpinnedActive = !pinned.includes(activeTab) && id === 'settings';
-    const active = activeTab === id || isUnpinnedActive;
+    const active = !editing && (activeTab === id || isUnpinnedActive);
+    const isDragging = editing && draggingId === id;
+    const isSelected = editing && selectedId === id;
+
+    if (editing) {
+      return (
+        <div
+          key={id}
+          ref={(el) => {
+            tabRefs.current[id] = el;
+          }}
+          onPointerDown={(e) => handlePointerDown(id, e)}
+          onPointerMove={handlePointerMove}
+          onPointerUp={() => handlePointerEnd(id)}
+          onPointerCancel={() => setDraggingId(null)}
+          className={`relative flex flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[10px] font-medium ${
+            isDragging
+              ? 'scale-105 bg-[#7C6CF6]/25 text-white ring-1 ring-[#7C6CF6]'
+              : isSelected
+                ? 'bg-[#7C6CF6]/20 text-white ring-1 ring-[#7C6CF6]'
+                : 'bg-white/[0.04] text-zinc-200 ring-1 ring-white/[0.08]'
+          }`}
+        >
+          {!meta.locked && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                hideTab(id);
+              }}
+              aria-label={`Hide ${meta.label}`}
+              className="absolute -top-1.5 -right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-white/20 bg-[#242836] text-zinc-200 hover:bg-rose-500 hover:text-white"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          <Icon className="h-[19px] w-[19px] text-[#A78BFA]" />
+          <span className="truncate">{meta.label}</span>
+        </div>
+      );
+    }
 
     return (
       <button
@@ -61,27 +196,102 @@ export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps
 
   return (
     <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.08] bg-[#161820] pb-[env(safe-area-inset-bottom)]">
+      {/* Direct-edit tray above the real bottom bar (only while editing) */}
+      {editing && (
+        <div className="mx-auto max-w-2xl border-b border-white/[0.08] bg-[#1B1E28] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-zinc-300">
+              Drag tabs to reorder · Tap × to hide
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedId(null);
+                  void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS });
+                }}
+                className="flex h-8 items-center gap-1 rounded-xl border border-white/10 bg-[#242836] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedId(null);
+                  onDoneEditing?.();
+                }}
+                className="h-8 rounded-xl bg-[#7C6CF6] px-3 text-[11px] font-semibold text-white active:scale-95"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+
+          {hidden.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                Hidden
+              </span>
+              {hidden.map((id) => {
+                const meta = TAB_META[id];
+                const Icon = meta.icon;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => addTab(id)}
+                    className="flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-[#242836] px-2.5 text-xs font-medium text-zinc-200 active:scale-95 hover:border-[#7C6CF6]"
+                  >
+                    <Plus className="h-3 w-3 text-[#A78BFA]" />
+                    <Icon className="h-3.5 w-3.5 text-zinc-400" />
+                    <span>{meta.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-2 py-1.5">
-        <div className="flex items-center justify-around">
+        <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
           {leftTabs.map(renderBtn)}
         </div>
 
-        {/* Crisp MacroFactor-style center + action */}
+        {/* Crisp MacroFactor-style center + action (switches to ✓ Done while editing) */}
         <div className="px-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onQuickAdd();
-            }}
-            aria-label="Log food"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0F1117] shadow-[0_6px_20px_rgba(0,0,0,0.45)] ring-4 ring-[#161820] active:scale-92"
-          >
-            <Plus className="h-6 w-6 stroke-[2.4]" />
-          </button>
+          {editing ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setSelectedId(null);
+                onDoneEditing?.();
+              }}
+              aria-label="Done editing navigation"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_6px_20px_rgba(124,108,246,0.45)] ring-4 ring-[#161820] active:scale-92"
+            >
+              <Check className="h-6 w-6 stroke-[2.5]" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                onQuickAdd();
+              }}
+              aria-label="Log food"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0F1117] shadow-[0_6px_20px_rgba(0,0,0,0.45)] ring-4 ring-[#161820] active:scale-92"
+            >
+              <Plus className="h-6 w-6 stroke-[2.4]" />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center justify-around">
+        <div className={`flex items-center justify-around ${editing ? 'gap-1.5' : ''}`}>
           {rightTabs.map(renderBtn)}
         </div>
       </div>
