@@ -249,7 +249,7 @@ export function BodyView() {
                   haptics.tap();
                   void updateProfile({ dailySteps: s, useManualTdeeKcal: false });
                 }}
-                className={`tabular rounded-xl py-1.5 text-xs font-semibold transition duration-100 active:scale-95 ${
+                className={`tabular rounded-xl py-2.5 text-xs font-semibold active:scale-95 ${
                   currentSteps === s && !profile.useManualTdeeKcal
                     ? 'bg-white text-black'
                     : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
@@ -276,7 +276,7 @@ export function BodyView() {
                   haptics.tap();
                   void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false });
                 }}
-                className={`tabular rounded-xl py-1.5 text-xs font-semibold transition duration-100 active:scale-95 ${
+                className={`tabular rounded-xl py-2.5 text-xs font-semibold active:scale-95 ${
                   currentWorkouts === w && !profile.useManualTdeeKcal
                     ? 'bg-white text-black'
                     : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
@@ -477,7 +477,7 @@ export function BodyView() {
                         haptics.delete();
                         void deleteWeightEntry(w.id);
                       }}
-                      className="text-zinc-600 hover:text-rose-400"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

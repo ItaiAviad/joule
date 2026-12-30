@@ -101,7 +101,7 @@ export function BottomSheet({
                       type="button"
                       onClick={onClose}
                       aria-label="Close"
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.07] text-zinc-400 active:scale-95 hover:text-white"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-zinc-300 active:scale-95 hover:text-white"
                     >
                       <X className="h-4 w-4" />
                     </button>

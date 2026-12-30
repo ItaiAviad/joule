@@ -127,7 +127,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     setSelectedDate(addDays(selectedDate, -7));
                   }}
                   aria-label="Previous week"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -138,7 +138,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     setSelectedDate(addDays(selectedDate, 7));
                   }}
                   aria-label="Next week"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -223,7 +223,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     {d.letter}
                   </span>
                   <span
-                    className={`tabular flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
+                    className={`tabular flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
                       selected
                         ? 'bg-[#7C6CF6] text-white shadow-sm shadow-[#7C6CF6]/30'
                         : isCurrentDay

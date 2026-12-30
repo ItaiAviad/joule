@@ -247,7 +247,7 @@ export function PortionPickerSheet({
                         haptics.tap();
                         setGrams(String(g));
                       }}
-                      className="tabular px-3 py-1.5 text-xs font-medium active:scale-95"
+                      className="tabular px-3.5 py-2 text-xs font-medium active:scale-95"
                     >
                       {g}g
                     </button>
@@ -311,7 +311,7 @@ export function PortionPickerSheet({
                     haptics.tap();
                     setQuantity(String(mult));
                   }}
-                  className={`tabular flex-1 rounded-full border py-1.5 text-xs font-medium transition active:scale-95 ${
+                  className={`tabular flex-1 rounded-full border py-2.5 text-xs font-medium active:scale-95 ${
                     Number(quantity) === mult
                       ? 'border-[#5B8DEF] bg-[#5B8DEF]/15 text-white'
                       : 'border-white/10 bg-white/[0.03] text-zinc-300'

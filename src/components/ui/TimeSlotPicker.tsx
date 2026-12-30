@@ -44,7 +44,7 @@ export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
               haptics.tap();
               onChange(nowHour);
             }}
-            className="rounded-md bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold text-zinc-200 transition duration-100 active:scale-95 hover:bg-white/15"
+            className="rounded-lg bg-white/[0.08] px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 active:scale-95 hover:bg-white/15"
           >
             Now ({formatHour(nowHour)})
           </button>
@@ -63,7 +63,7 @@ export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
                 haptics.tap();
                 onChange(h);
               }}
-              className={`tabular shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition duration-100 active:scale-95 ${
+              className={`tabular shrink-0 rounded-xl px-3 py-2 text-xs font-semibold active:scale-95 ${
                 active
                   ? 'bg-white text-black shadow-sm'
                   : 'border border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:text-zinc-100'

@@ -150,7 +150,7 @@ export function SettingsView({
           haptics.tap();
           setSection('root');
         }}
-        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[#111216] text-zinc-300 transition duration-100 active:scale-95 hover:text-white"
+        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#1C1E26] text-zinc-300 active:scale-95 hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
       </button>
@@ -577,7 +577,7 @@ export function SettingsView({
                       haptics.tap();
                       void updateProfile({ weekStartDay: day });
                     }}
-                    className={`rounded-lg py-1.5 text-[11px] font-semibold ${
+                    className={`rounded-xl py-2.5 text-[11px] font-semibold ${
                       active
                         ? 'bg-white text-black'
                         : 'border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-white'

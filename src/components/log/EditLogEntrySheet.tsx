@@ -146,7 +146,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             onClick={() => void handleDuplicate()}
             aria-label="Duplicate entry"
             title="Duplicate"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 active:scale-95 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-zinc-300 active:scale-95 hover:text-white"
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -155,7 +155,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             onClick={() => void handleDelete()}
             aria-label="Delete entry"
             title="Delete"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

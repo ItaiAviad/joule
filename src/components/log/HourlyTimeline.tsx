@@ -125,7 +125,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
       {/* Consistent section header + actions */}
       <div className="space-y-2">
-        <div className="flex h-8 items-center justify-between px-1">
+        <div className="flex h-9 items-center justify-between px-1">
           <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
             Timeline
           </span>
@@ -134,7 +134,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
               <button
                 type="button"
                 onClick={() => void handleCopyYesterday()}
-                className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#161820] px-2.5 py-1 text-[11px] font-medium text-zinc-200 active:scale-95"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#1C1E26] px-3 text-xs font-medium text-zinc-200 active:scale-95"
               >
                 <Copy className="h-3 w-3 text-[#5B8DEF]" />
                 <span>Copy Yesterday</span>
@@ -143,7 +143,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
             <button
               type="button"
               onClick={() => setShowAllHours((v) => !v)}
-              className="rounded-xl border border-white/10 bg-[#161820] px-2.5 py-1 text-[11px] font-medium text-zinc-300 active:scale-95"
+              className="h-9 rounded-xl border border-white/10 bg-[#1C1E26] px-3 text-xs font-medium text-zinc-300 active:scale-95"
             >
               {showAllHours ? 'Key Hours' : '24h'}
             </button>
@@ -178,7 +178,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                       onAddAtHour(h);
                     }}
                     aria-label={`Add food at ${formatHour(h)}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 active:scale-90 hover:bg-white/[0.07] hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 active:scale-90 hover:bg-white/[0.08] hover:text-white"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -229,7 +229,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                                 void deleteFoodLog(entry.id);
                               }}
                               aria-label="Delete entry"
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

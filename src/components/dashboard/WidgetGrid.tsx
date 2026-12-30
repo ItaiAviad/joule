@@ -253,7 +253,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                       setVisible(item.id, false);
                     }}
                     aria-label={`Hide ${def.title}`}
-                    className="absolute -top-1.5 -left-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#1B1E26] text-zinc-300 shadow hover:bg-rose-500 hover:text-white"
+                    className="absolute -top-2 -left-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#252834] text-zinc-200 shadow hover:bg-rose-500 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -266,7 +266,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                         toggleSpan(item.id);
                       }}
                       aria-label={`Resize ${def.title}`}
-                      className="absolute right-2 bottom-2 z-20 flex h-7 items-center gap-1 rounded-lg border border-white/15 bg-black/85 px-2 text-[10px] font-semibold text-zinc-200 hover:border-[#5B8DEF] hover:text-white"
+                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[11px] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
                     >
                       {item.colSpan === 1 ? (
                         <Maximize2 className="h-3 w-3" />
