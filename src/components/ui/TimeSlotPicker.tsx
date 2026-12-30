@@ -16,14 +16,16 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
  */
 export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const mountedRef = useRef(false);
   const nowHour = currentTimeSlot().hour;
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: mountedRef.current ? 'smooth' : 'instant',
       inline: 'center',
       block: 'nearest',
     });
+    mountedRef.current = true;
   }, [hour]);
 
   return (
