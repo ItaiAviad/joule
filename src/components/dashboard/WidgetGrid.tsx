@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Maximize2, Minimize2, Plus, RotateCcw, X } from 'lucide-react';
+import { Maximize2, Minimize2, Plus, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import {
-  DEFAULT_DASHBOARD_LAYOUT,
   GRID_COLUMNS,
   type DashboardWidgetId,
   type WidgetLayoutItem,
@@ -129,23 +128,6 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
 
   return (
     <div className="space-y-3">
-      {editing && (
-        <div className="flex h-8 items-center justify-end px-0.5">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              setSelectedId(null);
-              void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
-            }}
-            className="flex h-8 items-center gap-1.5 rounded-xl bg-[#1C202E] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>Reset</span>
-          </button>
-        </div>
-      )}
-
       {/* 2-Column True-Square Widget Grid */}
       <div
         className="grid gap-2.5"

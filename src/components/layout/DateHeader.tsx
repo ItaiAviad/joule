@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw } from 'lucide-reac
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
-import type { NavTabId } from '@/types/dashboard';
+import { DEFAULT_DASHBOARD_LAYOUT, type NavTabId } from '@/types/dashboard';
 
 interface DateHeaderProps {
   activeTab: NavTabId;
@@ -20,7 +20,7 @@ const TAB_TITLES: Partial<Record<NavTabId, string>> = {
 };
 
 export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHeaderProps) {
-  const { selectedDate, setSelectedDate, foodLogs, profile } = useAppStore();
+  const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useAppStore();
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;
@@ -59,119 +59,138 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
     activeTab === 'log' ||
     activeTab === 'nutrients';
 
-  if (activeTab === 'dashboard' && editingGrid) {
-    return (
-      <header className="bg-transparent">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-3 pb-2">
-          <div className="flex items-center gap-2">
-            <Pencil className="h-4 w-4 text-[#9D7BFF]" />
-            <span className="text-sm font-semibold text-white">Edit Dashboard</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onToggleEditGrid();
-            }}
-            className="flex items-center gap-1 rounded-full bg-[#7C6CF6] px-3.5 py-1.5 text-xs font-semibold text-white active:scale-95"
-          >
-            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Done</span>
-          </button>
-        </div>
-      </header>
-    );
-  }
+  const isEditingDashboard = activeTab === 'dashboard' && editingGrid;
 
   return (
     <header className="bg-transparent">
       <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
-        {/* Fixed-height top row (zero layout shift) */}
+        {/* Fixed-height top row (zero layout shift in normal or edit mode) */}
         <div className="flex h-9 items-center justify-between gap-2">
-          {showCalendar ? (
-            <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
-              {monthLabel}
-            </span>
-          ) : (
-            <span className="text-[15px] leading-none font-semibold tracking-tight text-white">
-              {TAB_TITLES[activeTab] ?? ''}
-            </span>
-          )}
+          {isEditingDashboard ? (
+            <>
+              <div className="flex min-w-0 items-center gap-2">
+                <Pencil className="h-4 w-4 shrink-0 text-[#9D7BFF]" />
+                <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
+                  Edit Dashboard
+                </span>
+              </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            {activeTab === 'dashboard' && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  onToggleEditGrid();
-                }}
-                aria-label="Edit dashboard"
-                title="Edit Dashboard"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-200 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-            {showCalendar && (
-              <button
-                type="button"
-                tabIndex={isToday ? -1 : 0}
-                aria-hidden={isToday}
-                aria-label="Jump to today"
-                title="Jump to today"
-                onClick={() => {
-                  if (isToday) return;
-                  haptics.tap();
-                  setSelectedDate(today);
-                }}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-[#9D7BFF] shadow-md shadow-black/25 active:scale-95 hover:bg-[#232838] hover:text-white ${
-                  isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
-                }`}
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
-            )}
-            {showCalendar && (
-              <div className="flex items-center rounded-xl bg-[#1B1F2C] p-0.5 shadow-md shadow-black/25">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     haptics.tap();
-                    setSelectedDate(addDays(selectedDate, -7));
+                    void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
                   }}
-                  aria-label="Previous week"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[#1B1F2C] px-3 text-xs font-medium text-zinc-300 active:scale-95 hover:bg-[#242938] hover:text-white"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     haptics.tap();
-                    setSelectedDate(addDays(selectedDate, 7));
+                    onToggleEditGrid();
                   }}
-                  aria-label="Next week"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                  className="flex h-9 items-center gap-1 rounded-xl bg-[#7C6CF6] px-3.5 text-xs font-semibold text-white active:scale-95"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                  <span>Done</span>
                 </button>
               </div>
-            )}
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="flex min-w-0 items-center gap-2">
+                {showCalendar ? (
+                  <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
+                    {monthLabel}
+                  </span>
+                ) : (
+                  <span className="text-[15px] leading-none font-semibold tracking-tight text-white">
+                    {TAB_TITLES[activeTab] ?? ''}
+                  </span>
+                )}
+
+                {activeTab === 'dashboard' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      onToggleEditGrid();
+                    }}
+                    aria-label="Edit dashboard"
+                    title="Edit Dashboard"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {showCalendar && (
+                  <button
+                    type="button"
+                    tabIndex={isToday ? -1 : 0}
+                    aria-hidden={isToday}
+                    aria-label="Jump to today"
+                    title="Jump to today"
+                    onClick={() => {
+                      if (isToday) return;
+                      haptics.tap();
+                      setSelectedDate(today);
+                    }}
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B1F2C] text-[#9D7BFF] shadow-md shadow-black/25 active:scale-95 hover:bg-[#232838] hover:text-white ${
+                      isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
+                    }`}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+                )}
+                {showCalendar && (
+                  <div className="flex items-center rounded-xl bg-[#1B1F2C] p-0.5 shadow-md shadow-black/25">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        setSelectedDate(addDays(selectedDate, -7));
+                      }}
+                      aria-label="Previous week"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        setSelectedDate(addDays(selectedDate, 7));
+                      }}
+                      aria-label="Next week"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Fixed-height 7-day circular weekday strip (swipe left/right to change week) */}
+        {/* Fixed-height 7-day circular weekday strip (stays in place while editing for zero jump) */}
         {showCalendar && (
           <div
             style={{ touchAction: 'pan-y' }}
             onPointerDown={(e) => {
-              if (!e.isPrimary) return;
+              if (isEditingDashboard || !e.isPrimary) return;
               suppressDayClick.current = false;
               weekSwipe.current = { x: e.clientX, y: e.clientY, dragged: false };
             }}
             onPointerMove={(e) => {
-              if (!weekSwipe.current || !e.isPrimary) return;
+              if (isEditingDashboard || !weekSwipe.current || !e.isPrimary) return;
               const dx = e.clientX - weekSwipe.current.x;
               const dy = e.clientY - weekSwipe.current.y;
               if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) {
@@ -181,7 +200,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
             onPointerUp={(e) => {
               const s = weekSwipe.current;
               weekSwipe.current = null;
-              if (!s || !e.isPrimary) return;
+              if (isEditingDashboard || !s || !e.isPrimary) return;
               const dx = e.clientX - s.x;
               const dy = e.clientY - s.y;
               if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
@@ -193,7 +212,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
             onPointerCancel={() => {
               weekSwipe.current = null;
             }}
-            className="mt-1.5 grid h-[52px] grid-cols-7 items-center select-none"
+            className={`mt-1.5 grid h-[52px] grid-cols-7 items-center select-none transition-opacity duration-100 ${
+              isEditingDashboard ? 'pointer-events-none opacity-25' : 'opacity-100'
+            }`}
           >
             {weekDays.map((d) => {
               const selected = d.key === selectedDate;
