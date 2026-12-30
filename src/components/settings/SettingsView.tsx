@@ -320,8 +320,8 @@ export function SettingsView({
                 );
               })}
             </div>
-            <div className="mx-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#7C6CF6] text-white">
-              <Plus className="h-4 w-4" />
+            <div className="mx-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0F1117] shadow">
+              <Plus className="h-4 w-4 stroke-[2.5]" />
             </div>
             <div className="flex items-center justify-around">
               {pinnedTabs.slice(splitIdx).map((id) => {

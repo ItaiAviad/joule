@@ -60,14 +60,14 @@ export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps
   };
 
   return (
-    <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.09] bg-[#161820] pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-1.5 py-1">
+    <nav className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/[0.08] bg-[#161820] pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center px-2 py-1.5">
         <div className="flex items-center justify-around">
           {leftTabs.map(renderBtn)}
         </div>
 
-        {/* Always mathematically dead-center regardless of tab count */}
-        <div className="px-2">
+        {/* Crisp MacroFactor-style center + action */}
+        <div className="px-2.5">
           <button
             type="button"
             onClick={() => {
@@ -75,9 +75,9 @@ export function BottomNav({ activeTab, onSelectTab, onQuickAdd }: BottomNavProps
               onQuickAdd();
             }}
             aria-label="Log food"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#7C6CF6] to-[#6366F1] text-white shadow-lg shadow-[#7C6CF6]/30 active:scale-90"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0F1117] shadow-[0_6px_20px_rgba(0,0,0,0.45)] ring-4 ring-[#161820] active:scale-92"
           >
-            <Plus className="h-5 w-5 stroke-[2.6]" />
+            <Plus className="h-6 w-6 stroke-[2.4]" />
           </button>
         </div>
 
