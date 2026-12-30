@@ -1,4 +1,4 @@
-import { Check, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { haptics } from '@/core/haptics';
 import {
@@ -66,15 +66,16 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
                       key={item.key}
                       type="button"
                       onClick={() => toggle(item.key)}
-                      className={`flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium active:scale-95 ${
+                      className={`flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 ${
                         active
-                          ? 'bg-[#7C6CF6]/25 text-white shadow-sm shadow-[#7C6CF6]/20'
+                          ? 'bg-[#7C6CF6] text-white'
                           : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
                       }`}
                     >
-                      {active && <Check className="h-3.5 w-3.5 text-[#A78BFA]" />}
                       <span>{item.shortLabel}</span>
-                      <span className="text-[10px] text-zinc-500">{item.unit}</span>
+                      <span className={`text-[10px] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
+                        {item.unit}
+                      </span>
                     </button>
                   );
                 })}
