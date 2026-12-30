@@ -52,6 +52,8 @@ export interface UserProfile {
   showNavLabels?: boolean;
   /** Which empty-state sections appear in Add Food search (default ['recent', 'staples']) */
   searchSections?: ('recent' | 'frequent' | 'staples')[];
+  /** Show exact HH:MM timestamps on logged food items (default false) */
+  showExactLogTime?: boolean;
 }
 
 export interface WeightEntry {

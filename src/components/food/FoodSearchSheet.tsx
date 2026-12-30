@@ -118,7 +118,7 @@ export function FoodSearchSheet({
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       date: selectedDate,
       hour: defaultHour ?? slot.hour,
-      minute: defaultHour !== undefined ? 0 : slot.minute,
+      minute: defaultHour !== undefined && defaultHour !== slot.hour ? 0 : slot.minute,
       createdAt: now.toISOString(),
     });
     onClose();

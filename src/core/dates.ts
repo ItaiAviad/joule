@@ -43,6 +43,13 @@ export function formatHour(hour: number): string {
   return `${String(Math.max(0, Math.min(23, Math.floor(hour)))).padStart(2, '0')}:00`;
 }
 
+/** Format exact hour & minute as "08:42" */
+export function formatTime(hour: number, minute: number = 0): string {
+  const h = String(Math.max(0, Math.min(23, Math.floor(hour)))).padStart(2, '0');
+  const m = String(Math.max(0, Math.min(59, Math.floor(minute)))).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 /** Current local hour & minute */
 export function currentTimeSlot(): { hour: number; minute: number } {
   const now = new Date();

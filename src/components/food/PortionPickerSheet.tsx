@@ -165,7 +165,7 @@ export function PortionPickerSheet({
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       date: selectedDate,
       hour,
-      minute: defaultHour !== undefined ? 0 : now.getMinutes(),
+      minute: defaultHour !== undefined && hour !== now.getHours() ? 0 : now.getMinutes(),
       foodId: activeFood.id,
       foodName: activeFood.name,
       foodNameHe: activeFood.nameHe,

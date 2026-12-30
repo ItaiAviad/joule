@@ -512,6 +512,13 @@ export function SettingsView({
             subtitle="Layout and tiles"
             onClick={onStartEditGrid}
           />
+          <Row
+            icon={Clock}
+            title="Exact Log Time"
+            subtitle="Show HH:MM on food entries"
+            badge={profile.showExactLogTime ? 'On' : 'Off'}
+            onClick={() => void updateProfile({ showExactLogTime: !profile.showExactLogTime })}
+          />
           <div>
             <Row
               icon={Calendar}

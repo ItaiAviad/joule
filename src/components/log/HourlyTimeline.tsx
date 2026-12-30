@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { addDays, formatHour } from '@/core/dates';
+import { addDays, formatHour, formatTime } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -350,6 +350,11 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                                 {entry.foodName}
                               </div>
                               <div className="tabular mt-0.5 text-[11px] text-zinc-400">
+                                {profile.showExactLogTime && (
+                                  <span className="text-zinc-300">
+                                    {formatTime(entry.hour, entry.minute)} ·{' '}
+                                  </span>
+                                )}
                                 {entry.servingLabel}
                                 {entry.grams > 0 ? ` · ${entry.grams}g` : ''} · P{entry.nutrients.protein} C
                                 {entry.nutrients.carbs} F{entry.nutrients.fat}
