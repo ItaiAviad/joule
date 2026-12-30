@@ -120,7 +120,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
 
-/* Apple-style continuous curvature squircle corners (progressive enhancement) */
+/* Apple-style continuous curvature corners (smooth ease-in from straight edge) */
 @supports (corner-shape: squircle) {
   .squircle,
   .surface-card,
@@ -128,11 +128,50 @@
   .card-weight,
   .card-expenditure,
   .surface-elevated,
+  [class*='rounded-lg'],
   [class*='rounded-xl'],
   [class*='rounded-2xl'],
   [class*='rounded-3xl'],
-  [class*='rounded-\['] {
+  [class*='rounded-t-3xl'],
+  [class*='rounded-['] {
     corner-shape: squircle;
+  }
+
+  /* Radius compensation: continuous curves visually tighten corners vs circular arcs,
+     so bumping the nominal radius produces authentic iOS/Apple continuous softness */
+  .rounded-lg {
+    border-radius: 10px;
+  }
+  .rounded-xl {
+    border-radius: 16px;
+  }
+  .rounded-2xl {
+    border-radius: 24px;
+  }
+  .rounded-3xl {
+    border-radius: 32px;
+  }
+  .rounded-t-3xl {
+    border-top-left-radius: 32px;
+    border-top-right-radius: 32px;
+  }
+}
+
+/* Prefer exact Apple-like curvature (superellipse 1.65) over sharper squircle (2.0) */
+@supports (corner-shape: superellipse(1.65)) {
+  .squircle,
+  .surface-card,
+  .card-nutrition,
+  .card-weight,
+  .card-expenditure,
+  .surface-elevated,
+  [class*='rounded-lg'],
+  [class*='rounded-xl'],
+  [class*='rounded-2xl'],
+  [class*='rounded-3xl'],
+  [class*='rounded-t-3xl'],
+  [class*='rounded-['] {
+    corner-shape: superellipse(1.65);
   }
 }
 
