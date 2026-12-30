@@ -141,10 +141,10 @@ export function App() {
             key={activeTab}
             className={
               slideDir === 'left'
-                ? 'animate-[slideFromRight_110ms_ease-out]'
+                ? 'animate-[slideFromRight_70ms_ease-out]'
                 : slideDir === 'right'
-                  ? 'animate-[slideFromLeft_110ms_ease-out]'
-                  : 'animate-[fadeIn_80ms_ease-out]'
+                  ? 'animate-[slideFromLeft_70ms_ease-out]'
+                  : ''
             }
           >
             {activeTab === 'dashboard' && (

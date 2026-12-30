@@ -57,7 +57,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   if (activeTab === 'dashboard' && editingGrid) {
     return (
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-[#5B8DEF]" />
@@ -80,7 +80,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black">
       <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-2">
         {/* Compact top row */}
         <div className="flex items-center justify-between">

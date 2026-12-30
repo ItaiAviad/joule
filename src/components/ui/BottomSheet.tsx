@@ -38,16 +38,16 @@ export function BottomSheet({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
+            transition={{ duration: 0.08, ease: 'linear' }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/80"
           />
 
           <motion.div
-            initial={{ y: 36, opacity: 0 }}
+            initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ y: 16, opacity: 0 }}
+            transition={{ duration: 0.1, ease: 'easeOut' }}
             style={{ willChange: 'transform, opacity' }}
             className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-2xl border border-white/10 bg-[#13151B] shadow-2xl sm:rounded-2xl ${
               tall ? 'h-[90dvh]' : 'max-h-[86dvh]'
