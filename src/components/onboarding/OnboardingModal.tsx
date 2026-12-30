@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
 import { toDateKey } from '@/core/dates';
+import {
+  cmToFeetInches,
+  feetInchesToCm,
+  fromKg,
+  toKg,
+  type UnitSystem,
+} from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import type { BiologicalSex } from '@/types/biometric';
 
-const STEP_OPTIONS = [3000, 4000, 6000, 7000, 8000, 10000, 12000, 14000, 16000, 20000].map(
-  (n) => ({ value: n, label: `${n.toLocaleString()} / day` })
-);
 const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
   value: n,
   label: n === 0 ? 'None (0)' : `${n} / week`,
@@ -23,30 +28,99 @@ interface OnboardingModalProps {
 }
 
 /**
- * Fully optional, skippable first-run setup.
+ * Fully optional, skippable body profile setup.
  * User can skip immediately, fill only what they want, or return anytime in Settings.
  */
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   const { profile, updateProfile, upsertWeightEntry } = useAppStore();
+  const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile.unitSystem ?? 'metric');
   const [sex, setSex] = useState<BiologicalSex>(profile.sex ?? 'male');
-  const [age, setAge] = useState(profile.age ? String(profile.age) : '');
+  const [birthDate, setBirthDate] = useState(profile.birthDate ?? '');
   const [heightCm, setHeightCm] = useState(profile.heightCm ? String(profile.heightCm) : '');
-  const [weightKg, setWeightKg] = useState('');
+  const [heightFt, setHeightFt] = useState(() =>
+    profile.heightCm ? String(cmToFeetInches(profile.heightCm).feet) : ''
+  );
+  const [heightIn, setHeightIn] = useState(() =>
+    profile.heightCm ? String(cmToFeetInches(profile.heightCm).inches) : ''
+  );
+  const [weight, setWeight] = useState('');
   const [bf, setBf] = useState(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
-  const [dailySteps, setDailySteps] = useState<number>(resolveDailySteps(profile));
+  const [dailySteps, setDailySteps] = useState<string>(() => String(resolveDailySteps(profile)));
   const [workoutsPerWeek, setWorkoutsPerWeek] = useState<number>(profile.workoutsPerWeek ?? 3);
+
+  useEffect(() => {
+    if (!open) return;
+    const sys: UnitSystem = profile.unitSystem ?? 'metric';
+    setUnitSystem(sys);
+    setSex(profile.sex ?? 'male');
+    setBirthDate(profile.birthDate ?? '');
+    setHeightCm(profile.heightCm ? String(profile.heightCm) : '');
+    if (profile.heightCm) {
+      const fi = cmToFeetInches(profile.heightCm);
+      setHeightFt(String(fi.feet));
+      setHeightIn(String(fi.inches));
+    } else {
+      setHeightFt('');
+      setHeightIn('');
+    }
+    setWeight('');
+    setBf(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
+    setDailySteps(String(resolveDailySteps(profile)));
+    setWorkoutsPerWeek(profile.workoutsPerWeek ?? 3);
+  }, [open, profile]);
+
+  const switchUnitSystem = (next: UnitSystem) => {
+    if (next === unitSystem) return;
+    haptics.tap();
+    if (next === 'imperial') {
+      if (heightCm && Number(heightCm) > 0) {
+        const fi = cmToFeetInches(Number(heightCm));
+        setHeightFt(String(fi.feet));
+        setHeightIn(String(fi.inches));
+      }
+      if (weight && Number(weight) > 0) {
+        setWeight(String(fromKg(Number(weight), 'lb')));
+      }
+    } else {
+      if (heightFt || heightIn) {
+        setHeightCm(String(feetInchesToCm(Number(heightFt) || 0, Number(heightIn) || 0)));
+      }
+      if (weight && Number(weight) > 0) {
+        setWeight(String(fromKg(toKg(Number(weight), 'lb'), 'kg')));
+      }
+    }
+    setUnitSystem(next);
+  };
+
+  const resolvedHeightCm =
+    unitSystem === 'imperial'
+      ? heightFt || heightIn
+        ? feetInchesToCm(Number(heightFt) || 0, Number(heightIn) || 0)
+        : undefined
+      : heightCm
+        ? Number(heightCm)
+        : undefined;
+
+  const resolvedWeightKg =
+    weight && Number(weight) > 0
+      ? unitSystem === 'imperial'
+        ? toKg(Number(weight), 'lb')
+        : Number(weight)
+      : undefined;
+
+  const resolvedSteps = Math.max(0, Number(dailySteps) || 0);
 
   const previewTdee = computeFormulaTdee(
     {
       ...profile,
       sex,
-      age: age ? Number(age) : undefined,
-      heightCm: heightCm ? Number(heightCm) : undefined,
+      birthDate: birthDate || undefined,
+      heightCm: resolvedHeightCm,
       bodyFatPercent: bf ? Number(bf) : undefined,
-      dailySteps,
+      dailySteps: resolvedSteps,
       workoutsPerWeek,
     },
-    weightKg ? Number(weightKg) : undefined
+    resolvedWeightKg
   );
 
   const handleSkip = async () => {
@@ -57,26 +131,28 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
 
   const handleSave = async () => {
     haptics.success();
-    const w = weightKg ? Number(weightKg) : undefined;
     const bfNum = bf ? Number(bf) : undefined;
+    const validBf = bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined;
 
     await updateProfile({
+      unitSystem,
+      weightUnit: unitSystem === 'imperial' ? 'lb' : 'kg',
       sex,
-      age: age ? Number(age) : undefined,
-      heightCm: heightCm ? Number(heightCm) : undefined,
-      bodyFatPercent: bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined,
-      dailySteps,
+      birthDate: birthDate || undefined,
+      heightCm: resolvedHeightCm,
+      bodyFatPercent: validBf,
+      dailySteps: resolvedSteps,
       workoutsPerWeek,
       onboardingDismissed: true,
     });
 
-    if (w && w >= 25 && w <= 350) {
+    if (resolvedWeightKg && resolvedWeightKg >= 25 && resolvedWeightKg <= 350) {
       const today = toDateKey();
       await upsertWeightEntry({
         id: `w_${today}`,
         date: today,
-        weightKg: w,
-        bodyFatPercent: bfNum,
+        weightKg: Math.round(resolvedWeightKg * 100) / 100,
+        bodyFatPercent: validBf,
         createdAt: new Date().toISOString(),
       });
     }
@@ -85,94 +161,171 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   };
 
   const inputCls =
-    'tabular w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none';
+    'tabular h-12 w-full rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
 
   return (
     <BottomSheet
       open={open}
       onClose={() => void handleSkip()}
-      title={`Welcome to ${APP_CONFIG.name}`}
+      size="medium"
+      title={profile.onboardingDismissed ? 'Body Profile' : `Welcome to ${APP_CONFIG.name}`}
       headerRight={
-        <button
-          type="button"
-          onClick={() => void handleSkip()}
-          className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white"
-        >
-          Skip
-        </button>
+        !profile.onboardingDismissed ? (
+          <button
+            type="button"
+            onClick={() => void handleSkip()}
+            className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white"
+          >
+            Skip
+          </button>
+        ) : undefined
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-3.5 pb-2">
+        {/* Sex + Units segmented controls */}
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setSex('male')}
-            className={`rounded-xl border py-2 text-xs font-medium ${
-              sex === 'male'
-                ? 'border-[#5B8DEF] bg-[#5B8DEF]/15 text-white'
-                : 'border-white/10 bg-white/[0.03] text-zinc-400'
-            }`}
-          >
-            Male
-          </button>
-          <button
-            type="button"
-            onClick={() => setSex('female')}
-            className={`rounded-xl border py-2 text-xs font-medium ${
-              sex === 'female'
-                ? 'border-[#5B8DEF] bg-[#5B8DEF]/15 text-white'
-                : 'border-white/10 bg-white/[0.03] text-zinc-400'
-            }`}
-          >
-            Female
-          </button>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#1E2230] p-1">
+            {(['male', 'female'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSex(s);
+                }}
+                className={`h-9 rounded-xl text-xs font-semibold capitalize active:scale-95 ${
+                  sex === s ? 'bg-[#7C6CF6] text-white' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#1E2230] p-1">
+            {(
+              [
+                { id: 'metric', label: 'Metric' },
+                { id: 'imperial', label: 'Imperial' },
+              ] as const
+            ).map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => switchUnitSystem(u.id)}
+                className={`h-9 rounded-xl text-xs font-semibold active:scale-95 ${
+                  unitSystem === u.id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {u.label}
+              </button>
+            ))}
+          </div>
         </div>
 
+        {/* Date of Birth */}
+        <DatePickerRow
+          value={birthDate}
+          onChange={setBirthDate}
+          label="Birth Date"
+          optional
+          emptyLabel="Select"
+          allowYearPicker
+          hideSteppers
+        />
+
+        {/* Height, Weight, BF% */}
         <div className="grid grid-cols-2 gap-2">
-          <input
-            type="number"
-            inputMode="numeric"
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            placeholder="Age (optional)"
-            className={inputCls}
-          />
-          <input
-            type="number"
-            inputMode="numeric"
-            value={heightCm}
-            onChange={(e) => setHeightCm(e.target.value)}
-            placeholder="Height cm (optional)"
-            className={inputCls}
-          />
-          <input
-            type="number"
-            step="0.1"
-            inputMode="decimal"
-            value={weightKg}
-            onChange={(e) => setWeightKg(e.target.value)}
-            placeholder="Weight kg (optional)"
-            className={inputCls}
-          />
+          {unitSystem === 'metric' ? (
+            <div className="relative">
+              <input
+                type="number"
+                inputMode="numeric"
+                value={heightCm}
+                onChange={(e) => setHeightCm(e.target.value)}
+                placeholder="Height (cm)"
+                className={`${inputCls} pr-14`}
+              />
+              {!heightCm && (
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+                  optional
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                type="number"
+                inputMode="numeric"
+                value={heightFt}
+                onChange={(e) => setHeightFt(e.target.value)}
+                placeholder="ft"
+                className={inputCls}
+              />
+              <input
+                type="number"
+                inputMode="numeric"
+                value={heightIn}
+                onChange={(e) => setHeightIn(e.target.value)}
+                placeholder="in"
+                className={inputCls}
+              />
+            </div>
+          )}
+
+          <div className="relative">
+            <input
+              type="number"
+              step="0.1"
+              inputMode="decimal"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder={`Weight (${unitSystem === 'imperial' ? 'lb' : 'kg'})`}
+              className={`${inputCls} pr-14`}
+            />
+            {!weight && (
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+                optional
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="relative">
           <input
             type="number"
             step="0.5"
             inputMode="decimal"
             value={bf}
             onChange={(e) => setBf(e.target.value)}
-            placeholder="Body Fat % (optional)"
-            className={inputCls}
+            placeholder="Body Fat %"
+            className={`${inputCls} pr-16`}
           />
+          {!bf && (
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+              optional
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <FloatingSelect
-            label="Daily Steps"
-            value={dailySteps}
-            displayValue={dailySteps.toLocaleString()}
-            options={STEP_OPTIONS}
-            onChange={setDailySteps}
-          />
+          <div className="rounded-xl bg-white/[0.08] px-3 py-2 focus-within:ring-2 focus-within:ring-[#7C6CF6]/60">
+            <label
+              htmlFor="profile-steps-input"
+              className="block text-[10px] font-medium text-zinc-400"
+            >
+              Daily Steps
+            </label>
+            <input
+              id="profile-steps-input"
+              type="number"
+              min={0}
+              step={500}
+              inputMode="numeric"
+              value={dailySteps}
+              onChange={(e) => setDailySteps(e.target.value)}
+              className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
+            />
+          </div>
           <FloatingSelect
             label="Workouts / Week"
             value={workoutsPerWeek}
@@ -189,7 +342,8 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
               <div>
                 <div className="text-xs font-medium text-zinc-200">Formula TDEE</div>
                 <div className="tabular text-[11px] text-zinc-500">
-                  BMR {previewTdee.bmr} + NEAT {previewTdee.neat} + EAT {previewTdee.eat} + TEF {previewTdee.tef}
+                  BMR {previewTdee.bmr} + NEAT {previewTdee.neat} + EAT {previewTdee.eat} + TEF{' '}
+                  {previewTdee.tef}
                 </div>
               </div>
             </div>
@@ -205,7 +359,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             onClick={() => void handleSave()}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
           >
-            <span>Save Profile</span>
+            <span>Save</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>

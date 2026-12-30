@@ -1,5 +1,5 @@
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
-import type { BodyWeightUnitId } from '@/core/units';
+import type { BodyWeightUnitId, UnitSystem } from '@/core/units';
 
 export type BiologicalSex = 'male' | 'female';
 
@@ -13,6 +13,9 @@ export type ActivityPreset =
 
 export interface UserProfile {
   sex?: BiologicalSex;
+  /** Date of birth (YYYY-MM-DD); used to compute live age */
+  birthDate?: string;
+  /** Legacy numeric age fallback if birthDate is unset */
   age?: number;
   heightCm?: number;
   /** Optional body fat percentage (3..60); enables Katch-McArdle BMR */
@@ -57,6 +60,8 @@ export interface UserProfile {
   showExactLogTime?: boolean;
   /** Preferred body weight display & input unit (default 'kg') */
   weightUnit?: BodyWeightUnitId;
+  /** Global measurement system (default 'metric') */
+  unitSystem?: UnitSystem;
 }
 
 export interface WeightEntry {

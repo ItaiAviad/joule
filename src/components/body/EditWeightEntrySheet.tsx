@@ -215,15 +215,20 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
               </div>
             </div>
             <div className="w-24">
-              <label className="text-[10px] font-medium text-zinc-400 uppercase">Body Fat %</label>
+              <label className="flex items-baseline gap-1 text-[10px] font-medium text-zinc-400 uppercase">
+                <span>BF %</span>
+                <span className="text-[9px] font-normal tracking-normal text-zinc-600 normal-case">
+                  optional
+                </span>
+              </label>
               <input
                 type="number"
                 step="0.5"
                 inputMode="decimal"
                 value={bf}
                 onChange={(e) => setBf(e.target.value)}
-                placeholder="Optional"
-                className="tabular mt-1 h-12 w-full rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
+                placeholder="15"
+                className="tabular mt-1 h-12 w-full rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-600 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
               />
             </div>
           </div>
@@ -231,12 +236,17 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
           <DatePickerRow value={date} onChange={setDate} />
 
           <div>
-            <label className="text-[10px] font-medium text-zinc-400 uppercase">Note</label>
+            <label className="flex items-baseline gap-1 text-[10px] font-medium text-zinc-400 uppercase">
+              <span>Note</span>
+              <span className="text-[9px] font-normal tracking-normal text-zinc-600 normal-case">
+                optional
+              </span>
+            </label>
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Optional note"
+              placeholder="Morning fasted, post-workout..."
               className={inputCls}
             />
           </div>

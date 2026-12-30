@@ -71,3 +71,14 @@ export function formatWeightValue(kg: number, unit: BodyWeightUnitId, decimals?:
   const d = decimals ?? meta.decimals;
   return (kg / meta.kgPerUnit).toFixed(d);
 }
+
+export type UnitSystem = 'metric' | 'imperial';
+
+export function cmToFeetInches(cm: number): { feet: number; inches: number } {
+  const totalInches = Math.round(cm / 2.54);
+  return { feet: Math.floor(totalInches / 12), inches: totalInches % 12 };
+}
+
+export function feetInchesToCm(feet: number, inches: number): number {
+  return Math.round((Math.max(0, feet) * 12 + Math.max(0, inches)) * 2.54);
+}

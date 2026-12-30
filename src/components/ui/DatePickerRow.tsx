@@ -5,9 +5,13 @@ import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 
 interface DatePickerRowProps {
-  value: string; // YYYY-MM-DD
+  value: string; // YYYY-MM-DD (or '' when unset)
   onChange: (next: string) => void;
   label?: string;
+  optional?: boolean;
+  emptyLabel?: string;
+  allowYearPicker?: boolean;
+  hideSteppers?: boolean;
   surface?: 'default' | 'subtle';
 }
 
@@ -17,31 +21,48 @@ export function DatePickerRow({
   value,
   onChange,
   label = 'Date',
+  optional = false,
+  emptyLabel = 'Select',
+  allowYearPicker = false,
+  hideSteppers = false,
   surface = 'default',
 }: DatePickerRowProps) {
   const { profile } = useAppStore();
   const weekStart = profile.weekStartDay ?? 0;
   const today = toDateKey();
+  const hasValue = Boolean(value);
   const activeKey = value || today;
 
   const [open, setOpen] = useState(false);
+  const [pickingYear, setPickingYear] = useState(false);
   const [openAbove, setOpenAbove] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const [viewMonth, setViewMonth] = useState(() => {
-    const d = fromDateKey(activeKey);
+    const d = fromDateKey(hasValue ? activeKey : allowYearPicker ? '1998-01-01' : today);
     return { year: d.getFullYear(), month: d.getMonth() };
   });
+
+  const years = useMemo(() => {
+    const current = new Date().getFullYear();
+    const list: number[] = [];
+    for (let y = current; y >= 1925; y--) list.push(y);
+    return list;
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setPickingYear(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setPickingYear(false);
+      }
     };
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
@@ -78,9 +99,19 @@ export function DatePickerRow({
     day: 'numeric',
   });
 
-  const friendlyLabel = formatDateLabel(activeKey, today);
+  const friendlyLabel = hasValue
+    ? allowYearPicker
+      ? fromDateKey(activeKey).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : formatDateLabel(activeKey, today)
+    : emptyLabel;
   const showShortSub =
-    friendlyLabel === 'Today' || friendlyLabel === 'Yesterday' || friendlyLabel === 'Tomorrow';
+    hasValue &&
+    !allowYearPicker &&
+    (friendlyLabel === 'Today' || friendlyLabel === 'Yesterday' || friendlyLabel === 'Tomorrow');
 
   const shiftMonth = (delta: number) => {
     haptics.tap();
@@ -91,13 +122,16 @@ export function DatePickerRow({
   const toggleOpen = () => {
     haptics.tap();
     if (!open) {
-      const d = fromDateKey(activeKey);
+      const d = fromDateKey(hasValue ? activeKey : allowYearPicker ? '1998-01-01' : today);
       setViewMonth({ year: d.getFullYear(), month: d.getMonth() });
+      setPickingYear(allowYearPicker && !hasValue);
       const rect = rootRef.current?.getBoundingClientRect();
       if (rect) {
         const spaceBelow = window.innerHeight - rect.bottom;
         setOpenAbove(spaceBelow < 300 && rect.top > spaceBelow);
       }
+    } else {
+      setPickingYear(false);
     }
     setOpen((v) => !v);
   };
@@ -115,9 +149,20 @@ export function DatePickerRow({
         >
           <Calendar className="h-4 w-4 shrink-0 text-[#A78BFA]" />
           {label && (
-            <span className="shrink-0 text-[11px] font-medium text-zinc-400">{label}</span>
+            <span className="shrink-0 text-[11px] font-medium text-zinc-400">
+              {label}
+              {optional && !hasValue && (
+                <span className="ml-1 text-[10px] font-normal text-zinc-600">optional</span>
+              )}
+            </span>
           )}
-          <span className="truncate text-xs font-semibold text-white">{friendlyLabel}</span>
+          <span
+            className={`truncate text-xs font-semibold ${
+              hasValue ? 'text-white' : 'font-normal text-zinc-500'
+            }`}
+          >
+            {friendlyLabel}
+          </span>
           {showShortSub && (
             <span className="tabular shrink-0 text-[11px] text-zinc-500">{shortDateSub}</span>
           )}
@@ -128,30 +173,32 @@ export function DatePickerRow({
           />
         </button>
 
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onChange(addDays(activeKey, -1));
-            }}
-            aria-label="Previous day"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onChange(addDays(activeKey, 1));
-            }}
-            aria-label="Next day"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+        {!hideSteppers && (
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                onChange(addDays(activeKey, -1));
+              }}
+              aria-label="Previous day"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                onChange(addDays(activeKey, 1));
+              }}
+              aria-label="Next day"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
 
       {open && (
@@ -171,8 +218,26 @@ export function DatePickerRow({
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-white">{monthTitle}</span>
-              {activeKey !== today && (
+              {allowYearPicker ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setPickingYear((v) => !v);
+                  }}
+                  className="flex items-center gap-1 rounded-xl bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/[0.12]"
+                >
+                  <span>{monthTitle}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 text-zinc-400 transition-transform ${
+                      pickingYear ? 'rotate-180 text-white' : ''
+                    }`}
+                  />
+                </button>
+              ) : (
+                <span className="text-xs font-semibold text-white">{monthTitle}</span>
+              )}
+              {!allowYearPicker && activeKey !== today && (
                 <button
                   type="button"
                   onClick={() => {
@@ -197,42 +262,69 @@ export function DatePickerRow({
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {orderedWeekdays.map((d) => (
-              <div key={d} className="py-1 text-[10px] font-medium text-zinc-500">
-                {d}
-              </div>
-            ))}
-            {calendarCells.map((key, idx) => {
-              if (!key) return <div key={`empty-${idx}`} />;
-              const dayNum = Number(key.slice(-2));
-              const isSelected = key === activeKey;
-              const isToday = key === today;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    onChange(key);
-                    setOpen(false);
-                  }}
-                  className={`tabular relative flex h-8 items-center justify-center rounded-xl text-xs font-medium active:scale-95 ${
-                    isSelected
-                      ? 'bg-[#7C6CF6] font-semibold text-white'
-                      : isToday
-                        ? 'bg-white/[0.1] font-semibold text-white'
-                        : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
-                  }`}
-                >
-                  {dayNum}
-                  {isToday && !isSelected && (
-                    <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#A78BFA]" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {pickingYear ? (
+            <div className="no-scrollbar grid max-h-52 grid-cols-4 gap-1 overflow-y-auto">
+              {years.map((y) => {
+                const active = y === viewMonth.year;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      setViewMonth((prev) => ({ ...prev, year: y }));
+                      setPickingYear(false);
+                    }}
+                    className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
+                      active
+                        ? 'bg-[#7C6CF6] text-white'
+                        : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
+                    }`}
+                  >
+                    {y}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {orderedWeekdays.map((d) => (
+                <div key={d} className="py-1 text-[10px] font-medium text-zinc-500">
+                  {d}
+                </div>
+              ))}
+              {calendarCells.map((key, idx) => {
+                if (!key) return <div key={`empty-${idx}`} />;
+                const dayNum = Number(key.slice(-2));
+                const isSelected = hasValue && key === activeKey;
+                const isToday = key === today;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      onChange(key);
+                      setOpen(false);
+                      setPickingYear(false);
+                    }}
+                    className={`tabular relative flex h-8 items-center justify-center rounded-xl text-xs font-medium active:scale-95 ${
+                      isSelected
+                        ? 'bg-[#7C6CF6] font-semibold text-white'
+                        : isToday
+                          ? 'bg-white/[0.1] font-semibold text-white'
+                          : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                    }`}
+                  >
+                    {dayNum}
+                    {isToday && !isSelected && (
+                      <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#A78BFA]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

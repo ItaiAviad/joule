@@ -55,3 +55,20 @@ export function currentTimeSlot(): { hour: number; minute: number } {
   const now = new Date();
   return { hour: now.getHours(), minute: now.getMinutes() };
 }
+
+/** Compute whole years of age from a YYYY-MM-DD birth date */
+export function computeAgeFromBirthDate(
+  birthDate?: string,
+  ref: Date = new Date()
+): number | undefined {
+  if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return undefined;
+  const [y, m, d] = birthDate.split('-').map(Number);
+  if (!y || !m || !d) return undefined;
+  let age = ref.getFullYear() - y;
+  const monthDiff = ref.getMonth() + 1 - m;
+  if (monthDiff < 0 || (monthDiff === 0 && ref.getDate() < d)) {
+    age -= 1;
+  }
+  if (age < 5 || age > 120) return undefined;
+  return age;
+}

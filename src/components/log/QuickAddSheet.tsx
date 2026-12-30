@@ -72,13 +72,20 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
       title="Quick Add"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-        <input
-          dir="auto"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          placeholder="Label (optional, e.g. Restaurant lunch)"
-          className={inputCls}
-        />
+        <div className="relative">
+          <input
+            dir="auto"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="e.g. Restaurant lunch"
+            className={`${inputCls} pr-16`}
+          />
+          {!label && (
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+              optional
+            </span>
+          )}
+        </div>
 
         <div className="grid grid-cols-2 gap-2">
           <input

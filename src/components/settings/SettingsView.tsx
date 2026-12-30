@@ -15,6 +15,7 @@ import {
   Navigation,
   PieChart,
   RotateCcw,
+  Ruler,
   Sliders,
   Trash2,
   Upload,
@@ -494,7 +495,7 @@ export function SettingsView({
           <Row
             icon={User}
             title="Body Profile"
-            subtitle="Age, height, BF%, activity"
+            subtitle="Birth date, height, BF%, activity"
             onClick={onOpenOnboarding}
           />
         </div>
@@ -517,6 +518,23 @@ export function SettingsView({
             title="Dashboard"
             subtitle="Layout and tiles"
             onClick={onStartEditGrid}
+          />
+          <Row
+            icon={Ruler}
+            title="Units"
+            subtitle={
+              (profile.unitSystem ?? 'metric') === 'imperial'
+                ? 'Imperial (lb, ft/in)'
+                : 'Metric (kg, cm)'
+            }
+            badge={(profile.unitSystem ?? 'metric') === 'imperial' ? 'Imperial' : 'Metric'}
+            onClick={() => {
+              const next = (profile.unitSystem ?? 'metric') === 'imperial' ? 'metric' : 'imperial';
+              void updateProfile({
+                unitSystem: next,
+                weightUnit: next === 'imperial' ? 'lb' : 'kg',
+              });
+            }}
           />
           <Row
             icon={Clock}

@@ -191,13 +191,20 @@ export function CustomFoodSheet({
             className={inputCls}
           />
         </div>
-        <input
-          inputMode="numeric"
-          value={barcode}
-          onChange={(e) => setBarcode(e.target.value)}
-          placeholder="Barcode (optional)"
-          className={inputCls}
-        />
+        <div className="relative">
+          <input
+            inputMode="numeric"
+            value={barcode}
+            onChange={(e) => setBarcode(e.target.value)}
+            placeholder="Barcode"
+            className={`${inputCls} pr-16`}
+          />
+          {!barcode && (
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+              optional
+            </span>
+          )}
+        </div>
 
         {/* Serving definition */}
         <div className="grid grid-cols-2 gap-2">

@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { diffDays } from './dates';
+import { computeAgeFromBirthDate, diffDays } from './dates';
 import type {
   ActivityPreset,
   AdaptiveTdeeResult,
@@ -128,7 +128,7 @@ export function computeFormulaTdee(
     bmr = 370 + 21.6 * leanBodyMassKg;
   } else {
     const heightCm = profile.heightCm ?? 175;
-    const age = profile.age ?? 28;
+    const age = computeAgeFromBirthDate(profile.birthDate) ?? profile.age ?? 28;
     const sexOffset = profile.sex === 'female' ? -161 : 5;
     bmr = 10 * latestWeightKg + 6.25 * heightCm - 5 * age + sexOffset;
   }
