@@ -9,6 +9,7 @@ import { compressImageToDataUrl } from '@/core/images';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
@@ -204,15 +205,12 @@ export function BodyView() {
             </div>
           )}
 
-          <div className="flex items-center justify-between text-[11px] text-zinc-400">
-            <span>Weigh-in date</span>
-            <input
-              type="date"
-              value={weightDate}
-              onChange={(e) => setWeightDate(e.target.value)}
-              className="tabular rounded-lg bg-white/[0.08] px-2.5 py-1 text-[11px] text-zinc-200 focus:outline-none"
-            />
-          </div>
+          <DatePickerRow
+            value={weightDate}
+            onChange={setWeightDate}
+            label="Weigh-in"
+            surface="subtle"
+          />
         </form>
       </div>
 
