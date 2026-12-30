@@ -23,7 +23,8 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;
-  const weekSwipeX = useRef<number | null>(null);
+  const weekSwipe = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
+  const suppressDayClick = useRef(false);
 
   const weekDays = useMemo(() => {
     const sel = fromDateKey(selectedDate);
@@ -103,18 +104,18 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                 type="button"
                 tabIndex={isToday ? -1 : 0}
                 aria-hidden={isToday}
-                title="Jump to Today"
+                aria-label="Jump to today"
+                title="Jump to today"
                 onClick={() => {
                   if (isToday) return;
                   haptics.tap();
                   setSelectedDate(today);
                 }}
-                className={`flex h-8 items-center gap-1 rounded-xl border border-white/10 bg-[#161820] px-2.5 text-[11px] font-medium text-zinc-200 active:scale-95 hover:text-white ${
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#1C1E26] text-[#9D7BFF] active:scale-95 hover:border-[#9D7BFF]/40 hover:text-white ${
                   isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
-                <RotateCcw className="h-3 w-3 text-[#5B8DEF]" />
-                <span>Today</span>
+                <RotateCcw className="h-4 w-4" />
               </button>
             )}
             {showCalendar && (
@@ -164,18 +165,34 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
         {/* Fixed-height 7-day circular weekday strip (swipe left/right to change week) */}
         {showCalendar && (
           <div
+            style={{ touchAction: 'pan-y' }}
             onPointerDown={(e) => {
-              if (e.isPrimary) weekSwipeX.current = e.clientX;
+              if (!e.isPrimary) return;
+              suppressDayClick.current = false;
+              weekSwipe.current = { x: e.clientX, y: e.clientY, dragged: false };
+            }}
+            onPointerMove={(e) => {
+              if (!weekSwipe.current || !e.isPrimary) return;
+              const dx = e.clientX - weekSwipe.current.x;
+              const dy = e.clientY - weekSwipe.current.y;
+              if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) {
+                weekSwipe.current.dragged = true;
+              }
             }}
             onPointerUp={(e) => {
-              const startX = weekSwipeX.current;
-              weekSwipeX.current = null;
-              if (startX === null) return;
-              const dx = e.clientX - startX;
-              if (Math.abs(dx) >= 44) {
+              const s = weekSwipe.current;
+              weekSwipe.current = null;
+              if (!s || !e.isPrimary) return;
+              const dx = e.clientX - s.x;
+              const dy = e.clientY - s.y;
+              if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
+                suppressDayClick.current = true;
                 haptics.tap();
                 setSelectedDate(addDays(selectedDate, dx < 0 ? 7 : -7));
               }
+            }}
+            onPointerCancel={() => {
+              weekSwipe.current = null;
             }}
             className="mt-1.5 grid h-[52px] grid-cols-7 items-center select-none"
           >
@@ -189,6 +206,10 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                   key={d.key}
                   type="button"
                   onClick={() => {
+                    if (suppressDayClick.current) {
+                      suppressDayClick.current = false;
+                      return;
+                    }
                     haptics.tap();
                     setSelectedDate(d.key);
                   }}
