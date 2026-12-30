@@ -280,7 +280,11 @@ export function App() {
           open={customFoodOpen}
           initialBarcode={customFoodBarcode}
           onClose={() => setCustomFoodOpen(false)}
-          onCreated={(food) => {
+          onSaved={(food) => {
+            setCustomFoodOpen(false);
+            showToast(`Saved ${food.name}`);
+          }}
+          onSaveAndLog={(food) => {
             setCustomFoodOpen(false);
             setSelectedFood(food);
           }}

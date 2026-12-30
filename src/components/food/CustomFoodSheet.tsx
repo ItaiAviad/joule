@@ -1,53 +1,131 @@
-import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
-import type { FoodItem } from '@/types/nutrition';
+import type { FoodItem, NutrientProfile } from '@/types/nutrition';
 
 interface CustomFoodSheetProps {
   open: boolean;
   initialBarcode?: string;
   onClose: () => void;
-  onCreated: (food: FoodItem) => void;
+  onSaved: (food: FoodItem) => void;
+  onSaveAndLog: (food: FoodItem) => void;
 }
 
 export function CustomFoodSheet({
   open,
   initialBarcode = '',
   onClose,
-  onCreated,
+  onSaved,
+  onSaveAndLog,
 }: CustomFoodSheetProps) {
   const { upsertCustomFood } = useAppStore();
+
   const [name, setName] = useState('');
   const [nameHe, setNameHe] = useState('');
   const [brand, setBrand] = useState('');
   const [barcode, setBarcode] = useState(initialBarcode);
+
+  // Allow entering nutrition either per 100g or per serving
+  const [basis, setBasis] = useState<'per100g' | 'perServing'>('per100g');
+  const [servingLabel, setServingLabel] = useState('');
+  const [servingGrams, setServingGrams] = useState('');
+
+  // Core macros
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
   const [fiber, setFiber] = useState('');
-  const [servingLabel, setServingLabel] = useState('');
-  const [servingGrams, setServingGrams] = useState('');
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    haptics.success();
+  // Expandable extra label nutrients
+  const [showMore, setShowMore] = useState(false);
+  const [sugar, setSugar] = useState('');
+  const [addedSugar, setAddedSugar] = useState('');
+  const [satFat, setSatFat] = useState('');
+  const [transFat, setTransFat] = useState('');
+  const [cholesterol, setCholesterol] = useState('');
+  const [sodium, setSodium] = useState('');
+  const [potassium, setPotassium] = useState('');
+  const [calcium, setCalcium] = useState('');
+  const [iron, setIron] = useState('');
+  const [caffeine, setCaffeine] = useState('');
 
-    const p = Number(protein) || 0;
-    const c = Number(carbs) || 0;
-    const f = Number(fat) || 0;
-    const cal = calories ? Number(calories) : estimateCaloriesFromMacros(p, c, f);
+  useEffect(() => {
+    if (open) setBarcode(initialBarcode);
+  }, [open, initialBarcode]);
+
+  const p = Number(protein) || 0;
+  const c = Number(carbs) || 0;
+  const f = Number(fat) || 0;
+  const estCal = estimateCaloriesFromMacros(p, c, f);
+
+  const resetForm = () => {
+    setName('');
+    setNameHe('');
+    setBrand('');
+    setBarcode('');
+    setBasis('per100g');
+    setServingLabel('');
+    setServingGrams('');
+    setCalories('');
+    setProtein('');
+    setCarbs('');
+    setFat('');
+    setFiber('');
+    setShowMore(false);
+    setSugar('');
+    setAddedSugar('');
+    setSatFat('');
+    setTransFat('');
+    setCholesterol('');
+    setSodium('');
+    setPotassium('');
+    setCalcium('');
+    setIron('');
+    setCaffeine('');
+  };
+
+  const buildFood = (): FoodItem | null => {
+    if (!name.trim()) return null;
+
+    const sGrams = Number(servingGrams) || 0;
+    const factor = basis === 'perServing' && sGrams > 0 ? 100 / sGrams : 1;
+    const norm = (val: string) => {
+      if (!val.trim()) return undefined;
+      const n = Number(val);
+      return Number.isFinite(n) ? Math.round(n * factor * 10) / 10 : undefined;
+    };
+
+    const rawCal = calories.trim() ? Number(calories) || 0 : estCal;
+    const per100g: NutrientProfile = {
+      calories: Math.round(rawCal * factor),
+      protein: Math.round(p * factor * 10) / 10,
+      carbs: Math.round(c * factor * 10) / 10,
+      fat: Math.round(f * factor * 10) / 10,
+      fiber: Math.round((Number(fiber) || 0) * factor * 10) / 10,
+      sugar: norm(sugar),
+      addedSugar: norm(addedSugar),
+      saturatedFat: norm(satFat),
+      transFat: norm(transFat),
+      cholesterol: norm(cholesterol),
+      sodium: norm(sodium),
+      potassium: norm(potassium),
+      calcium: norm(calcium),
+      iron: norm(iron),
+      caffeine: norm(caffeine),
+    };
 
     const servings: FoodItem['servings'] = [{ id: '100g', label: '100g', grams: 100 }];
-    const sGrams = Number(servingGrams);
-    if (servingLabel.trim() && sGrams > 0) {
+    if (sGrams > 0) {
+      const label = servingLabel.trim()
+        ? `${servingLabel.trim()} (${sGrams}g)`
+        : `1 serving (${sGrams}g)`;
       servings.unshift({
         id: 'custom_serving',
-        label: `${servingLabel.trim()} (${sGrams}g)`,
+        label,
         grams: sGrams,
         isDefault: true,
       });
@@ -55,7 +133,7 @@ export function CustomFoodSheet({
       servings[0]!.isDefault = true;
     }
 
-    const food: FoodItem = {
+    return {
       id: `custom_${Date.now()}`,
       name: name.trim(),
       nameHe: nameHe.trim() || undefined,
@@ -63,49 +141,38 @@ export function CustomFoodSheet({
       barcode: barcode.trim() || undefined,
       source: 'custom',
       isCustom: true,
-      per100g: {
-        calories: Math.round(cal),
-        protein: Math.round(p * 10) / 10,
-        carbs: Math.round(c * 10) / 10,
-        fat: Math.round(f * 10) / 10,
-        fiber: Math.round((Number(fiber) || 0) * 10) / 10,
-      },
+      per100g,
       servings,
       updatedAt: new Date().toISOString(),
     };
+  };
 
+  const handleAction = async (andLog: boolean) => {
+    const food = buildFood();
+    if (!food) return;
+    haptics.success();
     await upsertCustomFood(food);
-    setName('');
-    setNameHe('');
-    setBrand('');
-    setBarcode('');
-    setCalories('');
-    setProtein('');
-    setCarbs('');
-    setFat('');
-    setFiber('');
-    setServingLabel('');
-    setServingGrams('');
-    onCreated(food);
+    resetForm();
+    if (andLog) {
+      onSaveAndLog(food);
+    } else {
+      onSaved(food);
+    }
   };
 
   const inputCls =
-    'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none';
+    'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#7C6CF6] focus:outline-none';
+  const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
 
   return (
-    <BottomSheet
-      open={open}
-      onClose={onClose}
-      title="New Custom Food"
-      subtitle="Enter nutrition per 100g (Hebrew & English supported)"
-    >
-      <form onSubmit={(e) => void handleSave(e)} className="space-y-3">
+    <BottomSheet open={open} onClose={onClose} title="New Food" tall>
+      <div className="space-y-3.5">
+        {/* Identity */}
         <input
-          required
           dir="auto"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Food name (e.g. Protein Bar)"
+          placeholder="Food name"
           className={inputCls}
         />
         <div className="grid grid-cols-2 gap-2">
@@ -113,14 +180,14 @@ export function CustomFoodSheet({
             dir="auto"
             value={nameHe}
             onChange={(e) => setNameHe(e.target.value)}
-            placeholder="Hebrew name (optional)"
+            placeholder="Hebrew name"
             className={inputCls}
           />
           <input
             dir="auto"
             value={brand}
             onChange={(e) => setBrand(e.target.value)}
-            placeholder="Brand (optional)"
+            placeholder="Brand"
             className={inputCls}
           />
         </div>
@@ -132,16 +199,60 @@ export function CustomFoodSheet({
           className={inputCls}
         />
 
-        <div className="pt-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
-          Per 100g
+        {/* Serving definition */}
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            value={servingLabel}
+            onChange={(e) => setServingLabel(e.target.value)}
+            placeholder="Serving (e.g. 1 bar)"
+            className={inputCls}
+          />
+          <input
+            type="number"
+            inputMode="decimal"
+            value={servingGrams}
+            onChange={(e) => setServingGrams(e.target.value)}
+            placeholder="Serving weight (g)"
+            className={`${inputCls} tabular`}
+          />
         </div>
+
+        {/* Nutrition entry basis toggle */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white/[0.04] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setBasis('per100g');
+            }}
+            className={`rounded-lg py-2 text-xs font-semibold ${
+              basis === 'per100g' ? 'bg-white/15 text-white' : 'text-zinc-400'
+            }`}
+          >
+            Per 100g
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setBasis('perServing');
+            }}
+            className={`rounded-lg py-2 text-xs font-semibold ${
+              basis === 'perServing' ? 'bg-white/15 text-white' : 'text-zinc-400'
+            }`}
+          >
+            Per Serving
+          </button>
+        </div>
+
+        {/* Core macros */}
         <div className="grid grid-cols-2 gap-2">
           <input
             type="number"
             inputMode="decimal"
             value={calories}
             onChange={(e) => setCalories(e.target.value)}
-            placeholder="Calories (auto if blank)"
+            placeholder={estCal > 0 ? `Auto: ${estCal} kcal` : 'Calories (kcal)'}
             className={`${inputCls} tabular`}
           />
           <input
@@ -182,34 +293,62 @@ export function CustomFoodSheet({
           />
         </div>
 
-        <div className="pt-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
-          Optional Default Serving
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            value={servingLabel}
-            onChange={(e) => setServingLabel(e.target.value)}
-            placeholder="e.g. 1 bar / 1 scoop"
-            className={inputCls}
-          />
-          <input
-            type="number"
-            inputMode="decimal"
-            value={servingGrams}
-            onChange={(e) => setServingGrams(e.target.value)}
-            placeholder="Serving grams"
-            className={`${inputCls} tabular`}
-          />
+        {/* Collapsible extra label nutrients */}
+        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setShowMore((v) => !v);
+            }}
+            className="flex h-11 w-full items-center justify-between px-3.5 text-xs font-semibold text-zinc-300"
+          >
+            <span>More Nutrients</span>
+            {showMore ? (
+              <ChevronUp className="h-4 w-4 text-zinc-500" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-zinc-500" />
+            )}
+          </button>
+
+          {showMore && (
+            <div className="grid grid-cols-2 gap-2 border-t border-white/[0.06] p-3">
+              <input type="number" step="0.1" value={sugar} onChange={(e) => setSugar(e.target.value)} placeholder="Sugar (g)" className={`${inputCls} tabular`} />
+              <input type="number" step="0.1" value={addedSugar} onChange={(e) => setAddedSugar(e.target.value)} placeholder="Added Sugar (g)" className={`${inputCls} tabular`} />
+              <input type="number" step="0.1" value={satFat} onChange={(e) => setSatFat(e.target.value)} placeholder="Sat Fat (g)" className={`${inputCls} tabular`} />
+              <input type="number" step="0.1" value={transFat} onChange={(e) => setTransFat(e.target.value)} placeholder="Trans Fat (g)" className={`${inputCls} tabular`} />
+              <input type="number" step="1" value={cholesterol} onChange={(e) => setCholesterol(e.target.value)} placeholder="Cholesterol (mg)" className={`${inputCls} tabular`} />
+              <input type="number" step="1" value={sodium} onChange={(e) => setSodium(e.target.value)} placeholder="Sodium (mg)" className={`${inputCls} tabular`} />
+              <input type="number" step="1" value={potassium} onChange={(e) => setPotassium(e.target.value)} placeholder="Potassium (mg)" className={`${inputCls} tabular`} />
+              <input type="number" step="1" value={calcium} onChange={(e) => setCalcium(e.target.value)} placeholder="Calcium (mg)" className={`${inputCls} tabular`} />
+              <input type="number" step="0.1" value={iron} onChange={(e) => setIron(e.target.value)} placeholder="Iron (mg)" className={`${inputCls} tabular`} />
+              <input type="number" step="1" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} placeholder="Caffeine (mg)" className={`${inputCls} tabular`} />
+            </div>
+          )}
         </div>
 
-        <button
-          type="submit"
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98]"
-        >
-          <Check className="h-4 w-4 stroke-[2.5]" />
-          <span>Save & Log Food</span>
-        </button>
-      </form>
+        {/* Save vs Save & Log */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            disabled={!canSubmit}
+            onClick={() => void handleAction(false)}
+            className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+          >
+            <Check className="h-4 w-4" />
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            disabled={!canSubmit}
+            onClick={() => void handleAction(true)}
+            className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>Save &amp; Log</span>
+          </button>
+        </div>
+      </div>
     </BottomSheet>
   );
 }
