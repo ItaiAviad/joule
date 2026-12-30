@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Clock } from 'lucide-react';
 import { currentTimeSlot, formatHour } from '@/core/dates';
 import { haptics } from '@/core/haptics';
@@ -11,25 +11,24 @@ interface TimeSlotPickerProps {
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 /**
- * Tactile horizontal hour-pill strip (replaces clunky native <select>).
- * Auto-centers the active hour and offers a 1-tap "Now" snap.
+ * Tactile horizontal hour-pill strip.
+ * Positions instantly on the selected hour before paint (zero sliding animation).
  */
 export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLButtonElement | null>(null);
-  const mountedRef = useRef(false);
   const nowHour = currentTimeSlot().hour;
 
-  useEffect(() => {
-    activeRef.current?.scrollIntoView({
-      behavior: mountedRef.current ? 'smooth' : 'instant',
-      inline: 'center',
-      block: 'nearest',
-    });
-    mountedRef.current = true;
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const btn = activeRef.current;
+    if (!scroller || !btn) return;
+    const targetLeft = btn.offsetLeft - scroller.clientWidth / 2 + btn.clientWidth / 2;
+    scroller.scrollLeft = Math.max(0, targetLeft);
   }, [hour]);
 
   return (
-    <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#161820] p-3">
+    <div className="space-y-2 rounded-2xl bg-[#1E2230] p-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
           <Clock className="h-3.5 w-3.5 text-zinc-500" />
@@ -51,7 +50,7 @@ export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
         )}
       </div>
 
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+      <div ref={scrollerRef} className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
         {HOURS.map((h) => {
           const active = h === hour;
           return (
@@ -66,7 +65,7 @@ export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
               className={`tabular shrink-0 rounded-xl px-3 py-2 text-xs font-semibold active:scale-95 ${
                 active
                   ? 'bg-white text-black shadow-sm'
-                  : 'border border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:text-zinc-100'
+                  : 'bg-[#262B3C] text-zinc-400 hover:text-zinc-100'
               }`}
             >
               {formatHour(h)}
