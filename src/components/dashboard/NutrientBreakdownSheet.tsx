@@ -67,6 +67,7 @@ export function NutrientBreakdownSheet({
     <BottomSheet
       open={Boolean(nutrient)}
       onClose={onClose}
+      size="medium"
       title={nutrient?.label}
       subtitle={`${dateLabel} · ${dayLogs.length} logged items`}
     >

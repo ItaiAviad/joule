@@ -187,6 +187,7 @@ export function PortionPickerSheet({
     <BottomSheet
       open={Boolean(food)}
       onClose={onClose}
+      size="medium"
       title={activeFood.name}
       subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
     >

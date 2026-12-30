@@ -11,6 +11,7 @@ interface BottomSheetProps {
   headerRight?: ReactNode;
   children: ReactNode;
   tall?: boolean;
+  size?: 'auto' | 'medium' | 'tall';
 }
 
 export function BottomSheet({
@@ -21,8 +22,16 @@ export function BottomSheet({
   headerRight,
   children,
   tall = false,
+  size,
 }: BottomSheetProps) {
   const dragControls = useDragControls();
+  const resolvedSize = size ?? (tall ? 'tall' : 'auto');
+  const heightCls =
+    resolvedSize === 'tall'
+      ? 'h-[90dvh]'
+      : resolvedSize === 'medium'
+        ? 'h-[78dvh]'
+        : 'max-h-[86dvh]';
 
   useEffect(() => {
     if (!open) return;
@@ -74,9 +83,7 @@ export function BottomSheet({
               transition: { duration: 0.16, ease: [0.32, 0.72, 0, 1] },
             }}
             style={{ willChange: 'transform, opacity' }}
-            className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] shadow-[0_-14px_42px_rgba(0,0,0,0.65)] sm:rounded-3xl ${
-              tall ? 'h-[90dvh]' : 'max-h-[86dvh]'
-            }`}
+            className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] shadow-[0_-14px_42px_rgba(0,0,0,0.65)] sm:rounded-3xl ${heightCls}`}
           >
             {/* Swipe-down handle + header zone */}
             <div

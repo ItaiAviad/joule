@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Plus, Trash2 } from 'lucide-react';
+import { Clock, Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { addDays, formatHour, formatTime } from '@/core/dates';
+import { addDays, currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -14,8 +14,6 @@ interface HourlyTimelineProps {
   onAddAtHour: (hour: number) => void;
 }
 
-const DEFAULT_VISIBLE_HOURS = [7, 9, 12, 14, 16, 19, 21];
-
 const EXTRA_NUTRIENT_META = {
   fiber: { label: 'Fiber', unit: 'g' },
   sugar: { label: 'Sugar', unit: 'g' },
@@ -25,8 +23,16 @@ const EXTRA_NUTRIENT_META = {
 } as const;
 
 export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
-  const { foodLogs, selectedDate, targets, profile, addFoodLog, deleteFoodLog, copyFoodLogsToDate } =
-    useAppStore();
+  const {
+    foodLogs,
+    selectedDate,
+    targets,
+    profile,
+    updateProfile,
+    addFoodLog,
+    deleteFoodLog,
+    copyFoodLogsToDate,
+  } = useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
 
@@ -143,9 +149,11 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
 
   const hoursToRender = useMemo(() => {
     if (showAllHours) return Array.from({ length: 24 }, (_, i) => i);
-    const set = new Set<number>([...DEFAULT_VISIBLE_HOURS, ...byHour.keys()]);
-    return Array.from(set).sort((a, b) => a - b);
-  }, [showAllHours, byHour]);
+    const loggedHours = Array.from(byHour.keys()).sort((a, b) => a - b);
+    if (loggedHours.length > 0) return loggedHours;
+    // Empty day: show a single clean slot at current hour (today) or 12:00 (other days)
+    return [selectedDate === toDateKey() ? currentTimeSlot().hour : 12];
+  }, [showAllHours, byHour, selectedDate]);
 
   const totals = sumLogEntries(dayLogs);
   const remaining = targets.calories - totals.calories;
@@ -263,10 +271,33 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
             )}
             <button
               type="button"
-              onClick={() => setShowAllHours((v) => !v)}
-              className="h-9 rounded-xl bg-[#1C202C] px-3 text-xs font-medium text-zinc-300 shadow-sm shadow-black/25 active:scale-95"
+              onClick={() => {
+                haptics.tap();
+                void updateProfile({ showExactLogTime: !profile.showExactLogTime });
+              }}
+              aria-label="Toggle exact timestamps"
+              title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
+              className={`flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium shadow-sm shadow-black/25 active:scale-95 ${
+                profile.showExactLogTime
+                  ? 'bg-[#7C6CF6] text-white'
+                  : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
+              }`}
             >
-              {showAllHours ? 'Key Hours' : '24h'}
+              <Clock className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setShowAllHours((v) => !v);
+              }}
+              className={`h-9 rounded-xl px-3 text-xs font-medium shadow-sm shadow-black/25 active:scale-95 ${
+                showAllHours
+                  ? 'bg-[#7C6CF6] text-white'
+                  : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              24h
             </button>
           </div>
         </div>

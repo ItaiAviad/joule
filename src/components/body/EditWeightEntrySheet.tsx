@@ -87,7 +87,7 @@ export function EditWeightEntrySheet({ entry, onClose }: EditWeightEntrySheetPro
     'tabular mt-1 w-full rounded-xl bg-[#232736] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none';
 
   return (
-    <BottomSheet open={Boolean(entry)} onClose={onClose} title="Edit Weigh-in">
+    <BottomSheet open={Boolean(entry)} onClose={onClose} size="medium" title="Edit Weigh-in">
       {entry && (
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4 pb-2">
           {/* Progress Photo */}

@@ -155,6 +155,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     <BottomSheet
       open={Boolean(entry)}
       onClose={onClose}
+      size="medium"
       title={activeEntry.foodName}
       subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
       headerRight={
