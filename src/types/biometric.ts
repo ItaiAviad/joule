@@ -26,8 +26,10 @@ export interface UserProfile {
   tefPercent: number;
   /** Whether onboarding was completed or skipped */
   onboardingDismissed: boolean;
-  /** User's custom gram presets for fast logging */
+  /** User's global fallback gram presets */
   customGramPresets?: number[];
+  /** Per-food custom gram presets (foodId -> grams[]) */
+  foodGramPresets?: Record<string, number[]>;
   /** Tabs pinned to the bottom navigation bar */
   pinnedNavTabs?: ('dashboard' | 'log' | 'body' | 'recipes' | 'settings')[];
 }
