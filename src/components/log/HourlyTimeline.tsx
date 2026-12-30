@@ -6,6 +6,7 @@ import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import { EditLogEntrySheet } from './EditLogEntrySheet';
 import type { FoodLogEntry } from '@/types/nutrition';
 
 interface HourlyTimelineProps {
@@ -26,6 +27,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
   const { foodLogs, selectedDate, targets, profile, deleteFoodLog, copyFoodLogsToDate } =
     useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
 
   const dayLogs = useMemo(
     () =>
@@ -191,7 +193,14 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                         onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
                       >
                         <div className="surface-elevated flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-                          <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptics.tap();
+                              setEditingEntry(entry);
+                            }}
+                            className="min-w-0 flex-1 text-left"
+                          >
                             <div dir="auto" className="truncate text-[13px] font-medium text-white">
                               {entry.foodName}
                             </div>
@@ -200,12 +209,19 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                               {entry.grams > 0 ? ` · ${entry.grams}g` : ''} · P{entry.nutrients.protein} C
                               {entry.nutrients.carbs} F{entry.nutrients.fat}
                             </div>
-                          </div>
+                          </button>
 
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="tabular text-[13px] font-semibold text-white">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                haptics.tap();
+                                setEditingEntry(entry);
+                              }}
+                              className="tabular text-[13px] font-semibold text-white"
+                            >
                               {entry.nutrients.calories}
-                            </span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -228,6 +244,11 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
           })}
         </div>
       </div>
+
+      <EditLogEntrySheet
+        entry={editingEntry}
+        onClose={() => setEditingEntry(null)}
+      />
     </div>
   );
 }
