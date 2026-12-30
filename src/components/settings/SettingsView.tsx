@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowLeft,
   BookOpen,
+  Calendar,
   ChevronRight,
   Clock,
   Database,
@@ -58,6 +59,7 @@ export function SettingsView({
   } = useAppStore();
 
   const [section, setSection] = useState<SettingsSection>('root');
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [presetsText, setPresetsText] = useState(
     (profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join(', ')
@@ -514,31 +516,45 @@ export function SettingsView({
             tint="bg-[#38BDF8]/18 text-[#38BDF8]"
             onClick={onStartEditGrid}
           />
-          <div className="px-4 py-3">
-            <div className="text-sm font-medium text-zinc-100">Week Starts On</div>
-            <div className="mt-2 grid grid-cols-7 gap-1">
-              {(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).map((label, idx) => {
-                const day = idx as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-                const active = (profile.weekStartDay ?? 0) === day;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      void updateProfile({ weekStartDay: day });
-                    }}
-                    className={`rounded-xl py-2.5 text-[11px] font-semibold ${
-                      active
-                        ? 'bg-white text-black'
-                        : 'bg-[#232736] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+          <div>
+            <Row
+              icon={Calendar}
+              title="Week Starts On"
+              subtitle="Calendar strip start day"
+              badge={
+                (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const)[
+                  profile.weekStartDay ?? 0
+                ]
+              }
+              tint="bg-[#38BDF8]/18 text-[#38BDF8]"
+              onClick={() => setWeekPickerOpen((v) => !v)}
+            />
+            {weekPickerOpen && (
+              <div className="grid grid-cols-7 gap-1 px-4 pb-3">
+                {(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).map((label, idx) => {
+                  const day = idx as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+                  const active = (profile.weekStartDay ?? 0) === day;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        void updateProfile({ weekStartDay: day });
+                        setWeekPickerOpen(false);
+                      }}
+                      className={`rounded-xl py-2.5 text-[11px] font-semibold active:scale-95 ${
+                        active
+                          ? 'bg-white text-black'
+                          : 'bg-[#232736] text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
