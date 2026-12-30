@@ -136,11 +136,11 @@ export function DatePickerRow({
     setOpen((v) => !v);
   };
 
-  const surfaceCls = surface === 'subtle' ? 'bg-black/25' : 'bg-[#1E2230]';
+  const surfaceCls = surface === 'subtle' ? 'bg-black/25' : 'bg-[#232736]';
 
   return (
     <div ref={rootRef} className="relative">
-      <div className={`flex h-12 items-center justify-between gap-2 rounded-2xl px-2.5 ${surfaceCls}`}>
+      <div className={`flex h-12 items-center justify-between gap-2 rounded-xl px-2.5 ${surfaceCls}`}>
         <button
           type="button"
           onClick={toggleOpen}

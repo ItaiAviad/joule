@@ -122,7 +122,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
   };
 
   const inputCls =
-    'tabular mt-1 w-full rounded-xl bg-[#232736] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none';
+    'tabular h-12 w-full rounded-xl bg-[#232736] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
 
   return (
     <BottomSheet
@@ -160,105 +160,105 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
         </div>
       }
     >
-      <form onSubmit={(e) => void handleSave(e)} className="space-y-4 pb-2">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => void handlePickPhoto(e)}
-            className="hidden"
-          />
+      <form onSubmit={(e) => void handleSave(e)} className="space-y-3 pb-2">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => void handlePickPhoto(e)}
+          className="hidden"
+        />
 
-          {photoDataUrl && (
-            <div className="relative overflow-hidden rounded-2xl bg-black/40">
-              <img
-                src={photoDataUrl}
-                alt={`Weigh-in ${date}`}
-                className="max-h-72 w-full object-contain"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setPhotoDataUrl(undefined);
-                }}
-                aria-label="Remove photo"
-                className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-xl bg-black/70 text-rose-400 active:scale-95"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          <div className="grid grid-cols-[1fr_auto] gap-2.5">
-            <div>
-              <label className="text-[10px] font-medium text-zinc-400 uppercase">Weight</label>
-              <div className="mt-1 flex items-center gap-1.5">
-                <input
-                  type="number"
-                  step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
-                  inputMode="decimal"
-                  value={weight}
-                  onChange={(e) => setWeight(e.target.value)}
-                  required
-                  className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
-                />
-                <div className="w-[74px] shrink-0">
-                  <FloatingSelect
-                    compact
-                    align="right"
-                    value={unit}
-                    options={unitOptions}
-                    onChange={handleUnitChange}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="w-24">
-              <label className="flex items-baseline gap-1 text-[10px] font-medium text-zinc-400 uppercase">
-                <span>BF %</span>
-                <span className="text-[9px] font-normal tracking-normal text-zinc-600 normal-case">
-                  optional
-                </span>
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                inputMode="decimal"
-                value={bf}
-                onChange={(e) => setBf(e.target.value)}
-                placeholder="15"
-                className="tabular mt-1 h-12 w-full rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-600 focus:ring-2 focus:ring-[#A78BFA]/60 focus:outline-none"
-              />
-            </div>
+        {photoDataUrl && (
+          <div className="relative overflow-hidden rounded-2xl bg-black/40">
+            <img
+              src={photoDataUrl}
+              alt={`Weigh-in ${date}`}
+              className="max-h-60 w-full object-contain"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setPhotoDataUrl(undefined);
+              }}
+              aria-label="Remove photo"
+              className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-xl bg-black/70 text-rose-400 active:scale-95"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
+        )}
 
-          <DatePickerRow value={date} onChange={setDate} />
-
-          <div>
-            <label className="flex items-baseline gap-1 text-[10px] font-medium text-zinc-400 uppercase">
-              <span>Note</span>
-              <span className="text-[9px] font-normal tracking-normal text-zinc-600 normal-case">
-                optional
-              </span>
-            </label>
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Morning fasted, post-workout..."
-              className={inputCls}
+        {/* Weight + Unit (full-width, zero overflow on any phone) */}
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
+            inputMode="decimal"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+            placeholder={`Weight (${unit})`}
+            required
+            className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#232736] px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+          />
+          <div className="w-[78px] shrink-0">
+            <FloatingSelect
+              compact
+              align="right"
+              value={unit}
+              options={unitOptions}
+              onChange={handleUnitChange}
             />
           </div>
+        </div>
 
+        {/* Date */}
+        <DatePickerRow value={date} onChange={setDate} />
+
+        {/* Body Fat % + Note */}
+        <div className="relative">
+          <input
+            type="number"
+            step="0.5"
+            inputMode="decimal"
+            value={bf}
+            onChange={(e) => setBf(e.target.value)}
+            placeholder="Body Fat %"
+            className={`${inputCls} pr-16`}
+          />
+          {!bf && (
+            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-zinc-600">
+              optional
+            </span>
+          )}
+        </div>
+
+        <div className="relative">
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Note"
+            className={`${inputCls} pr-16`}
+          />
+          {!note && (
+            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-zinc-600">
+              optional
+            </span>
+          )}
+        </div>
+
+        <div className="pt-1">
           <button
             type="submit"
-            className="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
+            className="flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
           >
             <Check className="h-4 w-4 stroke-[2.5]" />
             <span>Save</span>
           </button>
-        </form>
+        </div>
+      </form>
     </BottomSheet>
   );
 }

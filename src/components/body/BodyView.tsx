@@ -86,9 +86,10 @@ export function BodyView() {
             type="button"
             onClick={openNewWeighIn}
             aria-label="Log weigh-in"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#7C6CF6] text-white active:scale-95 hover:bg-[#8B7CF8]"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.1] px-3 text-xs font-semibold text-white active:scale-95 hover:bg-white/[0.16]"
           >
-            <Plus className="h-5 w-5 stroke-[2.5]" />
+            <Plus className="h-3.5 w-3.5 stroke-[2.5] text-[#C4B5FD]" />
+            <span>Weigh-in</span>
           </button>
         </div>
 
