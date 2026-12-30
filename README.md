@@ -1,15 +1,23 @@
-# Joule
+<p align="center">
+  <img src="public/icon.svg" alt="Joule Icon" width="96" height="96" />
+</p>
 
-Lightweight, offline-first, open-source calorie, macro, and adaptive TDEE tracker built as a mobile-first Android PWA.
+<h1 align="center">Joule</h1>
+
+<p align="center">
+  Lightweight, offline-first, open-source calorie, macro, and adaptive TDEE tracker built as a mobile-first Android PWA.
+</p>
+
+---
 
 ## Features
-- **OLED Precision UI:** True black surfaces, hairline borders, tabular numerals, spring bottom sheets, and swipe gestures.
-- **Modular Dashboard:** Drag/reorder, hide, or resize widgets (Calories & Macros, Scale vs. Trend Weight, TDEE Expenditure, Micronutrients, Quick Actions).
-- **Fast Logging:** Barcode scanner (`729...` Israeli groceries + global), recent/frequent quick-repeat, fast gram & serving preset chips, quick-add raw macros, and an hourly food timeline.
-- **Bilingual Food Search:** English-first UI with full RTL-safe Hebrew & English search across Israel MOH BINAT (`data.gov.il`), Open Food Facts Israel, and local custom foods.
-- **Recipes:** Multi-ingredient recipes with automatic per-serving and per-100g macro calculation.
-- **Transparent Weight & TDEE Engine:** Exponentially smoothed trend weight, full Formula TDEE breakdown (BMR via Mifflin-St Jeor or Katch-McArdle with BF%, NEAT, EAT, TEF), and rolling Adaptive Observed TDEE. Manual targets with optional 1-tap presets — zero nagging coaches.
-- **Portable Data:** 1-tap full JSON export/import plus human- and LLM-readable Markdown & CSV exports.
+- **MacroFactor-Inspired Dark UI:** Deep charcoal surfaces, vibrant macro accents, tabular numerals, swipeable bottom sheets, and instant optimistic updates.
+- **Modular Dashboard:** 2-column square-unit grid — tap to reorder, resize (`1×1` / `2×1`), or hide widgets (Nutrition, Weight Trend, Expenditure, Nutrients, Quick Actions).
+- **Fast Logging:** Global barcode scanner (Israel `729...` + EU + US), recent/frequent quick-repeat, auto-converting units (`g`, `oz`, `lb`, `ml`, `tbsp`, `tsp`, `cup`, servings) with per-food saved presets, quick-add macros, and an hourly food timeline.
+- **Bilingual Food Search:** English-first UI with RTL-safe Hebrew & English search across Israel MOH BINAT (`data.gov.il`), Open Food Facts, USDA FoodData Central, and local custom foods.
+- **Full Nutrients & Recipes:** Dedicated collapsible Macros & Nutrients page plus reusable multi-ingredient recipes with automatic per-serving and per-100g calculation.
+- **Transparent Weight & TDEE Engine:** Exponentially smoothed trend weight, steps/workout-based BMR/NEAT/EAT/TEF breakdown (Mifflin-St Jeor or Katch-McArdle with BF%), and confidence-blended Adaptive Observed TDEE.
+- **User-All-Powerful:** Customizable bottom navigation tabs & order, configurable week start day (all 7 days), optional manual targets or 1-tap presets, and 1-tap JSON / Markdown / CSV export.
 
 ## Development
 ```bash
