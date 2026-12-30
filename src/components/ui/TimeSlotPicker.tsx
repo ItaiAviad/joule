@@ -29,25 +29,27 @@ export function TimeSlotPicker({ hour, onChange }: TimeSlotPickerProps) {
 
   return (
     <div className="space-y-2 rounded-2xl bg-[#1E2230] p-3">
-      <div className="flex items-center justify-between">
+      <div className="flex h-7 items-center justify-between">
         <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
           <Clock className="h-3.5 w-3.5 text-zinc-500" />
           <span>Time</span>
           <span className="tabular font-semibold text-white">{formatHour(hour)}</span>
         </div>
 
-        {hour !== nowHour && (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onChange(nowHour);
-            }}
-            className="rounded-lg bg-white/[0.08] px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 active:scale-95 hover:bg-white/15"
-          >
-            Now ({formatHour(nowHour)})
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            onChange(nowHour);
+          }}
+          disabled={hour === nowHour}
+          tabIndex={hour === nowHour ? -1 : 0}
+          className={`h-7 rounded-lg bg-white/[0.08] px-2.5 text-[11px] font-semibold text-zinc-200 transition-opacity duration-100 active:scale-95 hover:bg-white/15 ${
+            hour === nowHour ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
+        >
+          Now ({formatHour(nowHour)})
+        </button>
       </div>
 
       <div ref={scrollerRef} className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
