@@ -39,7 +39,7 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
       <div className="space-y-4 pb-2">
         <div className="flex items-center justify-between">
           <span className="text-xs text-zinc-400">
-            Select nutrients to show on Home ({selected.length} selected).
+            Choose nutrients for Home ({selected.length} selected)
           </span>
           <button
             type="button"

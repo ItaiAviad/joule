@@ -260,7 +260,7 @@ export function FoodSearchSheet({
             </div>
             {combinedResults.length === 0 && !loadingRemote ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-400">
-                <p>No matches found.</p>
+                <p>No matches found</p>
                 <button
                   type="button"
                   onClick={onOpenCustomFood}

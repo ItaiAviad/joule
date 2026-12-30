@@ -148,7 +148,7 @@ export function NutrientBreakdownSheet({
           {/* Contributor Table */}
           {rows.length === 0 ? (
             <div className="rounded-2xl bg-[#222636] px-4 py-8 text-center text-xs text-zinc-400">
-              No logged foods contain {nutrient.label.toLowerCase()} today.
+              No logged foods contain {nutrient.label.toLowerCase()} today
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl bg-[#202433]">

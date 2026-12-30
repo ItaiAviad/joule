@@ -320,7 +320,7 @@ function RecentLogWidget({ onClick }: { onClick: () => void }) {
         <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
       </div>
       {dayLogs.length === 0 ? (
-        <p className="mt-2 text-xs text-zinc-500">No food logged.</p>
+        <p className="mt-2 text-xs text-zinc-500">No food logged</p>
       ) : (
         <div className="mt-2 divide-y divide-white/[0.05]">
           {dayLogs.map((e) => (
