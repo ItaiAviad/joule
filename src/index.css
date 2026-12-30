@@ -27,6 +27,11 @@
   [role="button"] {
     touch-action: manipulation;
     user-select: none;
+    cursor: pointer;
+  }
+
+  button:active:not(:disabled) {
+    filter: brightness(0.92);
   }
 }
 

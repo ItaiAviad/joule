@@ -108,9 +108,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
             </span>
           )}
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             {showCalendar && (
-              <>
+              <div className="flex items-center rounded-xl border border-white/[0.09] bg-[#161820] p-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -118,7 +118,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     setSelectedDate(addDays(selectedDate, -7));
                   }}
                   aria-label="Previous week"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 transition duration-100 active:scale-90 hover:text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -129,11 +129,11 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     setSelectedDate(addDays(selectedDate, 7));
                   }}
                   aria-label="Next week"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 transition duration-100 active:scale-90 hover:text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
-              </>
+              </div>
             )}
 
             {activeTab === 'dashboard' && (
@@ -145,9 +145,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                 }}
                 aria-label="Edit dashboard"
                 title="Edit Dashboard"
-                className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:bg-white/[0.08] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.12] bg-[#181B24] text-zinc-200 active:scale-95 hover:border-white/25 hover:bg-[#202430] hover:text-white"
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <Pencil className="h-4 w-4" />
               </button>
             )}
           </div>
