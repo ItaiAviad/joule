@@ -115,7 +115,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
       </div>
 
       {recipes.length === 0 ? (
-        <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-3xl p-8 text-center">
+        <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
           <BookOpen className="h-7 w-7 text-zinc-600" />
           <p className="text-sm font-medium text-zinc-300">No recipes yet</p>
           <p className="max-w-xs text-xs text-zinc-500">
@@ -148,7 +148,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                         haptics.tap();
                         onLogRecipe(recipeToFoodItem(r));
                       }}
-                      className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition active:scale-95"
+                      className="flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
                     >
                       <Utensils className="h-3.5 w-3.5" />
                       <span>Log</span>

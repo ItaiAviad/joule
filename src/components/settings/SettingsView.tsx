@@ -226,6 +226,49 @@ export function SettingsView({
             />
           </div>
         </div>
+
+        {/* Optional extra nutrients shown in Log summary */}
+        <div className="space-y-2">
+          <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+            Log Bar Nutrients (Max 3)
+          </div>
+          <div className="surface-card flex flex-wrap gap-2 rounded-2xl p-3.5">
+            {(
+              [
+                { id: 'fiber', label: 'Fiber' },
+                { id: 'sugar', label: 'Sugar' },
+                { id: 'sodium', label: 'Sodium' },
+                { id: 'caffeine', label: 'Caffeine' },
+                { id: 'saturatedFat', label: 'Sat Fat' },
+              ] as const
+            ).map((opt) => {
+              const current = profile.pinnedLogNutrients ?? [];
+              const active = current.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    const next = active
+                      ? current.filter((x) => x !== opt.id)
+                      : current.length < 3
+                        ? [...current, opt.id]
+                        : current;
+                    void updateProfile({ pinnedLogNutrients: next });
+                  }}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? 'bg-white text-black'
+                      : 'border border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     );
   }
