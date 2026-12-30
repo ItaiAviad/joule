@@ -32,7 +32,7 @@ export function SwipeRow({ children, onDelete, onCopy }: SwipeRowProps) {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl">
+    <div data-no-tab-swipe="true" className="relative overflow-hidden rounded-2xl">
       {/* Background action cues */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-4 text-xs font-medium">
         <div className="flex items-center gap-1.5 text-emerald-400">

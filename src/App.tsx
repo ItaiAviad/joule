@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAppStore } from '@/store/useAppStore';
+import { haptics } from '@/core/haptics';
+import { DEFAULT_PINNED_TABS } from '@/types/dashboard';
 import { lookupBarcodeUnified } from '@/providers/registry';
 import { DateHeader } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
@@ -22,7 +24,14 @@ import type { FoodItem } from '@/types/nutrition';
 export function App() {
   const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [slideDir, setSlideDir] = useState<'none' | 'left' | 'right'>('none');
   const [editingGrid, setEditingGrid] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number; ignored: boolean } | null>(null);
+
+  const orderedTabs = useMemo<AppTab[]>(() => {
+    const raw = profile.pinnedNavTabs?.length ? profile.pinnedNavTabs : DEFAULT_PINNED_TABS;
+    return Array.from(new Set<AppTab>(['dashboard', ...raw, 'settings']));
+  }, [profile.pinnedNavTabs]);
 
   // Sheets state
   const [searchOpen, setSearchOpen] = useState(false);
@@ -45,9 +54,41 @@ export function App() {
     }
   }, [hydrated, profile.onboardingDismissed]);
 
-  const navigateTab = (tab: AppTab) => {
+  const navigateTab = (tab: AppTab, dir: 'none' | 'left' | 'right' = 'none') => {
     setEditingGrid(false);
+    setSlideDir(dir);
     setActiveTab(tab);
+  };
+
+  const anySheetOpen =
+    searchOpen || barcodeOpen || quickAddOpen || customFoodOpen || Boolean(selectedFood) || onboardingOpen;
+
+  const startSwipe = (x: number, y: number, target: EventTarget | null) => {
+    if (editingGrid || anySheetOpen) return;
+    const el = target as HTMLElement | null;
+    const ignored = Boolean(
+      el?.closest('input, textarea, select, button, [data-no-tab-swipe="true"], .no-scrollbar')
+    );
+    swipeStart.current = { x, y, ignored };
+  };
+
+  const endSwipe = (x: number, y: number) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || start.ignored || editingGrid || anySheetOpen) return;
+    const dx = x - start.x;
+    const dy = y - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+    const idx = orderedTabs.indexOf(activeTab);
+    if (idx === -1) return;
+    if (dx < 0 && idx < orderedTabs.length - 1) {
+      haptics.tap();
+      navigateTab(orderedTabs[idx + 1]!, 'left');
+    } else if (dx > 0 && idx > 0) {
+      haptics.tap();
+      navigateTab(orderedTabs[idx - 1]!, 'right');
+    }
   };
 
   const showToast = (msg: string) => {
@@ -87,8 +128,25 @@ export function App() {
           onToggleEditGrid={() => setEditingGrid((v) => !v)}
         />
 
-        <main className="mx-auto max-w-2xl px-3.5 pt-3.5 pb-28">
-          <div key={activeTab} className="animate-[fadeIn_90ms_ease-out]">
+        <main
+          onPointerDown={(e) => {
+            if (e.isPrimary) startSwipe(e.clientX, e.clientY, e.target);
+          }}
+          onPointerUp={(e) => {
+            if (e.isPrimary) endSwipe(e.clientX, e.clientY);
+          }}
+          className="mx-auto min-h-[calc(100dvh-140px)] max-w-2xl px-3.5 pt-3.5 pb-28"
+        >
+          <div
+            key={activeTab}
+            className={
+              slideDir === 'left'
+                ? 'animate-[slideFromRight_110ms_ease-out]'
+                : slideDir === 'right'
+                  ? 'animate-[slideFromLeft_110ms_ease-out]'
+                  : 'animate-[fadeIn_80ms_ease-out]'
+            }
+          >
             {activeTab === 'dashboard' && (
               <WidgetGrid
                 editing={editingGrid}

@@ -11,14 +11,18 @@ interface DateHeaderProps {
   onToggleEditGrid: () => void;
 }
 
-const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+const TAB_TITLES: Partial<Record<NavTabId, string>> = {
+  recipes: 'Recipes',
+  settings: 'More',
+};
 
 export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHeaderProps) {
   const { selectedDate, setSelectedDate, foodLogs } = useAppStore();
   const today = toDateKey();
   const isToday = selectedDate === today;
 
-  // Build Sun..Sat week containing selectedDate
   const weekDays = useMemo(() => {
     const sel = fromDateKey(selectedDate);
     const startOfWeek = addDays(selectedDate, -sel.getDay());
@@ -27,7 +31,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
       const d = fromDateKey(key);
       return {
         key,
-        weekday: WEEKDAY_SHORT[d.getDay()] ?? '',
+        letter: WEEKDAY_LETTER[d.getDay()] ?? '',
         dayNum: d.getDate(),
       };
     });
@@ -40,7 +44,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
 
   const monthLabel = useMemo(() => {
     return fromDateKey(selectedDate).toLocaleDateString('en-US', {
-      month: 'short',
+      month: 'long',
       year: 'numeric',
     });
   }, [selectedDate]);
@@ -75,62 +79,61 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
     );
   }
 
-  const TAB_TITLES: Partial<Record<NavTabId, string>> = {
-    recipes: 'Recipes',
-    settings: 'More',
-  };
-
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/95 backdrop-blur-md">
       <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-2">
-        {/* Top bar: Clean Month/Week switcher on left, Today + Pencil on right */}
+        {/* Compact top row */}
         <div className="flex items-center justify-between">
           {showCalendar ? (
-            <div className="flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSelectedDate(addDays(selectedDate, -7));
-                }}
-                aria-label="Previous week"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="tabular min-w-[74px] text-center text-sm font-semibold tracking-tight text-white">
+            <div className="flex items-center gap-2">
+              <span className="text-[15px] font-semibold tracking-tight text-white">
                 {monthLabel}
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSelectedDate(addDays(selectedDate, 7));
-                }}
-                aria-label="Next week"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              {!isToday && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedDate(today);
+                  }}
+                  className="rounded-full bg-[#5B8DEF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#5B8DEF] transition duration-100 active:scale-95"
+                >
+                  Today
+                </button>
+              )}
             </div>
           ) : (
-            <span className="px-1 text-base font-semibold tracking-tight text-white">
+            <span className="text-[15px] font-semibold tracking-tight text-white">
               {TAB_TITLES[activeTab] ?? ''}
             </span>
           )}
 
-          <div className="flex items-center gap-1.5">
-            {showCalendar && !isToday && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSelectedDate(today);
-                }}
-                className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition duration-100 active:scale-95 hover:bg-white/15"
-              >
-                Today
-              </button>
+          <div className="flex items-center gap-1">
+            {showCalendar && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedDate(addDays(selectedDate, -7));
+                  }}
+                  aria-label="Previous week"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 transition duration-100 active:scale-90 hover:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedDate(addDays(selectedDate, 7));
+                  }}
+                  aria-label="Next week"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 transition duration-100 active:scale-90 hover:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
             )}
 
             {activeTab === 'dashboard' && (
@@ -142,7 +145,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                 }}
                 aria-label="Edit dashboard"
                 title="Edit Dashboard"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#161820] text-zinc-300 transition duration-100 active:scale-90 hover:border-white/20 hover:text-white"
+                className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition duration-100 active:scale-90 hover:bg-white/[0.08] hover:text-white"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -150,9 +153,9 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
           </div>
         </div>
 
-        {/* MacroFactor-style 7-Day Weekday Strip */}
+        {/* Sleek MacroFactor / Apple Fitness circular weekday strip */}
         {showCalendar && (
-          <div className="mt-2 grid grid-cols-7 gap-1">
+          <div className="mt-2 grid grid-cols-7">
             {weekDays.map((d) => {
               const selected = d.key === selectedDate;
               const isCurrentDay = d.key === today;
@@ -166,29 +169,29 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     haptics.tap();
                     setSelectedDate(d.key);
                   }}
-                  className={`flex flex-col items-center rounded-xl py-1.5 transition duration-100 active:scale-95 ${
-                    selected
-                      ? 'bg-white text-black'
-                      : isCurrentDay
-                        ? 'border border-white/15 bg-white/[0.05] text-white'
-                        : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
-                  }`}
+                  className="flex flex-col items-center gap-1 py-0.5 transition duration-100 active:scale-95"
                 >
                   <span
                     className={`text-[10px] font-medium ${
-                      selected ? 'text-black/65' : 'text-zinc-500'
+                      selected ? 'text-white' : isCurrentDay ? 'text-[#5B8DEF]' : 'text-zinc-500'
                     }`}
                   >
-                    {d.weekday}
+                    {d.letter}
                   </span>
-                  <span className="tabular mt-0.5 text-xs font-semibold">{d.dayNum}</span>
                   <span
-                    className={`mt-1 h-1 w-1 rounded-full ${
-                      hasLogs
-                        ? selected
-                          ? 'bg-black'
-                          : 'bg-[#5B8DEF]'
-                        : 'bg-transparent'
+                    className={`tabular flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition duration-100 ${
+                      selected
+                        ? 'bg-white text-black'
+                        : isCurrentDay
+                          ? 'text-[#5B8DEF] ring-1 ring-[#5B8DEF]/50'
+                          : 'text-zinc-300 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    {d.dayNum}
+                  </span>
+                  <span
+                    className={`h-1 w-1 rounded-full ${
+                      hasLogs ? (selected ? 'bg-white' : 'bg-[#5B8DEF]') : 'bg-transparent'
                     }`}
                   />
                 </button>
