@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { addDays, formatDateLabel, fromDateKey, toDateKey } from '@/core/dates';
+import { addDays, formatCompactDateLabel, formatDateLabel, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -12,6 +12,7 @@ interface DatePickerRowProps {
   emptyLabel?: string;
   allowYearPicker?: boolean;
   hideSteppers?: boolean;
+  compact?: boolean;
   surface?: 'default' | 'subtle';
 }
 
@@ -33,6 +34,7 @@ export function DatePickerRow({
   emptyLabel = 'Select',
   allowYearPicker = false,
   hideSteppers = false,
+  compact = false,
   surface = 'default',
 }: DatePickerRowProps) {
   const { profile } = useAppStore();
@@ -103,15 +105,18 @@ export function DatePickerRow({
   });
 
   const friendlyLabel = hasValue
-    ? allowYearPicker
-      ? fromDateKey(activeKey).toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
-      : formatDateLabel(activeKey, today)
+    ? compact
+      ? formatCompactDateLabel(activeKey, today)
+      : allowYearPicker
+        ? fromDateKey(activeKey).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          })
+        : formatDateLabel(activeKey, today)
     : emptyLabel;
   const showShortSub =
+    !compact &&
     hasValue &&
     !allowYearPicker &&
     (friendlyLabel === 'Today' || friendlyLabel === 'Yesterday' || friendlyLabel === 'Tomorrow');
@@ -143,22 +148,15 @@ export function DatePickerRow({
 
   return (
     <div ref={rootRef} className="relative">
-      <div className={`flex h-12 items-center justify-between gap-2 rounded-xl px-2.5 ${surfaceCls}`}>
+      {compact ? (
         <button
           type="button"
           onClick={toggleOpen}
           aria-expanded={open}
-          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition-colors hover:bg-white/[0.06] active:scale-[0.99]"
+          aria-label="Select date"
+          className={`flex h-11 w-full items-center gap-2 rounded-xl px-3 text-left transition-colors hover:bg-[#2A2F42] active:scale-[0.99] ${surfaceCls}`}
         >
-          <Calendar className="h-4 w-4 shrink-0 text-[#A78BFA]" />
-          {label && (
-            <span className="shrink-0 text-[11px] font-medium text-zinc-400">
-              {label}
-              {optional && !hasValue && (
-                <span className="ml-1 text-[10px] font-normal text-zinc-600">optional</span>
-              )}
-            </span>
-          )}
+          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
           <span
             className={`truncate text-xs font-semibold ${
               hasValue ? 'text-white' : 'font-normal text-zinc-500'
@@ -166,47 +164,80 @@ export function DatePickerRow({
           >
             {friendlyLabel}
           </span>
-          {showShortSub && (
-            <span className="tabular shrink-0 text-[11px] text-zinc-500">{shortDateSub}</span>
-          )}
           <ChevronDown
             className={`ml-auto h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform duration-150 ${
               open ? 'rotate-180 text-white' : ''
             }`}
           />
         </button>
+      ) : (
+        <div className={`flex h-12 items-center justify-between gap-2 rounded-xl px-2.5 ${surfaceCls}`}>
+          <button
+            type="button"
+            onClick={toggleOpen}
+            aria-expanded={open}
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition-colors hover:bg-white/[0.06] active:scale-[0.99]"
+          >
+            <Calendar className="h-4 w-4 shrink-0 text-[#A78BFA]" />
+            {label && (
+              <span className="shrink-0 text-[11px] font-medium text-zinc-400">
+                {label}
+                {optional && !hasValue && (
+                  <span className="ml-1 text-[10px] font-normal text-zinc-600">optional</span>
+                )}
+              </span>
+            )}
+            <span
+              className={`truncate text-xs font-semibold ${
+                hasValue ? 'text-white' : 'font-normal text-zinc-500'
+              }`}
+            >
+              {friendlyLabel}
+            </span>
+            {showShortSub && (
+              <span className="tabular shrink-0 text-[11px] text-zinc-500">{shortDateSub}</span>
+            )}
+            <ChevronDown
+              className={`ml-auto h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform duration-150 ${
+                open ? 'rotate-180 text-white' : ''
+              }`}
+            />
+          </button>
 
-        {!hideSteppers && (
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                onChange(addDays(activeKey, -1));
-              }}
-              aria-label="Previous day"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                onChange(addDays(activeKey, 1));
-              }}
-              aria-label="Next day"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-      </div>
+          {!hideSteppers && (
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onChange(addDays(activeKey, -1));
+                }}
+                aria-label="Previous day"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  onChange(addDays(activeKey, 1));
+                }}
+                aria-label="Next day"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {open && (
         <div
-          className={`absolute right-0 left-0 z-40 rounded-2xl bg-[#222636] p-3 shadow-[0_18px_44px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.06] ${
+          className={`absolute z-40 rounded-2xl bg-[#222636] p-3 shadow-[0_18px_44px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.06] ${
+            compact ? 'left-0 w-[280px] max-w-[calc(100vw-2rem)]' : 'right-0 left-0'
+          } ${
             openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           }`}
         >

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
@@ -21,7 +21,17 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
   const [fiber, setFiber] = useState('');
+  const [logDate, setLogDate] = useState(selectedDate);
   const [hour, setHour] = useState(defaultHour ?? currentTimeSlot().hour);
+  const [minute, setMinute] = useState(currentTimeSlot().minute);
+
+  useEffect(() => {
+    if (!open) return;
+    const slot = currentTimeSlot();
+    setLogDate(selectedDate);
+    setHour(defaultHour ?? slot.hour);
+    setMinute(defaultHour !== undefined && defaultHour !== slot.hour ? 0 : slot.minute);
+  }, [open, selectedDate, defaultHour]);
 
   const p = Number(protein) || 0;
   const c = Number(carbs) || 0;
@@ -35,9 +45,9 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
     const now = new Date();
     await addFoodLog({
       id: `quick_${Date.now()}`,
-      date: selectedDate,
+      date: logDate || selectedDate,
       hour,
-      minute: now.getMinutes(),
+      minute,
       foodId: `quick:${Date.now()}`,
       foodName: label.trim() || 'Quick Add',
       source: 'quick',
@@ -134,7 +144,14 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
           />
         </div>
 
-        <TimeSlotPicker hour={hour} onChange={setHour} />
+        <TimeSlotPicker
+          date={logDate}
+          onChangeDate={setLogDate}
+          hour={hour}
+          minute={minute}
+          onChange={setHour}
+          onChangeMinute={setMinute}
+        />
 
         <button
           type="submit"

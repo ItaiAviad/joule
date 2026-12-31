@@ -6,7 +6,6 @@ import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnit
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { AmountPresetsButton } from '@/components/food/AmountPresetsButton';
@@ -306,14 +305,15 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           </div>
         )}
 
-        {/* Hour, Minute & Date editors */}
+        {/* Compact inline Date + Time row */}
         <TimeSlotPicker
+          date={date}
+          onChangeDate={setDate}
           hour={hour}
           minute={minute}
           onChange={setHour}
           onChangeMinute={setMinute}
         />
-        <DatePickerRow value={date} onChange={setDate} />
 
         <button
           type="button"

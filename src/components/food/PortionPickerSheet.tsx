@@ -39,6 +39,7 @@ export function PortionPickerSheet({
 
   const [unitKey, setUnitKey] = useState<string>('std:g');
   const [amount, setAmount] = useState<string>('100');
+  const [logDate, setLogDate] = useState<string>(selectedDate);
   const [hour, setHour] = useState<number>(defaultHour ?? currentTimeSlot().hour);
   const [minute, setMinute] = useState<number>(currentTimeSlot().minute);
 
@@ -81,9 +82,10 @@ export function PortionPickerSheet({
       setAmount('100');
     }
     const slot = currentTimeSlot();
+    setLogDate(selectedDate);
     setHour(defaultHour ?? slot.hour);
     setMinute(defaultHour !== undefined && defaultHour !== slot.hour ? 0 : slot.minute);
-  }, [food, defaultHour, lastLogForFood]);
+  }, [food, defaultHour, lastLogForFood, selectedDate]);
 
   if (!activeFood) {
     return <BottomSheet open={false} onClose={onClose}>{null}</BottomSheet>;
@@ -172,7 +174,7 @@ export function PortionPickerSheet({
 
     const entry: FoodLogEntry = {
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      date: selectedDate,
+      date: logDate || selectedDate,
       hour,
       minute,
       foodId: activeFood.id,
@@ -278,6 +280,8 @@ export function PortionPickerSheet({
         </div>
 
         <TimeSlotPicker
+          date={logDate}
+          onChangeDate={setLogDate}
           hour={hour}
           minute={minute}
           onChange={setHour}
