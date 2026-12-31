@@ -195,22 +195,50 @@ export function FoodSearchSheet({
       expandable
       title={title}
       headerRight={
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            setShowSectionPicker((v) => !v);
-          }}
-          aria-label="Customize lists"
-          title="Customize lists"
-          className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
-            showSectionPicker
-              ? 'bg-[#7C6CF6] text-white'
-              : 'bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white'
-          }`}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-        </button>
+        <>
+          {onOpenQuickAdd && (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                onOpenQuickAdd();
+              }}
+              aria-label="Quick Macros"
+              title="Quick Macros"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#252119] text-[#FCD34D] active:scale-95 hover:bg-[#2E291F]"
+            >
+              <Zap className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              onOpenCustomFood();
+            }}
+            aria-label="Custom Food"
+            title="Custom Food"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#19232F] text-[#7DD3FC] active:scale-95 hover:bg-[#1F2C3B]"
+          >
+            <PlusCircle className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setShowSectionPicker((v) => !v);
+            }}
+            aria-label="Customize lists"
+            title="Customize lists"
+            className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
+              showSectionPicker
+                ? 'bg-[#7C6CF6] text-white'
+                : 'bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+        </>
       }
     >
       <div className="space-y-3.5">
@@ -240,34 +268,6 @@ export function FoodSearchSheet({
             className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-[#C4B5FD] active:scale-95 hover:bg-[#2B2540]"
           >
             <ScanBarcode className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Color-matched secondary actions (matching Home Quick Add & Search) */}
-        <div className={`grid gap-2 ${onOpenQuickAdd ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          {onOpenQuickAdd && (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                onOpenQuickAdd();
-              }}
-              className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#252119] text-xs font-semibold text-white active:scale-95 hover:bg-[#2E291F]"
-            >
-              <Zap className="h-3.5 w-3.5 text-[#FCD34D]" />
-              <span>Quick Macros</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onOpenCustomFood();
-            }}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#19232F] text-xs font-semibold text-white active:scale-95 hover:bg-[#1F2C3B]"
-          >
-            <PlusCircle className="h-3.5 w-3.5 text-[#7DD3FC]" />
-            <span>Custom Food</span>
           </button>
         </div>
 
