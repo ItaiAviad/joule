@@ -23,7 +23,7 @@ interface EditWeightEntrySheetProps {
 }
 
 export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySheetProps) {
-  const { profile, upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
+  const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
   const [date, setDate] = useState(() => toDateKey());
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<BodyWeightUnitId>(profile.weightUnit ?? 'kg');
@@ -32,6 +32,12 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const weightInputRef = useRef<HTMLInputElement | null>(null);
+
+  const latestWeightEntry = useMemo(() => {
+    if (!weightEntries.length) return undefined;
+    return [...weightEntries].sort((a, b) => b.date.localeCompare(a.date))[0];
+  }, [weightEntries]);
 
   const unitOptions = useMemo(
     () => BODY_WEIGHT_UNITS.map((u) => ({ value: u.id, label: u.label })),
@@ -50,12 +56,23 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       setPhotoDataUrl(entry.photoDataUrl);
     } else {
       setDate(toDateKey());
-      setWeight('');
-      setBf(profile.bodyFatPercent !== undefined ? String(profile.bodyFatPercent) : '');
+      setWeight(
+        latestWeightEntry ? String(fromKg(latestWeightEntry.weightKg, preferred)) : ''
+      );
+      const refBf = latestWeightEntry?.bodyFatPercent ?? profile.bodyFatPercent;
+      setBf(refBf !== undefined ? String(refBf) : '');
       setNote('');
       setPhotoDataUrl(undefined);
     }
-  }, [open, entry, profile.weightUnit, profile.bodyFatPercent]);
+
+    const timer = window.setTimeout(() => {
+      const el = weightInputRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.select();
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent]);
 
   const handleUnitChange = (nextUnit: BodyWeightUnitId) => {
     if (nextUnit === unit) return;
@@ -178,11 +195,16 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
         {/* Weight + Unit (clean placeholder without redundant unit) */}
         <div className="flex items-center gap-2">
           <input
+            ref={weightInputRef}
             type="number"
             step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
             inputMode="decimal"
             value={weight}
-            onFocus={(e) => e.currentTarget.select()}
+            onFocus={(e) => {
+              const el = e.currentTarget;
+              el.select();
+              requestAnimationFrame(() => el.select());
+            }}
             onChange={(e) => setWeight(e.target.value)}
             placeholder="Weight"
             required
