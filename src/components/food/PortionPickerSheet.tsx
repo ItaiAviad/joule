@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
+import { selectInputSilently } from '@/components/ui/inputSelect';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
@@ -215,6 +216,7 @@ export function PortionPickerSheet({
               step="any"
               inputMode="decimal"
               value={amount}
+              onFocus={(e) => selectInputSilently(e.currentTarget)}
               onChange={(e) => setAmount(e.target.value)}
               className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
                 activeUnit.kind === 'standard' && activeUnit.id === 'g' ? 'pr-3.5' : 'pr-16'

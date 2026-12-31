@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Check, Trash2, X } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
+import { selectInputSilently } from '@/components/ui/inputSelect';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { compressImageToDataUrl } from '@/core/images';
 import {
@@ -69,6 +70,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       const el = weightInputRef.current;
       if (!el) return;
       el.focus({ preventScroll: true });
+      selectInputSilently(el);
       const bridge = (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid;
       bridge?.showKeyboard?.();
     }, 220);
@@ -201,6 +203,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
             inputMode="decimal"
             value={weight}
+            onFocus={(e) => selectInputSilently(e.currentTarget)}
             onChange={(e) => setWeight(e.target.value)}
             placeholder="Weight"
             required

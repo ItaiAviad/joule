@@ -3,6 +3,7 @@ import { ChevronDown, Clock } from 'lucide-react';
 import { currentTimeSlot, formatHour, formatTime } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { DatePickerRow } from './DatePickerRow';
+import { selectInputSilently } from './inputSelect';
 
 interface TimeSlotPickerProps {
   hour: number;
@@ -122,6 +123,7 @@ export function TimeSlotPicker({
                   max={59}
                   inputMode="numeric"
                   value={displayMinute}
+                  onFocus={(e) => selectInputSilently(e.currentTarget)}
                   onChange={(e) => {
                     const v = Math.max(0, Math.min(59, Number(e.target.value) || 0));
                     onChangeMinute(v);

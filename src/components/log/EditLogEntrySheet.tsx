@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
+import { selectInputSilently } from '@/components/ui/inputSelect';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
@@ -211,6 +212,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               <input
                 type="number"
                 value={qCal}
+                onFocus={(e) => selectInputSilently(e.currentTarget)}
                 onChange={(e) => setQCal(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -221,6 +223,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qP}
+                onFocus={(e) => selectInputSilently(e.currentTarget)}
                 onChange={(e) => setQP(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -231,6 +234,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qC}
+                onFocus={(e) => selectInputSilently(e.currentTarget)}
                 onChange={(e) => setQC(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -241,6 +245,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qF}
+                onFocus={(e) => selectInputSilently(e.currentTarget)}
                 onChange={(e) => setQF(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -251,6 +256,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qFib}
+                onFocus={(e) => selectInputSilently(e.currentTarget)}
                 onChange={(e) => setQFib(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -264,6 +270,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 step="any"
                 inputMode="decimal"
                 value={amount}
+                onFocus={(e) => selectInputSilently(e.currentTarget)}
                 onChange={(e) => setAmount(e.target.value)}
                 className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
                   unitId === 'g' ? 'pr-3.5' : 'pr-16'
