@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
@@ -18,7 +18,10 @@ interface BottomSheetProps {
   expandable?: boolean;
 }
 
-const EXIT_MS = 115;
+const OPEN_TRANSITION = 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 210ms ease-out';
+const SNAP_TRANSITION = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 200ms ease-out';
+const EXIT_MS = 150;
+const EXIT_TRANSITION = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
 
 type SheetStackEntry = {
   id: number;
@@ -56,7 +59,6 @@ export function BottomSheet({
   expandable = false,
 }: BottomSheetProps) {
   const [rendered, setRendered] = useState(open);
-  const [closing, setClosing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -70,34 +72,85 @@ export function BottomSheet({
     vy: number;
     active: boolean;
     fromHandle: boolean;
-    startHeight: number;
-    baseHeight: number;
+    originOffset: number;
+    restOffset: number;
   } | null>(null);
+
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
 
   useBackHandler(open, () => onBackOrCloseRef.current());
 
-  useEffect(() => {
+  const resolvedSize = size ?? (tall ? 'tall' : 'auto');
+  const baseHeightRatio = resolvedSize === 'tall' ? 0.85 : resolvedSize === 'medium' ? 0.76 : 0.84;
+
+  const getRestOffset = () => {
+    if (!expandable || typeof window === 'undefined') return 0;
+    return Math.round(window.innerHeight * (1 - baseHeightRatio));
+  };
+
+  // Mount synchronously when opening so there is zero React frame delay
+  if (open && !rendered) {
+    setRendered(true);
+    setExpanded(false);
+  }
+
+  // Drive enter/exit purely via GPU transform + opacity transitions (never re-triggering keyframes)
+  useLayoutEffect(() => {
+    if (!rendered) return;
+    const sheet = sheetRef.current;
+    const backdrop = backdropRef.current;
+    if (!sheet || !backdrop) return;
+
     if (open) {
       dismissedByDrag.current = false;
-      setExpanded(false);
-      setRendered(true);
-      setClosing(false);
+      const targetY = expanded ? 0 : getRestOffset();
+
+      // Start offscreen on initial mount, then transition in on the very next frame
+      sheet.style.transition = 'none';
+      sheet.style.transform = 'translate3d(0, 100%, 0)';
+      backdrop.style.transition = 'none';
+      backdrop.style.opacity = '0';
+
+      // Force a single layout read so the initial offscreen position commits before animating
+      sheet.getBoundingClientRect();
+
+      sheet.style.transition = OPEN_TRANSITION;
+      sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
+      backdrop.style.transition = 'opacity 180ms ease-out';
+      backdrop.style.opacity = '1';
       return;
     }
-    if (!rendered) return;
-    setClosing(true);
+
+    // Closing
+    if (!dismissedByDrag.current) {
+      sheet.style.transition = EXIT_TRANSITION;
+      sheet.style.transform = 'translate3d(0, 100%, 0)';
+      backdrop.style.transition = `opacity ${EXIT_MS}ms ease-out`;
+      backdrop.style.opacity = '0';
+    }
+
     const t = window.setTimeout(() => {
       setRendered(false);
-      setClosing(false);
       setExpanded(false);
       dismissedByDrag.current = false;
     }, EXIT_MS);
     return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, rendered]);
 
-  // Register in shared sheet stack for Escape key & browser/Android hardware back gesture
+  // Smoothly transition when expanded toggles via tap on handle
+  useEffect(() => {
+    if (!open || !rendered || !expandable) return;
+    const sheet = sheetRef.current;
+    if (!sheet || dragState.current?.active) return;
+    const targetY = expanded ? 0 : getRestOffset();
+    sheet.style.transition = SNAP_TRANSITION;
+    sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded]);
+
+  // Register in shared sheet stack for Escape key
   useEffect(() => {
     if (!open) return;
     ensureGlobalListeners();
@@ -106,27 +159,15 @@ export function BottomSheet({
       onBackOrClose: () => onBackOrCloseRef.current(),
     };
     sheetStack.push(entry);
-
     return () => {
       const idx = sheetStack.findIndex((s) => s.id === entry.id);
-      if (idx !== -1) {
-        sheetStack.splice(idx, 1);
-      }
+      if (idx !== -1) sheetStack.splice(idx, 1);
     };
   }, [open]);
 
-  // Render synchronously on open (zero extra frame delay)
-  if (open && !rendered) {
-    setRendered(true);
-    setClosing(false);
-    setExpanded(false);
-  }
-
   if (!open && !rendered) return null;
 
-  const resolvedSize = size ?? (tall ? 'tall' : 'auto');
-  const baseHeightRatio = resolvedSize === 'tall' ? 0.85 : resolvedSize === 'medium' ? 0.76 : 0.84;
-  const heightCls = expanded
+  const heightCls = expandable
     ? 'h-[100dvh]'
     : resolvedSize === 'tall'
       ? 'h-[85dvh]'
@@ -134,19 +175,17 @@ export function BottomSheet({
         ? 'h-[76dvh]'
         : 'min-h-[62dvh] max-h-[84dvh]';
 
-  const applyDragTransform = (dy: number) => {
+  const applyDragY = (y: number, restOffset: number) => {
     const sheet = sheetRef.current;
     if (sheet) {
-      sheet.style.animation = 'none';
       sheet.style.transition = 'none';
-      sheet.style.transform = `translate3d(0, ${dy}px, 0)`;
+      sheet.style.transform = `translate3d(0, ${y}px, 0)`;
     }
     const backdrop = backdropRef.current;
     if (backdrop) {
-      backdrop.style.animation = 'none';
       backdrop.style.transition = 'none';
-      const ratio = Math.max(0, 1 - dy / 320);
-      backdrop.style.opacity = String(ratio);
+      const overRest = Math.max(0, y - restOffset);
+      backdrop.style.opacity = String(Math.max(0, 1 - overRest / 320));
     }
   };
 
@@ -156,72 +195,18 @@ export function BottomSheet({
     if (!s || !s.active) return;
 
     const rawDy = s.lastY - s.startY;
+    const currentY = Math.max(0, s.originOffset + rawDy);
     const sheet = sheetRef.current;
     const backdrop = backdropRef.current;
 
-    if (expandable && s.fromHandle && !expanded && rawDy < 0) {
-      if (sheet) {
-        sheet.style.transition =
-          'height 220ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-        sheet.style.height = '';
-        sheet.style.transform = 'translate3d(0, 0, 0)';
-      }
-      if (rawDy < -48 || s.vy < -0.35) {
-        haptics.tap();
-        setExpanded(true);
-      }
-      return;
-    }
+    const overRest = currentY - s.restOffset;
 
-    if (expandable && expanded && rawDy > 0) {
-      const shrinkSpan = Math.max(0, s.startHeight - s.baseHeight);
-      const overflowDy = Math.max(0, rawDy - shrinkSpan);
-      if (overflowDy > 72 || s.vy > 1.1) {
-        dismissedByDrag.current = true;
-        haptics.tap();
-        if (sheet) {
-          sheet.style.transition = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
-          sheet.style.transform = 'translate3d(0, 100%, 0)';
-        }
-        if (backdrop) {
-          backdrop.style.transition = `opacity ${EXIT_MS}ms ease-out`;
-          backdrop.style.opacity = '0';
-        }
-        onClose();
-      } else if (rawDy > 48 || s.vy > 0.35) {
-        haptics.tap();
-        if (sheet) {
-          sheet.style.transition =
-            'height 220ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-          sheet.style.height = '';
-          sheet.style.transform = 'translate3d(0, 0, 0)';
-        }
-        if (backdrop) {
-          backdrop.style.transition = 'opacity 180ms ease-out';
-          backdrop.style.opacity = '1';
-        }
-        setExpanded(false);
-      } else {
-        if (sheet) {
-          sheet.style.transition =
-            'height 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-          sheet.style.height = '';
-          sheet.style.transform = 'translate3d(0, 0, 0)';
-        }
-        if (backdrop) {
-          backdrop.style.transition = 'opacity 180ms ease-out';
-          backdrop.style.opacity = '1';
-        }
-      }
-      return;
-    }
-
-    const dy = Math.max(0, rawDy);
-    if (dy > 64 || s.vy > 0.4) {
+    // 1. Dismiss if pulled well below resting position or flicked down fast
+    if (overRest > 68 || (overRest > 16 && s.vy > 0.45) || (!expandable && s.vy > 0.45 && rawDy > 20)) {
       dismissedByDrag.current = true;
       haptics.tap();
       if (sheet) {
-        sheet.style.transition = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+        sheet.style.transition = EXIT_TRANSITION;
         sheet.style.transform = 'translate3d(0, 100%, 0)';
       }
       if (backdrop) {
@@ -229,16 +214,39 @@ export function BottomSheet({
         backdrop.style.opacity = '0';
       }
       onClose();
-    } else {
+      return;
+    }
+
+    // 2. Expand / collapse snap for expandable sheets
+    if (expandable) {
+      const midpoint = s.restOffset * 0.5;
+      const shouldExpand =
+        s.vy < -0.35 ? true : s.vy > 0.35 ? false : currentY < midpoint;
+
+      if (shouldExpand !== expanded) {
+        haptics.tap();
+        setExpanded(shouldExpand);
+      }
+      const targetY = shouldExpand ? 0 : s.restOffset;
       if (sheet) {
-        sheet.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-        sheet.style.height = '';
-        sheet.style.transform = 'translate3d(0, 0, 0)';
+        sheet.style.transition = SNAP_TRANSITION;
+        sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
       }
       if (backdrop) {
         backdrop.style.transition = 'opacity 180ms ease-out';
         backdrop.style.opacity = '1';
       }
+      return;
+    }
+
+    // 3. Snap back to resting position
+    if (sheet) {
+      sheet.style.transition = SNAP_TRANSITION;
+      sheet.style.transform = 'translate3d(0, 0, 0)';
+    }
+    if (backdrop) {
+      backdrop.style.transition = 'opacity 180ms ease-out';
+      backdrop.style.opacity = '1';
     }
   };
 
@@ -246,18 +254,17 @@ export function BottomSheet({
     if ((e.target as HTMLElement).closest('button')) return;
     handleDragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const now = performance.now();
-    const startHeight = sheetRef.current?.getBoundingClientRect().height ?? 0;
-    const baseHeight = Math.round(window.innerHeight * baseHeightRatio);
+    const restOffset = getRestOffset();
+    const originOffset = expandable && !expanded ? restOffset : 0;
     dragState.current = {
       startY: e.clientY,
       lastY: e.clientY,
-      lastT: now,
+      lastT: performance.now(),
       vy: 0,
       active: true,
       fromHandle: true,
-      startHeight,
-      baseHeight,
+      originOffset,
+      restOffset,
     };
   };
 
@@ -269,61 +276,31 @@ export function BottomSheet({
     s.vy = (e.clientY - s.lastY) / dt;
     s.lastY = e.clientY;
     s.lastT = now;
+
     const rawDy = e.clientY - s.startY;
     if (Math.abs(rawDy) > 6) handleDragged.current = true;
-    const sheet = sheetRef.current;
 
-    if (expandable) {
-      if (!expanded && rawDy < 0) {
-        const nextH = Math.min(window.innerHeight, s.startHeight - rawDy);
-        if (sheet) {
-          sheet.style.animation = 'none';
-          sheet.style.transition = 'none';
-          sheet.style.height = `${nextH}px`;
-          sheet.style.transform = 'translate3d(0, 0, 0)';
-        }
-        return;
-      }
-      if (expanded && rawDy > 0) {
-        const shrinkSpan = Math.max(0, s.startHeight - s.baseHeight);
-        if (rawDy <= shrinkSpan) {
-          if (sheet) {
-            sheet.style.animation = 'none';
-            sheet.style.transition = 'none';
-            sheet.style.height = `${s.startHeight - rawDy}px`;
-            sheet.style.transform = 'translate3d(0, 0, 0)';
-          }
-        } else {
-          if (sheet) sheet.style.height = `${s.baseHeight}px`;
-          applyDragTransform(rawDy - shrinkSpan);
-        }
-        return;
-      }
-      if (expanded && rawDy <= 0) return;
-    }
-
-    if (sheet && sheet.style.height) sheet.style.height = '';
-    applyDragTransform(Math.max(0, rawDy));
+    const nextY = Math.max(0, s.originOffset + rawDy);
+    applyDragY(nextY, s.restOffset);
   };
 
-  // Allow natural pull-down-to-dismiss from the scroll body when already at scrollTop === 0
+  // Smooth pull-down handoff from scroll body when already at scrollTop === 0
   const onBodyTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     if (!el || el.scrollTop > 0) return;
     const touch = e.touches[0];
     if (!touch) return;
-    const now = performance.now();
-    const startHeight = sheetRef.current?.getBoundingClientRect().height ?? 0;
-    const baseHeight = Math.round(window.innerHeight * baseHeightRatio);
+    const restOffset = getRestOffset();
+    const originOffset = expandable && !expanded ? restOffset : 0;
     dragState.current = {
       startY: touch.clientY,
       lastY: touch.clientY,
-      lastT: now,
+      lastT: performance.now(),
       vy: 0,
       active: false,
       fromHandle: false,
-      startHeight,
-      baseHeight,
+      originOffset,
+      restOffset,
     };
   };
 
@@ -349,13 +326,15 @@ export function BottomSheet({
     s.vy = (touch.clientY - s.lastY) / dt;
     s.lastY = touch.clientY;
     s.lastT = now;
-    applyDragTransform(Math.max(0, touch.clientY - s.startY));
+
+    const nextY = Math.max(0, s.originOffset + (touch.clientY - s.startY));
+    applyDragY(nextY, s.restOffset);
   };
 
   const content = (
     <div
       style={{ margin: 0 }}
-      className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expanded ? 'pt-0' : 'pt-6'}`}
+      className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expandable ? 'pt-0' : 'pt-6'}`}
     >
       <div
         ref={backdropRef}
@@ -363,29 +342,22 @@ export function BottomSheet({
           e.preventDefault();
           onClose();
         }}
-        style={{
-          animation: dismissedByDrag.current
-            ? undefined
-            : closing
-              ? `backdropOut ${EXIT_MS}ms ease-in forwards`
-              : 'backdropIn 110ms ease-out both',
-        }}
+        style={{ willChange: 'opacity' }}
         className="fixed inset-0 bg-black/72"
       />
 
       <div
         ref={sheetRef}
         style={{
-          willChange: 'transform, opacity',
-          animation: dismissedByDrag.current
-            ? undefined
-            : closing
-              ? `sheetOut ${EXIT_MS}ms ease-in forwards`
-              : 'sheetIn 140ms cubic-bezier(0.16, 1, 0.3, 1) both',
+          willChange: 'transform',
+          backgroundImage:
+            'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 120px)',
         }}
-        className={`relative z-10 flex w-full max-w-lg flex-col bg-[#23283A]/92 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_40px_rgba(0,0,0,0.58)] backdrop-blur-2xl backdrop-saturate-150 ${expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'} ${heightCls}`}
+        className={`relative z-10 flex w-full max-w-lg flex-col bg-[#222738] pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
+          expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'
+        } ${heightCls}`}
       >
-        {/* Sticky swipe handle + header zone (always anchored above scroll body) */}
+        {/* Sticky swipe handle + header zone */}
         <div
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
@@ -393,7 +365,7 @@ export function BottomSheet({
           onPointerCancel={finishDrag}
           style={{ touchAction: 'none' }}
           className={`shrink-0 cursor-grab select-none active:cursor-grabbing ${
-            expanded ? 'border-b border-white/[0.08] bg-[#24293A]' : ''
+            expanded ? 'bg-[#222738]' : ''
           }`}
         >
           <div
@@ -426,7 +398,7 @@ export function BottomSheet({
                       onBack();
                     }}
                     aria-label="Back"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-300 active:scale-95 hover:bg-white/[0.14] hover:text-white"
+                    className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
@@ -450,7 +422,7 @@ export function BottomSheet({
                   type="button"
                   onClick={onClose}
                   aria-label="Close"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-300 active:scale-95 hover:bg-white/[0.14] hover:text-white"
+                  className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -465,7 +437,10 @@ export function BottomSheet({
           onTouchMove={onBodyTouchMove}
           onTouchEnd={finishDrag}
           onTouchCancel={finishDrag}
-          className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1 pb-4"
+          style={{ overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}
+          className={`no-scrollbar flex-1 overflow-y-auto px-4 pt-1 ${
+            expandable && !expanded ? 'pb-[calc(18dvh+1.5rem)]' : 'pb-6'
+          }`}
         >
           {children}
         </div>
