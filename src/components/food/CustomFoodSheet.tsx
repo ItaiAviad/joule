@@ -213,7 +213,7 @@ export function CustomFoodSheet({
             }}
             aria-label="Scan barcode"
             title="Scan barcode"
-            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#232736] text-[#10E5A5] active:scale-95 hover:bg-[#2B3042]"
+            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-[#C4B5FD] active:scale-95 hover:bg-[#2B2540]"
           >
             <ScanBarcode className="h-4 w-4" />
           </button>

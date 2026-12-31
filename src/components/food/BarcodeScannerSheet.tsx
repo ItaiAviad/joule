@@ -113,10 +113,10 @@ export function BarcodeScannerSheet({
           />
           {/* Target reticle */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-28 w-56 rounded-2xl border-2 border-emerald-400/80 shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
+            <div className="h-28 w-56 rounded-2xl border-2 border-[#A78BFA]/85 shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
           </div>
           {scanning && !cameraError && (
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-[11px] text-emerald-300">
+            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-[11px] text-[#C4B5FD]">
               <Loader2 className="h-3 w-3 animate-spin" />
               <span>Point at barcode</span>
             </div>
