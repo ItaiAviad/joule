@@ -1,7 +1,20 @@
+import { APP_CONFIG } from '@/config/app';
 import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { WidgetLayoutItem } from '@/types/dashboard';
 import type { JouleExportPayload } from '@/types/export';
+
+export const DEFAULT_PROFILE: UserProfile = {
+  bmrFormula: 'auto',
+  activityPreset: 'moderate',
+  eatKcal: 250,
+  tefPercent: APP_CONFIG.defaults.tefPercent,
+  onboardingDismissed: false,
+};
+
+export const DEFAULT_TARGETS: DailyTargets = {
+  ...APP_CONFIG.defaults.targets,
+};
 
 export interface AppSnapshot {
   profile: UserProfile;

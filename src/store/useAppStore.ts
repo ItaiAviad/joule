@@ -1,10 +1,18 @@
 import { create } from 'zustand';
-import { storageAdapter, DEFAULT_PROFILE, DEFAULT_TARGETS } from '@/storage/indexeddb';
+import { DEFAULT_PROFILE, DEFAULT_TARGETS, type StorageAdapter } from '@/storage/adapter';
 import { DEFAULT_DASHBOARD_LAYOUT, type WidgetLayoutItem } from '@/types/dashboard';
 import { toDateKey } from '@/core/dates';
 import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
+
+let storageAdapterPromise: Promise<StorageAdapter> | null = null;
+function getStorageAdapter(): Promise<StorageAdapter> {
+  if (!storageAdapterPromise) {
+    storageAdapterPromise = import('@/storage/indexeddb').then((m) => m.storageAdapter);
+  }
+  return storageAdapterPromise;
+}
 
 interface AppState {
   hydrated: boolean;
@@ -121,10 +129,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   async hydrate() {
     if (get().hydrated) return;
     if (!hydratePromise) {
-      hydratePromise = storageAdapter.loadAll().then((snap) => {
-        set({ ...snap, hydrated: true, bootCached: true });
-        writeBootCache(snap);
-      });
+      hydratePromise = getStorageAdapter()
+        .then((adapter) => adapter.loadAll())
+        .then((snap) => {
+          set({ ...snap, hydrated: true, bootCached: true });
+          writeBootCache(snap);
+        });
     }
     await hydratePromise;
   },
@@ -137,19 +147,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     const next = { ...get().profile, ...patch };
     set({ profile: next });
     writeBootCache(get());
-    await storageAdapter.saveProfile(next);
+    await (await getStorageAdapter()).saveProfile(next);
   },
 
   async updateTargets(targets) {
     set({ targets });
     writeBootCache(get());
-    await storageAdapter.saveTargets(targets);
+    await (await getStorageAdapter()).saveTargets(targets);
   },
 
   async updateDashboardLayout(dashboardLayout) {
     set({ dashboardLayout });
     writeBootCache(get());
-    await storageAdapter.saveDashboardLayout(dashboardLayout);
+    await (await getStorageAdapter()).saveDashboardLayout(dashboardLayout);
   },
 
   async addFoodLog(entry) {
@@ -157,13 +167,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       foodLogs: [entry, ...s.foodLogs.filter((l) => l.id !== entry.id)],
     }));
     writeBootCache(get());
-    await storageAdapter.putFoodLog(entry);
+    await (await getStorageAdapter()).putFoodLog(entry);
   },
 
   async deleteFoodLog(id) {
     set((s) => ({ foodLogs: s.foodLogs.filter((l) => l.id !== id) }));
     writeBootCache(get());
-    await storageAdapter.deleteFoodLog(id);
+    await (await getStorageAdapter()).deleteFoodLog(id);
   },
 
   async copyFoodLogsToDate(entries, targetDate, targetHour) {
@@ -177,7 +187,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
     set((s) => ({ foodLogs: [...clones, ...s.foodLogs] }));
     writeBootCache(get());
-    await Promise.all(clones.map((c) => storageAdapter.putFoodLog(c)));
+    const adapter = await getStorageAdapter();
+    await Promise.all(clones.map((c) => adapter.putFoodLog(c)));
   },
 
   async upsertWeightEntry(entry) {
@@ -188,37 +199,37 @@ export const useAppStore = create<AppState>((set, get) => ({
       ],
     }));
     writeBootCache(get());
-    await storageAdapter.putWeightEntry(entry);
+    await (await getStorageAdapter()).putWeightEntry(entry);
   },
 
   async deleteWeightEntry(id) {
     set((s) => ({ weightEntries: s.weightEntries.filter((w) => w.id !== id) }));
     writeBootCache(get());
-    await storageAdapter.deleteWeightEntry(id);
+    await (await getStorageAdapter()).deleteWeightEntry(id);
   },
 
   async upsertCustomFood(food) {
     set((s) => ({
       customFoods: [food, ...s.customFoods.filter((f) => f.id !== food.id)],
     }));
-    await storageAdapter.putCustomFood(food);
+    await (await getStorageAdapter()).putCustomFood(food);
   },
 
   async deleteCustomFood(id) {
     set((s) => ({ customFoods: s.customFoods.filter((f) => f.id !== id) }));
-    await storageAdapter.deleteCustomFood(id);
+    await (await getStorageAdapter()).deleteCustomFood(id);
   },
 
   async upsertRecipe(recipe) {
     set((s) => ({
       recipes: [recipe, ...s.recipes.filter((r) => r.id !== recipe.id)],
     }));
-    await storageAdapter.putRecipe(recipe);
+    await (await getStorageAdapter()).putRecipe(recipe);
   },
 
   async deleteRecipe(id) {
     set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id) }));
-    await storageAdapter.deleteRecipe(id);
+    await (await getStorageAdapter()).deleteRecipe(id);
   },
 
   async cacheFood(food) {
@@ -226,21 +237,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => ({
       cachedFoods: [food, ...s.cachedFoods.filter((f) => f.id !== food.id)].slice(0, 200),
     }));
-    await storageAdapter.putCachedFood(food);
+    await (await getStorageAdapter()).putCachedFood(food);
   },
 
   async exportBackup() {
-    return storageAdapter.exportData();
+    return (await getStorageAdapter()).exportData();
   },
 
   async importBackup(payload) {
-    await storageAdapter.importData(payload);
-    const snap = await storageAdapter.loadAll();
-    set({ ...snap, hydrated: true });
+    const adapter = await getStorageAdapter();
+    await adapter.importData(payload);
+    const snap = await adapter.loadAll();
+    set({ ...snap, hydrated: true, bootCached: true });
+    writeBootCache(snap);
   },
 
   async resetAllData() {
-    await storageAdapter.clearAll();
+    await (await getStorageAdapter()).clearAll();
     set({
       profile: DEFAULT_PROFILE,
       targets: DEFAULT_TARGETS,
@@ -251,5 +264,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       recipes: [],
       cachedFoods: [],
     });
+    writeBootCache(get());
   },
 }));

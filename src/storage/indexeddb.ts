@@ -7,7 +7,14 @@ import {
 import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
-import type { AppSnapshot, StorageAdapter } from './adapter';
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_TARGETS,
+  type AppSnapshot,
+  type StorageAdapter,
+} from './adapter';
+
+export { DEFAULT_PROFILE, DEFAULT_TARGETS };
 
 interface KvRecord {
   key: string;
@@ -34,18 +41,6 @@ class JouleDatabase extends Dexie {
     });
   }
 }
-
-export const DEFAULT_PROFILE: UserProfile = {
-  bmrFormula: 'auto',
-  activityPreset: 'moderate',
-  eatKcal: 250,
-  tefPercent: APP_CONFIG.defaults.tefPercent,
-  onboardingDismissed: false,
-};
-
-export const DEFAULT_TARGETS: DailyTargets = {
-  ...APP_CONFIG.defaults.targets,
-};
 
 export class IndexedDBStorageAdapter implements StorageAdapter {
   private db = new JouleDatabase();
