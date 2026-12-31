@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookmarkPlus, ChevronDown, X } from 'lucide-react';
+import { ChevronDown, Plus, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 
 interface AmountPresetsButtonProps {
@@ -134,8 +134,8 @@ export function AmountPresetsButton({
               }}
               className="glass-btn mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-[0.76rem] font-medium text-zinc-200 active:scale-95 hover:text-white"
             >
-              <BookmarkPlus className="h-3.5 w-3.5 text-[#A78BFA]" />
-              <span className="tabular">Save {pinGramsValue}g</span>
+              <Plus className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <span className="tabular">Add {pinGramsValue}g preset</span>
             </button>
           )}
         </div>
