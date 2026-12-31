@@ -24,6 +24,7 @@ export function AmountPresetsButton({
   onRemoveSaved,
 }: AmountPresetsButtonProps) {
   const [open, setOpen] = useState(false);
+  const [openAbove, setOpenAbove] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -33,23 +34,40 @@ export function AmountPresetsButton({
         setOpen(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     window.addEventListener('pointerdown', onDown);
-    return () => window.removeEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open]);
+
+  const toggleOpen = () => {
+    haptics.tap();
+    if (!open) {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (rect) {
+        const spaceBelow = window.innerHeight - rect.bottom;
+        setOpenAbove(spaceBelow < 220 && rect.top > spaceBelow);
+      }
+    }
+    setOpen((v) => !v);
+  };
 
   return (
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        onClick={() => {
-          haptics.tap();
-          setOpen((v) => !v);
-        }}
+        onClick={toggleOpen}
+        aria-expanded={open}
         aria-label="Quick presets"
         title="Quick presets"
         className={`flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 ${
           open
-            ? 'bg-[#7C6CF6]/25 text-white'
+            ? 'glass-accent-violet text-white'
             : 'text-zinc-400 hover:bg-white/[0.08] hover:text-white'
         }`}
       >
@@ -59,8 +77,12 @@ export function AmountPresetsButton({
       </button>
 
       {open && (
-        <div className="surface-elevated absolute top-full right-0 z-30 mt-2 w-48 rounded-2xl p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.7)]">
-          <div className="grid grid-cols-3 gap-1">
+        <div
+          className={`absolute right-0 z-40 w-48 rounded-2xl bg-[#1E2333]/95 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_18px_44px_rgba(0,0,0,0.78)] backdrop-blur-2xl backdrop-saturate-150 ${
+            openAbove ? 'bottom-full mb-2' : 'top-full mt-2'
+          }`}
+        >
+          <div className="grid grid-cols-3 gap-1.5">
             {presets.map((val) => {
               const isSelected = currentAmount === val;
               const isPinned = savedPresets.includes(val);

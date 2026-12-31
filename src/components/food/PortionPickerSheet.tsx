@@ -329,7 +329,7 @@ export function PortionPickerSheet({
           onClick={() => void handleLog()}
           disabled={numericGrams <= 0}
           aria-label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
-          className="flex h-12 w-full items-center justify-center rounded-xl bg-[#7C6CF6] text-white active:scale-[0.98] disabled:opacity-40"
+          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-xl text-white active:scale-[0.98] disabled:opacity-40"
         >
           <Check className="h-5 w-5 stroke-[2.6]" />
         </button>

@@ -89,7 +89,7 @@ export function DatePickerRow({
     setOpen((v) => !v);
   };
 
-  const surfaceCls = surface === 'subtle' ? 'bg-black/25' : 'bg-[#31374B]';
+  const surfaceCls = surface === 'subtle' ? 'glass-input' : 'glass-btn';
 
   return (
     <div ref={rootRef} className="relative">
@@ -99,7 +99,7 @@ export function DatePickerRow({
           onClick={toggleOpen}
           aria-expanded={open}
           aria-label="Select date"
-          className={`flex h-11 w-full items-center gap-2 rounded-xl px-3 text-left transition-colors hover:bg-[#2A2F42] active:scale-[0.99] ${surfaceCls}`}
+          className={`flex h-11 w-full items-center gap-2 rounded-xl px-3 text-left active:scale-[0.99] ${surfaceCls}`}
         >
           <Calendar className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
           <span
