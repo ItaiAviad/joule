@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { CalendarPanel } from '@/components/ui/CalendarPanel';
 import { DEFAULT_DASHBOARD_LAYOUT, type NavTabId } from '@/types/dashboard';
 
 interface DateHeaderProps {
@@ -51,6 +52,26 @@ export function DateHeader({
   const weekStartDay = profile.weekStartDay ?? 0;
   const weekSwipe = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const suppressDayClick = useRef(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const calendarPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (calendarPopoverRef.current && !calendarPopoverRef.current.contains(e.target as Node)) {
+        setCalendarOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCalendarOpen(false);
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [calendarOpen]);
 
   const weekDays = useMemo(() => {
     const sel = fromDateKey(selectedDate);
@@ -88,7 +109,7 @@ export function DateHeader({
 
   return (
     <header className="bg-transparent">
-      <div className="mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
+      <div ref={calendarPopoverRef} className="relative mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
         {/* Fixed-height top row (zero layout shift in normal or edit mode) */}
         <div className="flex h-9 items-center justify-between gap-2">
           {isEditingDashboard ? (
@@ -134,9 +155,20 @@ export function DateHeader({
                   <JouleMark />
                 </span>
                 {showCalendar ? (
-                  <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      setCalendarOpen((v) => !v);
+                    }}
+                    aria-expanded={calendarOpen}
+                    aria-label="Jump to date"
+                    className={`truncate rounded-xl px-2 py-1.5 -ml-1.5 text-[15px] leading-none font-semibold tracking-tight text-white transition-colors active:scale-[0.98] ${
+                      calendarOpen ? 'bg-white/[0.1]' : 'hover:bg-white/[0.06]'
+                    }`}
+                  >
                     {monthLabel}
-                  </span>
+                  </button>
                 ) : (
                   <span className="text-[15px] leading-none font-semibold tracking-tight text-white">
                     {TAB_TITLES[activeTab] ?? ''}
@@ -306,6 +338,20 @@ export function DateHeader({
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {/* Floating full calendar popover when tapping month/year */}
+        {showCalendar && calendarOpen && (
+          <div className="absolute top-13 left-3.5 z-40 w-[300px] max-w-[calc(100%-1.75rem)] rounded-2xl bg-[#222636] p-3 shadow-[0_18px_44px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.06]">
+            <CalendarPanel
+              value={selectedDate}
+              markedDates={loggedDateSet}
+              onSelect={(key) => {
+                setSelectedDate(key);
+                setCalendarOpen(false);
+              }}
+            />
           </div>
         )}
       </div>

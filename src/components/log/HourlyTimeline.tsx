@@ -2,18 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import {
-  addDays,
-  currentTimeSlot,
-  formatCompactDateLabel,
-  formatHour,
-  formatTime,
-  toDateKey,
-} from '@/core/dates';
+import { currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import { CopyDaySheet } from './CopyDaySheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { FoodLogEntry } from '@/types/nutrition';
@@ -44,6 +38,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
   } = useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
 
   // Long-press drag-to-move item between hours
   const [movingEntry, setMovingEntry] = useState<FoodLogEntry | null>(null);
@@ -141,12 +136,9 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
     [foodLogs, selectedDate]
   );
 
-  const prevDate = useMemo(() => addDays(selectedDate, -1), [selectedDate]);
-  const prevDateLabel = useMemo(() => formatCompactDateLabel(prevDate), [prevDate]);
-
-  const prevDayLogs = useMemo(
-    () => foodLogs.filter((l) => l.date === prevDate),
-    [foodLogs, prevDate]
+  const hasAnyHistory = useMemo(
+    () => foodLogs.some((l) => l.date !== selectedDate),
+    [foodLogs, selectedDate]
   );
 
   const byHour = useMemo(() => {
@@ -171,12 +163,6 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
   const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
   const pinnedExtras = profile.pinnedLogNutrients ?? [];
-
-  const handleCopyPrevDay = async () => {
-    if (prevDayLogs.length === 0) return;
-    haptics.success();
-    await copyFoodLogsToDate(prevDayLogs, selectedDate);
-  };
 
   return (
     <div className="space-y-4">
@@ -296,16 +282,19 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             Timeline
           </span>
           <div className="flex items-center gap-1.5">
-            {prevDayLogs.length > 0 && (
+            {hasAnyHistory && (
               <button
                 type="button"
-                onClick={() => void handleCopyPrevDay()}
-                aria-label={`Copy ${prevDateLabel}`}
-                title={`Copy ${prevDateLabel}`}
+                onClick={() => {
+                  haptics.tap();
+                  setCopyOpen(true);
+                }}
+                aria-label="Copy from another day"
+                title="Copy from another day"
                 className="flex h-7 items-center gap-1 rounded-lg bg-[#1C202C] px-2 text-[11px] font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838]"
               >
                 <Copy className="h-3 w-3 text-[#5B8DEF]" />
-                <span>{prevDateLabel}</span>
+                <span>Copy</span>
               </button>
             )}
             <button
@@ -500,6 +489,11 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
       <EditLogEntrySheet
         entry={editingEntry}
         onClose={() => setEditingEntry(null)}
+      />
+      <CopyDaySheet
+        open={copyOpen}
+        targetDate={selectedDate}
+        onClose={() => setCopyOpen(false)}
       />
     </div>
   );
