@@ -79,6 +79,7 @@ export function App() {
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [prewarmReady, setPrewarmReady] = useState(false);
 
   useEffect(() => {
     void hydrate();
@@ -91,6 +92,8 @@ export function App() {
     }
     const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
     bridge?.notifyReady?.();
+    const timer = window.setTimeout(() => setPrewarmReady(true), 120);
+    return () => window.clearTimeout(timer);
   }, [hydrated, profile.onboardingDismissed]);
 
   const navigateTab = (tab: AppTab, recordHistory = true) => {
@@ -521,7 +524,7 @@ export function App() {
           className="relative mx-auto min-h-[calc(100dvh-140px)] max-w-2xl overflow-x-clip px-3.5 pt-3.5 pb-28"
         >
           <div ref={trackRef} className="relative will-change-transform">
-            {prevTab && (
+            {prewarmReady && prevTab && (
               <div
                 key={prevTab}
                 aria-hidden="true"
@@ -536,7 +539,7 @@ export function App() {
               {renderTab(activeTab)}
             </div>
 
-            {nextTab && (
+            {prewarmReady && nextTab && (
               <div
                 key={nextTab}
                 aria-hidden="true"
@@ -571,107 +574,125 @@ export function App() {
           </button>
         )}
 
-        {/* Bottom Sheets */}
-        <FoodSearchSheet
-          open={searchOpen}
-          defaultHour={logHour}
-          resetKey={searchResetKey}
-          onClose={() => {
-            setSearchOpen(false);
-            setSearchResetKey((k) => k + 1);
-          }}
-          onSelectFood={(food) => {
-            setPortionReturnToSearch(true);
-            setSelectedFood(food);
-          }}
-          onOpenBarcode={() => {
-            setBarcodeOpen(true);
-          }}
-          onOpenQuickAdd={() => {
-            setQuickAddOpen(true);
-          }}
-          onOpenCustomFood={() => {
-            setCustomFoodBarcode('');
-            setCustomFoodOpen(true);
-          }}
-        />
+        {/* Bottom Sheets (deferred until after first Home paint, unless already open e.g. via shortcut) */}
+        {(prewarmReady || searchOpen) && (
+          <FoodSearchSheet
+            open={searchOpen}
+            defaultHour={logHour}
+            resetKey={searchResetKey}
+            onClose={() => {
+              setSearchOpen(false);
+              setSearchResetKey((k) => k + 1);
+            }}
+            onSelectFood={(food) => {
+              setPortionReturnToSearch(true);
+              setSelectedFood(food);
+            }}
+            onOpenBarcode={() => {
+              setBarcodeOpen(true);
+            }}
+            onOpenQuickAdd={() => {
+              setQuickAddOpen(true);
+            }}
+            onOpenCustomFood={() => {
+              setCustomFoodBarcode('');
+              setCustomFoodOpen(true);
+            }}
+          />
+        )}
 
-        <BarcodeScannerSheet
-          open={barcodeOpen}
-          onClose={() => setBarcodeOpen(false)}
-          onDetected={(code) => void handleBarcodeDetected(code)}
-        />
+        {(prewarmReady || barcodeOpen) && (
+          <BarcodeScannerSheet
+            open={barcodeOpen}
+            onClose={() => setBarcodeOpen(false)}
+            onDetected={(code) => void handleBarcodeDetected(code)}
+          />
+        )}
 
-        <PortionPickerSheet
-          food={selectedFood}
-          defaultHour={logHour}
-          onBack={
-            portionReturnToSearch
-              ? () => {
-                  setSelectedFood(null);
-                  setPortionReturnToSearch(false);
-                }
-              : undefined
-          }
-          onClose={() => {
-            setSelectedFood(null);
-            setPortionReturnToSearch(false);
-          }}
-          onLogged={() => {
-            setSelectedFood(null);
-            setSearchOpen(false);
-            setPortionReturnToSearch(false);
-            setSearchResetKey((k) => k + 1);
-            showToast('Logged');
-          }}
-        />
+        {(prewarmReady || Boolean(selectedFood)) && (
+          <PortionPickerSheet
+            food={selectedFood}
+            defaultHour={logHour}
+            onBack={
+              portionReturnToSearch
+                ? () => {
+                    setSelectedFood(null);
+                    setPortionReturnToSearch(false);
+                  }
+                : undefined
+            }
+            onClose={() => {
+              setSelectedFood(null);
+              setPortionReturnToSearch(false);
+            }}
+            onLogged={() => {
+              setSelectedFood(null);
+              setSearchOpen(false);
+              setPortionReturnToSearch(false);
+              setSearchResetKey((k) => k + 1);
+              showToast('Logged');
+            }}
+          />
+        )}
 
-        <QuickAddSheet
-          open={quickAddOpen}
-          defaultHour={logHour}
-          onClose={() => setQuickAddOpen(false)}
-          onLogged={() => {
-            setQuickAddOpen(false);
-            setSearchOpen(false);
-            setSearchResetKey((k) => k + 1);
-            showToast('Logged');
-          }}
-        />
+        {(prewarmReady || quickAddOpen) && (
+          <QuickAddSheet
+            open={quickAddOpen}
+            defaultHour={logHour}
+            onClose={() => setQuickAddOpen(false)}
+            onLogged={() => {
+              setQuickAddOpen(false);
+              setSearchOpen(false);
+              setSearchResetKey((k) => k + 1);
+              showToast('Logged');
+            }}
+          />
+        )}
 
-        <CustomFoodSheet
-          open={customFoodOpen}
-          initialBarcode={customFoodBarcode}
-          onClose={() => setCustomFoodOpen(false)}
-          onSaved={(food) => {
-            setCustomFoodOpen(false);
-            setSearchOpen(false);
-            setSearchResetKey((k) => k + 1);
-            showToast(`Saved ${food.name}`);
-          }}
-          onSaveAndLog={(food) => {
-            setCustomFoodOpen(false);
-            setPortionReturnToSearch(searchOpen);
-            setSelectedFood(food);
-          }}
-        />
+        {(prewarmReady || customFoodOpen) && (
+          <CustomFoodSheet
+            open={customFoodOpen}
+            initialBarcode={customFoodBarcode}
+            onClose={() => setCustomFoodOpen(false)}
+            onSaved={(food) => {
+              setCustomFoodOpen(false);
+              setSearchOpen(false);
+              setSearchResetKey((k) => k + 1);
+              showToast(`Saved ${food.name}`);
+            }}
+            onSaveAndLog={(food) => {
+              setCustomFoodOpen(false);
+              setPortionReturnToSearch(searchOpen);
+              setSelectedFood(food);
+            }}
+          />
+        )}
 
-        <OnboardingModal
-          open={onboardingOpen}
-          onClose={() => setOnboardingOpen(false)}
-        />
+        {(prewarmReady || onboardingOpen) && (
+          <OnboardingModal
+            open={onboardingOpen}
+            onClose={() => setOnboardingOpen(false)}
+          />
+        )}
 
-        <TargetsSheet open={targetsOpen} onClose={() => setTargetsOpen(false)} />
+        {(prewarmReady || targetsOpen) && (
+          <TargetsSheet open={targetsOpen} onClose={() => setTargetsOpen(false)} />
+        )}
 
-        <LogNutrientsPickerSheet
-          open={logNutrientsOpen}
-          onClose={() => setLogNutrientsOpen(false)}
-        />
+        {(prewarmReady || logNutrientsOpen) && (
+          <LogNutrientsPickerSheet
+            open={logNutrientsOpen}
+            onClose={() => setLogNutrientsOpen(false)}
+          />
+        )}
 
-        <EditWeightEntrySheet
-          open={quickWeighInOpen}
-          entry={null}
-          onClose={() => setQuickWeighInOpen(false)}
-        />
+        {(prewarmReady || quickWeighInOpen) && (
+          <EditWeightEntrySheet
+            open={quickWeighInOpen}
+            entry={null}
+            onClose={() => setQuickWeighInOpen(false)}
+          />
+        )}
       </div>
     </MobilePreviewFrame>
   );
