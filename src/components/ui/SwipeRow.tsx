@@ -63,6 +63,9 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
   const drag = useRef<{ id: number; x: number; y: number; from: number; locked: boolean; past: boolean } | null>(null);
   const offset = useRef(0);
   const swallowClick = useRef(false);
+  /** One press gives both a pointer release and a click: act once */
+  const ran = useRef(false);
+  const press = useRef<{ id: number; side: Side; x: number; y: number } | null>(null);
   const [openSide, setOpenSide] = useState<Side | null>(null);
 
   const moveTo = (x: number, animated: boolean) => {
@@ -154,10 +157,13 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
       }
       return;
     }
-    settle(x > OPEN_WIDTH * 0.5 ? 'start' : x < -OPEN_WIDTH * 0.5 ? 'end' : null);
+    settle(x > OPEN_WIDTH * 0.35 ? 'start' : x < -OPEN_WIDTH * 0.35 ? 'end' : null);
   };
 
   const run = (side: Side, action: SwipeAction) => {
+    if (ran.current) return;
+    ran.current = true;
+    window.setTimeout(() => (ran.current = false), 500);
     if (side === 'end') {
       haptics.delete();
       // The row and its red panel are both gone before the list closes the gap: one clean motion
@@ -179,6 +185,26 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
       settle(null);
       window.setTimeout(action.onAction, SETTLE_MS - 60);
     }
+  };
+
+  // An open action answers to the finger itself, not to `click`: the browser drops the click when
+  // the finger slides a little, and gives it to the row while the row is still moving
+  const onPressStart = (e: PointerEvent) => {
+    press.current = null;
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!openSide || !rect || mode === 'commit') return;
+    const depth = openSide === 'end' ? rect.right - e.clientX : e.clientX - rect.left;
+    if (depth <= OPEN_WIDTH + 6) press.current = { id: e.pointerId, side: openSide, x: e.clientX, y: e.clientY };
+  };
+  const onPressEnd = (e: PointerEvent) => {
+    const p = press.current;
+    press.current = null;
+    if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 28) return;
+    const action = p.side === 'end' ? trailing : leading;
+    if (!action) return;
+    drag.current = null;
+    swallowClick.current = true;
+    run(p.side, action);
   };
 
   const renderAction = (action: SwipeAction, side: Side) => {
@@ -205,6 +231,7 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
             aria-hidden={!isOpen}
             aria-label={action.label}
             onClick={() => run(side, action)}
+            style={{ touchAction: 'none' }}
             className="flex items-center justify-center active:brightness-125"
           >
             {body}
@@ -221,6 +248,8 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
   return (
     <div
       ref={rootRef}
+      onPointerDownCapture={onPressStart}
+      onPointerUpCapture={onPressEnd}
       // Only rows that actually respond to horizontal drags opt out of page swiping
       data-no-tab-swipe={interactive ? 'true' : undefined}
       className="relative overflow-hidden rounded-xl"
