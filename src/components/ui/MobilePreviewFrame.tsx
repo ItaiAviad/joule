@@ -103,6 +103,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
 
       {/* Contained Phone Viewport Frame */}
       <div
+        id="joule-portal-root"
         style={{
           width: preset.width,
           height: `min(${preset.height}px, calc(100dvh - 84px))`,

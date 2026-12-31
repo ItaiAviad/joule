@@ -473,5 +473,10 @@ export function BottomSheet({
     </div>
   );
 
-  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? (document.getElementById('joule-portal-root') ?? document.body)
+      : null;
+
+  return portalTarget ? createPortal(content, portalTarget) : content;
 }
