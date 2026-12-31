@@ -31,6 +31,7 @@ import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
+import { renderMiddotText } from '@/components/ui/MiddotText';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
 
@@ -346,7 +347,9 @@ export function SettingsView({
         </div>
         <div className="min-w-0">
           <div className="truncate text-sm font-medium text-zinc-100">{title}</div>
-          <div className="truncate text-[11px] text-zinc-500">{subtitle}</div>
+          <div className="truncate text-[11px] text-zinc-500">
+            {renderMiddotText(subtitle, 'text-zinc-600')}
+          </div>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">

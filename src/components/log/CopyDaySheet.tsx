@@ -129,7 +129,9 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <span className="tabular text-[11px] text-zinc-400">
-                {selectedEntries.length} / {sourceEntries.length} · {selectedTotals.calories} kcal
+                {selectedEntries.length} / {sourceEntries.length}
+                <span className="mx-1.5 text-zinc-600">·</span>
+                {selectedTotals.calories} kcal
               </span>
               <button
                 type="button"

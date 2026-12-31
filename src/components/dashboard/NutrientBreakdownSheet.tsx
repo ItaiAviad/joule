@@ -200,7 +200,9 @@ export function NutrientBreakdownSheet({
                             </span>
                           </div>
                           <div className="tabular mt-0.5 text-[10px] text-zinc-400">
-                            {formatHour(entry.hour)} · {entry.servingLabel}
+                            {formatHour(entry.hour)}
+                            <span className="mx-1.5 text-zinc-600">·</span>
+                            {entry.servingLabel}
                             {showGrams ? ` (${entry.grams}g)` : ''}
                           </div>
                         </div>

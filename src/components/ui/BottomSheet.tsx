@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
+import { renderMiddotText } from './MiddotText';
 
 interface BottomSheetProps {
   open: boolean;
@@ -241,11 +242,13 @@ export function BottomSheet({
                 <div className="min-w-0">
                   {title && (
                     <h2 className="truncate text-[15px] font-semibold tracking-tight text-white">
-                      {title}
+                      {renderMiddotText(title)}
                     </h2>
                   )}
                   {subtitle && (
-                    <p className="truncate text-[11px] text-zinc-400">{subtitle}</p>
+                    <p className="truncate text-[11px] text-zinc-400">
+                      {renderMiddotText(subtitle, 'text-zinc-600')}
+                    </p>
                   )}
                 </div>
               </div>
