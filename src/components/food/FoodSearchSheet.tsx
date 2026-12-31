@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Clock,
   Loader2,
@@ -56,6 +56,18 @@ export function FoodSearchSheet({
   const [remoteResults, setRemoteResults] = useState<FoodItem[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [showSectionPicker, setShowSectionPicker] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      searchInputRef.current?.blur();
+      return;
+    }
+    const t = window.setTimeout(() => {
+      searchInputRef.current?.focus({ preventScroll: true });
+    }, 220);
+    return () => window.clearTimeout(t);
+  }, [open]);
 
   useEffect(() => {
     if (resetKey === undefined) return;
@@ -231,7 +243,7 @@ export function FoodSearchSheet({
           <div className="relative w-[calc(100%-86px)] shrink-0 snap-start">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
-              autoFocus
+              ref={searchInputRef}
               dir="auto"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
