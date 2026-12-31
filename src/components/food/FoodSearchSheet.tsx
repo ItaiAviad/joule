@@ -65,6 +65,7 @@ export function FoodSearchSheet({
     }
     const t = window.setTimeout(() => {
       searchInputRef.current?.focus({ preventScroll: true });
+      (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid?.showKeyboard?.();
     }, 220);
     return () => window.clearTimeout(t);
   }, [open]);
