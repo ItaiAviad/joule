@@ -1,129 +1,46 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus } from 'lucide-react';
-import { NUTRIENT_META_BY_KEY, nutrientTarget } from '@/core/nutrientsCatalog';
-import { MacroLine } from '@/components/ui/MacroLine';
-import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
-import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
 import { APP_CONFIG } from '@/config/app';
-import { currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
-import { displayAmount, sumLogEntries } from '@/core/nutrition';
+import { currentTimeSlot, formatHour, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
-import { SwipeRow } from '@/components/ui/SwipeRow';
-import { showsAllLogHours } from './logPrefs';
-import { EditLogEntrySheet } from './EditLogEntrySheet';
+import { afterSheetExit } from '@/core/motion';
+import { NUTRIENT_META_BY_KEY, nutrientTarget } from '@/core/nutrientsCatalog';
+import { displayAmount, sumLogEntries } from '@/core/nutrition';
+import { useBackHandler } from '@/hooks/useBackHandler';
+import { useHoldDrag } from '@/hooks/useHoldDrag';
+import { copyLogs, deleteLogs, moveLogs } from '@/store/logActions';
+import { useStorePick } from '@/store/useAppStore';
+import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { MacroColumns } from '@/components/ui/MacroLine';
+import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
 import {
   NutrientBreakdownSheet,
   type SelectedNutrientInfo,
 } from '@/components/dashboard/NutrientBreakdownSheet';
 import type { FoodLogEntry } from '@/types/nutrition';
+import { CopyToSheet } from './CopyToSheet';
+import { EditLogEntrySheet } from './EditLogEntrySheet';
+import { LogRow } from './LogRow';
+import { showsAllLogHours } from './logPrefs';
+import { SelectionBar } from './SelectionBar';
 
 interface HourlyTimelineProps {
+  /** False while the page waits beside the one on screen */
+  active: boolean;
   onAddAtHour: (hour: number) => void;
+  onCreateRecipe: (entries: FoodLogEntry[]) => void;
 }
 
-export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
+const ALL_HOURS = Array.from({ length: 24 }, (_, i) => i);
+const NONE: ReadonlySet<string> = new Set();
+
+export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTimelineProps) {
+  const { foodLogs, selectedDate, targets, profile } = useStorePick('foodLogs', 'selectedDate', 'targets', 'profile');
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
-  const {
-    foodLogs,
-    selectedDate,
-    targets,
-    profile,
-    addFoodLog,
-    deleteFoodLog,
-    copyFoodLogsToDate,
-  } = useAppStore();
-  const showAllHours = showsAllLogHours(profile);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
-
-  // Long-press drag-to-move item between hours
-  const [movingEntry, setMovingEntry] = useState<FoodLogEntry | null>(null);
-  const [hoverHour, setHoverHour] = useState<number | null>(null);
-  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
-  const holdTimerRef = useRef<number | null>(null);
-  const holdStartRef = useRef<{ x: number; y: number } | null>(null);
-  const justMovedRef = useRef(false);
-
-  const clearHoldTimer = () => {
-    if (holdTimerRef.current !== null) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-    holdStartRef.current = null;
-  };
-
-  const findHourAtPoint = (clientX: number, clientY: number): number | null => {
-    const els = document.elementsFromPoint(clientX, clientY);
-    for (const el of els) {
-      const slot = (el as HTMLElement).closest?.('[data-hour-slot]') as HTMLElement | null;
-      if (slot?.dataset.hourSlot !== undefined) {
-        return Number(slot.dataset.hourSlot);
-      }
-    }
-    return null;
-  };
-
-  useEffect(() => {
-    if (!movingEntry) return;
-
-    const onMove = (e: PointerEvent) => {
-      e.preventDefault();
-      setDragPos({ x: e.clientX, y: e.clientY });
-      const target = findHourAtPoint(e.clientX, e.clientY);
-      setHoverHour((prev) => {
-        if (target !== null && target !== prev) haptics.tap();
-        return target;
-      });
-    };
-
-    const onUp = () => {
-      if (hoverHour !== null && hoverHour !== movingEntry.hour) {
-        haptics.success();
-        void addFoodLog({ ...movingEntry, hour: hoverHour });
-      }
-      setMovingEntry(null);
-      setHoverHour(null);
-      setDragPos(null);
-      justMovedRef.current = true;
-      window.setTimeout(() => {
-        justMovedRef.current = false;
-      }, 120);
-    };
-
-    window.addEventListener('pointermove', onMove, { passive: false });
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-  }, [movingEntry, hoverHour, addFoodLog]);
-
-  const startHold = (entry: FoodLogEntry, e: React.PointerEvent) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    clearHoldTimer();
-    holdStartRef.current = { x: e.clientX, y: e.clientY };
-    const startX = e.clientX;
-    const startY = e.clientY;
-    holdTimerRef.current = window.setTimeout(() => {
-      holdTimerRef.current = null;
-      haptics.tap();
-      setMovingEntry(entry);
-      setHoverHour(entry.hour);
-      setDragPos({ x: startX, y: startY });
-    }, 380);
-  };
-
-  const trackHoldMove = (e: React.PointerEvent) => {
-    if (!holdStartRef.current) return;
-    const dx = Math.abs(e.clientX - holdStartRef.current.x);
-    const dy = Math.abs(e.clientY - holdStartRef.current.y);
-    if (dx > 8 || dy > 8) {
-      clearHoldTimer();
-    }
-  };
+  const [copying, setCopying] = useState<FoodLogEntry[] | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NONE);
 
   const dayLogs = useMemo(
     () =>
@@ -132,30 +49,65 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
         .sort((a, b) => a.hour - b.hour || a.minute - b.minute),
     [foodLogs, selectedDate]
   );
+  const selected = useMemo(() => dayLogs.filter((e) => selectedIds.has(e.id)), [dayLogs, selectedIds]);
+  const selecting = selected.length > 0;
+  const clearSelection = () => setSelectedIds(NONE);
+
+  useBackHandler(selecting, clearSelection);
+  useEffect(clearSelection, [selectedDate, active]);
+
+  const toggle = (entries: FoodLogEntry[]) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const allIn = entries.every((e) => next.has(e.id));
+      for (const e of entries) if (allIn) next.delete(e.id); else next.add(e.id);
+      return next;
+    });
+
+  /** Holding a selected food takes the whole selection along */
+  const groupOf = (entry: FoodLogEntry) => (selectedIds.has(entry.id) ? selected : [entry]);
+
+  const { listRef, ghostRef, held, overSlot, onHoldStart, justHeld } = useHoldDrag<FoodLogEntry>({
+    slotOf: (entry) => entry.hour,
+    onHold: (entry) => toggle([entry]),
+    onDrop: (entry, hour) => {
+      moveLogs(groupOf(entry), hour);
+      clearSelection();
+    },
+  });
+  const heldGroup = held ? groupOf(held) : [];
+
+  // Rows are memoized, so they get handlers that never change and read the newest state here
+  const latest = useRef({ selecting, toggle, justHeld });
+  latest.current = { selecting, toggle, justHeld };
+  const onPress = useCallback((entry: FoodLogEntry) => {
+    if (latest.current.justHeld()) return;
+    haptics.tap();
+    if (latest.current.selecting) latest.current.toggle([entry]);
+    else setEditingEntry(entry);
+  }, []);
+  const onDelete = useCallback((entry: FoodLogEntry) => deleteLogs([entry]), []);
+  const onCopy = useCallback((entry: FoodLogEntry) => copyLogs([entry], entry.date), []);
 
   const byHour = useMemo(() => {
     const map = new Map<number, FoodLogEntry[]>();
-    for (const entry of dayLogs) {
-      const list = map.get(entry.hour) ?? [];
-      list.push(entry);
-      map.set(entry.hour, list);
-    }
+    for (const entry of dayLogs) map.set(entry.hour, [...(map.get(entry.hour) ?? []), entry]);
     return map;
   }, [dayLogs]);
 
-  const hoursToRender = useMemo(() => {
-    if (showAllHours) return Array.from({ length: 24 }, (_, i) => i);
-    const loggedHours = Array.from(byHour.keys()).sort((a, b) => a - b);
-    if (loggedHours.length > 0) return loggedHours;
+  const usualHours = useMemo(() => {
+    if (showsAllLogHours(profile)) return ALL_HOURS;
+    if (byHour.size > 0) return [...byHour.keys()].sort((a, b) => a - b);
     // Empty day: show a single clean slot at current hour (today) or 12:00 (other days)
     return [selectedDate === toDateKey() ? currentTimeSlot().hour : 12];
-  }, [showAllHours, byHour, selectedDate]);
+  }, [profile, byHour, selectedDate]);
+  // Every hour is a drop target while a food is held
+  const hours = held ? ALL_HOURS : usualHours;
 
   const totals = sumLogEntries(dayLogs);
-  const accents = APP_CONFIG.theme.accents;
   const pinnedExtras = profile.pinnedLogNutrients ?? [];
   const showHourTotals = profile.showHourTotals !== false;
-  const rowSwipeActions = profile.logRowSwipeActions !== false;
+  const swipe = profile.logRowSwipeActions !== false && !held && !selecting;
 
   return (
     <div className="space-y-4">
@@ -204,175 +156,139 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
         </div>
       )}
 
-      {/* Unified Hourly Rail */}
-      <div key={selectedDate} className="surface-card divide-y divide-white/[0.11] rounded-2xl">
-        <AnimatedRows>
-          {hoursToRender.map((h) => {
-            const entries = byHour.get(h) ?? [];
-            const isDropTarget = movingEntry !== null && hoverHour === h;
-            const hourTotals =
-              showHourTotals && entries.length > 0 ? sumLogEntries(entries) : null;
+      {/* Hours of the day */}
+      <div ref={listRef}>
+        <div key={selectedDate} className="surface-card divide-y divide-white/[0.14] rounded-2xl">
+          <AnimatedRows>
+            {hours.map((h) => {
+              const entries = byHour.get(h) ?? [];
+              const isTarget = held !== null && overSlot === h;
+              const temporary = !usualHours.includes(h);
 
-            return (
-              <AnimatedRow key={h}>
-                <div
-                  data-hour-slot={h}
-                  className={`px-4 py-2.5 transition-colors duration-100 ${
-                    isDropTarget ? 'bg-accent/18' : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`tabular text-xs font-semibold ${
-                        isDropTarget
-                          ? 'text-accent-soft'
-                          : entries.length > 0
-                            ? 'text-zinc-200'
-                            : 'text-zinc-600'
-                      }`}
-                    >
-                      {formatHour(h)}
-                    </span>
-                    {hourTotals && (
-                      <span
-                        aria-label={`Hour total ${hourTotals.calories} kcal`}
-                        className="tabular ml-auto flex items-center gap-1.5 text-[0.72rem] text-zinc-400"
+              return (
+                <AnimatedRow key={h} instant={temporary}>
+                  <div
+                    data-hour-slot={h}
+                    className={`px-4 transition-colors duration-100 ${temporary ? 'py-2.5' : 'pt-3 pb-3.5'} ${
+                      isTarget ? 'bg-accent/22' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        // In selection mode an hour selects all of its foods
+                        disabled={!selecting || entries.length === 0}
+                        onClick={() => {
+                          haptics.tap();
+                          toggle(entries);
+                        }}
+                        className={`tabular py-1 text-[0.8rem] font-semibold ${
+                          isTarget ? 'text-accent-pale' : entries.length > 0 ? 'text-white' : held ? 'text-zinc-400' : 'text-zinc-600'
+                        }`}
                       >
-                        {/* Fixed-width cells keep every hour aligned, whatever the values */}
-                        <span className="w-[4rem] text-right font-semibold whitespace-nowrap text-zinc-200">
-                          {hourTotals.calories}
-                          <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-500">kcal</span>
-                        </span>
-                        {(
-                          [
-                            ['P', hourTotals.protein, accents.protein],
-                            ['C', hourTotals.carbs, accents.carbs],
-                            ['F', hourTotals.fat, accents.fat],
-                          ] as const
-                        ).map(([letter, value, color]) => (
-                          <span key={letter} className="w-[2.35rem] pl-1 whitespace-nowrap">
-                            <span
-                              style={{ color: `${color}b3` }}
-                              className="inline-block w-[0.7rem] font-medium"
-                            >
-                              {letter}
-                            </span>
-                            {displayAmount(value)}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        onAddAtHour(h);
-                      }}
-                      aria-label={`Add food at ${formatHour(h)}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 active:scale-90 hover:bg-white/[0.08] hover:text-white"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
+                        {formatHour(h)}
+                      </button>
+                      {!temporary && (
+                        <div className="flex items-center">
+                          {showHourTotals && entries.length > 0 && (
+                            <MacroColumns nutrients={sumLogEntries(entries)} format={displayAmount} />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptics.tap();
+                              onAddAtHour(h);
+                            }}
+                            aria-label={`Add food at ${formatHour(h)}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 active:scale-90 hover:bg-white/[0.08] hover:text-white"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
-                    <div className="mt-2 -mb-1.5">
+                    <div className={temporary ? '' : 'mt-1.5 -mb-1.5'}>
                       <AnimatedRows>
-                        {entries.map((entry) => {
-                          const isBeingMoved = movingEntry?.id === entry.id;
-                          const portionText =
-                            entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`)
-                              ? `${entry.servingLabel} · ${entry.grams}g`
-                              : entry.servingLabel;
-                          return (
-                            <AnimatedRow key={entry.id} className="pb-1.5">
-                              <SwipeRow
-                                disabled={movingEntry !== null || !rowSwipeActions}
-                                onDelete={() => void deleteFoodLog(entry.id)}
-                                onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
-                              >
-                                <div
-                                  onPointerDown={(e) => startHold(entry, e)}
-                                  onPointerMove={trackHoldMove}
-                                  onPointerUp={clearHoldTimer}
-                                  onPointerCancel={clearHoldTimer}
-                                  className={`surface-elevated flex select-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 transition-opacity duration-100 ${
-                                    isBeingMoved ? 'opacity-35' : ''
-                                  }`}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (justMovedRef.current) return;
-                                      haptics.tap();
-                                      setEditingEntry(entry);
-                                    }}
-                                    className="min-w-0 flex-1 text-left"
-                                  >
-                                    <div className="flex items-baseline justify-between gap-2">
-                                      <div className="flex min-w-0 items-baseline gap-1.5">
-                                        {profile.showExactLogTime && (
-                                          <span className="tabular shrink-0 text-[0.76rem] font-medium text-zinc-500">
-                                            {formatTime(entry.hour, entry.minute)}
-                                          </span>
-                                        )}
-                                        <div dir="auto" className="truncate text-[0.84rem] font-medium text-white">
-                                          {entry.foodName}
-                                        </div>
-                                      </div>
-                                      <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
-                                        {portionText}
-                                      </span>
-                                    </div>
-
-                                    <MacroLine nutrients={entry.nutrients} format={displayAmount} />
-                                  </button>
-                                </div>
-                              </SwipeRow>
-                            </AnimatedRow>
-                          );
-                        })}
+                        {entries.map((entry) => (
+                          <AnimatedRow key={entry.id} className="pb-1.5">
+                            <LogRow
+                              entry={entry}
+                              showTime={Boolean(profile.showExactLogTime)}
+                              swipe={swipe}
+                              selected={selecting ? selectedIds.has(entry.id) : null}
+                              lifted={heldGroup.includes(entry)}
+                              onPress={onPress}
+                              onHoldStart={onHoldStart}
+                              onDelete={onDelete}
+                              onCopy={onCopy}
+                            />
+                          </AnimatedRow>
+                        ))}
                       </AnimatedRows>
                     </div>
-                </div>
-              </AnimatedRow>
-            );
-          })}
-        </AnimatedRows>
+                  </div>
+                </AnimatedRow>
+              );
+            })}
+          </AnimatedRows>
+        </div>
       </div>
 
-      {/* Floating drag ghost while moving an item to another hour (portaled to body for exact viewport coords) */}
-      {movingEntry &&
-        dragPos &&
+      {/* Follows the finger; on the body, so page transforms do not shift it */}
+      {held &&
         createPortal(
           <div
-            style={{
-              left: dragPos.x,
-              top: dragPos.y,
-              transform: 'translate(-50%, -65%)',
-            }}
-            className="pointer-events-none fixed z-[9999] flex max-w-[260px] items-center gap-2 rounded-2xl bg-[#272B3C] px-3.5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.75)] ring-1 ring-accent/60"
+            ref={ghostRef}
+            className="pointer-events-none fixed top-0 left-0 z-[9999] flex max-w-[270px] items-center gap-2 rounded-2xl bg-[#2f3449] px-3.5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.7)] ring-1 ring-accent/60"
+            style={{ transform: 'translate3d(-999px, 0, 0)' }}
           >
             <span dir="auto" className="truncate text-xs font-semibold text-white">
-              {movingEntry.foodName}
+              {heldGroup.length > 1 ? `${heldGroup.length} foods` : held.foodName}
             </span>
-            {hoverHour !== null && (
-              <span className="tabular shrink-0 rounded-lg bg-accent px-2 py-0.5 text-[0.7rem] font-semibold text-white">
-                {formatHour(hoverHour)}
+            {overSlot !== null && (
+              <span className="tabular shrink-0 rounded-lg bg-accent px-2 py-0.5 text-[0.72rem] font-semibold text-white">
+                {formatHour(overSlot)}
               </span>
             )}
           </div>,
           document.body
         )}
 
+      {selecting && active && (
+        <SelectionBar
+          count={selected.length}
+          calories={sumLogEntries(selected).calories}
+          allSelected={selected.length === dayLogs.length}
+          onToggleAll={() => toggle(dayLogs)}
+          onRecipe={() => {
+            onCreateRecipe(selected);
+            clearSelection();
+          }}
+          onCopy={() => setCopying(selected)}
+          onDelete={() => {
+            haptics.delete();
+            deleteLogs(selected);
+            clearSelection();
+          }}
+        />
+      )}
+
+      <CopyToSheet
+        entries={copying}
+        onClose={() => setCopying(null)}
+        onCopy={(entries, date, hour) => {
+          setCopying(null);
+          clearSelection();
+          afterSheetExit(() => copyLogs(entries, date, hour));
+        }}
+      />
       <NutrientBreakdownSheet
         nutrient={selectedNutrient}
         dayLogs={dayLogs}
         onClose={() => setSelectedNutrient(null)}
       />
-      <EditLogEntrySheet
-        entry={editingEntry}
-        onClose={() => setEditingEntry(null)}
-      />
+      <EditLogEntrySheet entry={editingEntry} onClose={() => setEditingEntry(null)} />
     </div>
   );
 }

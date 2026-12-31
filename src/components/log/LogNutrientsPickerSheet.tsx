@@ -2,7 +2,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { NutrientChips } from '@/components/ui/NutrientChips';
 import { NUTRIENT_META_BY_KEY } from '@/core/nutrientsCatalog';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import { showsAllLogHours } from './logPrefs';
 
 interface LogNutrientsPickerSheetProps {
@@ -13,7 +13,7 @@ interface LogNutrientsPickerSheetProps {
 const LOG_EXTRA_KEYS = ['fiber', 'sugar', 'sodium', 'caffeine', 'saturatedFat'] as const;
 
 export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerSheetProps) {
-  const { profile, updateProfile } = useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
   const current = profile.pinnedLogNutrients ?? [];
 
   return (

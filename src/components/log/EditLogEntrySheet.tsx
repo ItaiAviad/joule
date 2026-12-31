@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { displayAmount, scaleNutrients } from '@/core/nutrition';
-import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
+import { entryPer100g, entryPortion, makePortion, portionUnits, resolveQuickPortion, type PortionUnit } from '@/core/portions';
+import { fromGrams } from '@/core/units';
+import { afterSheetExit } from '@/core/motion';
 import { haptics } from '@/core/haptics';
+import { foodOfEntry } from '@/providers/registry';
+import { copyLogs, deleteLogs } from '@/store/logActions';
 import { useAppStore } from '@/store/useAppStore';
 import { LabeledInput } from '@/components/ui/LabeledInput';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
-import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
-import { selectInputSilently } from '@/components/ui/inputSelect';
+import { PortionField } from '@/components/food/PortionField';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
@@ -20,49 +23,27 @@ interface EditLogEntrySheetProps {
   onClose: () => void;
 }
 
-/** Reconstruct per-100g base from an existing log entry so scaling stays exact */
-function derivePer100g(entry: FoodLogEntry): NutrientProfile {
-  const g = Math.max(1, entry.grams);
-  const factor = 100 / g;
-  const n = entry.nutrients;
-  const scaleOpt = (v?: number) => (v !== undefined ? Math.round(v * factor * 10) / 10 : undefined);
-  return {
-    calories: Math.round(n.calories * factor),
-    protein: Math.round(n.protein * factor * 10) / 10,
-    carbs: Math.round(n.carbs * factor * 10) / 10,
-    fat: Math.round(n.fat * factor * 10) / 10,
-    fiber: Math.round(n.fiber * factor * 10) / 10,
-    sugar: scaleOpt(n.sugar),
-    addedSugar: scaleOpt(n.addedSugar),
-    saturatedFat: scaleOpt(n.saturatedFat),
-    monounsaturatedFat: scaleOpt(n.monounsaturatedFat),
-    polyunsaturatedFat: scaleOpt(n.polyunsaturatedFat),
-    transFat: scaleOpt(n.transFat),
-    cholesterol: scaleOpt(n.cholesterol),
-    sodium: scaleOpt(n.sodium),
-    potassium: scaleOpt(n.potassium),
-    calcium: scaleOpt(n.calcium),
-    iron: scaleOpt(n.iron),
-    magnesium: scaleOpt(n.magnesium),
-    zinc: scaleOpt(n.zinc),
-    vitaminD: scaleOpt(n.vitaminD),
-    vitaminC: scaleOpt(n.vitaminC),
-    vitaminA: scaleOpt(n.vitaminA),
-    vitaminB12: scaleOpt(n.vitaminB12),
-    folate: scaleOpt(n.folate),
-    caffeine: scaleOpt(n.caffeine),
-    alcohol: scaleOpt(n.alcohol),
-  };
+/** The units of the food behind an entry, plus the entry's own serving if the food lost it. */
+function entryUnits(entry: FoodLogEntry): { units: PortionUnit[]; unit: PortionUnit; amount: number } {
+  const food = foodOfEntry(entry, useAppStore.getState());
+  const units = portionUnits(food);
+  const logged = entryPortion(entry);
+  if (!logged) return { units, unit: units[0]!, amount: entry.grams };
+  const portion = resolveQuickPortion(food, logged);
+  const unit = units.find((u) => u.key === portion.unitKey) ?? units[0]!;
+  // A serving that was resized since keeps the weight that was logged
+  const amount = Math.abs(portion.grams - entry.grams) < 0.2 ? portion.amount : fromGrams(entry.grams, unit.gramsPerUnit);
+  return { units, unit, amount };
 }
 
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
-  const { addFoodLog, rememberPortion, deleteFoodLog, copyFoodLogsToDate } = useAppStore();
   // Keep last entry mounted during BottomSheet exit animation so AnimatePresence runs smoothly
   const lastEntryRef = useRef<FoodLogEntry | null>(null);
   if (entry) lastEntryRef.current = entry;
   const activeEntry = entry ?? lastEntryRef.current;
 
-  const [unitId, setUnitId] = useState<MeasurementUnitId>('g');
+  const [units, setUnits] = useState<PortionUnit[]>(() => portionUnits());
+  const [unitKey, setUnitKey] = useState('std:g');
   const [amount, setAmount] = useState('100');
   const [hour, setHour] = useState(12);
   const [minute, setMinute] = useState(0);
@@ -76,8 +57,10 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
   useEffect(() => {
     if (!entry) return;
-    setUnitId('g');
-    setAmount(String(entry.grams));
+    const start = entryUnits(entry);
+    setUnits(start.units);
+    setUnitKey(start.unit.key);
+    setAmount(String(start.amount));
     setHour(entry.hour);
     setMinute(entry.minute ?? 0);
     setDate(entry.date);
@@ -93,10 +76,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   }
 
   const isQuick = activeEntry.source === 'quick' || activeEntry.grams <= 0;
-  const per100g = isQuick ? null : derivePer100g(activeEntry);
-  const activeUnit = UNIT_BY_ID[unitId];
-  const numericAmount = Math.max(0, Number(amount) || 0);
-  const numericGrams = toGrams(numericAmount, activeUnit.gramsPerUnit);
+  const activeUnit = units.find((u) => u.key === unitKey) ?? units[0]!;
+  const portion = makePortion(Math.max(0, Number(amount) || 0), activeUnit);
 
   const preview: NutrientProfile = isQuick
     ? {
@@ -106,56 +87,46 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         fat: Math.round((Number(qF) || 0) * 10) / 10,
         fiber: Math.round((Number(qFib) || 0) * 10) / 10,
       }
-    : scaleNutrients(per100g!, numericGrams);
+    : scaleNutrients(entryPer100g(activeEntry), portion.grams);
 
-  const switchUnit = (nextId: MeasurementUnitId) => {
-    haptics.tap();
-    if (nextId === unitId) return;
-    const nextUnit = UNIT_BY_ID[nextId];
-    setAmount(String(fromGrams(numericGrams, nextUnit.gramsPerUnit)));
-    setUnitId(nextId);
-  };
-
-  const handleSave = async () => {
-    if (!isQuick && numericGrams <= 0) return;
+  const handleSave = () => {
+    if (!isQuick && portion.grams <= 0) return;
     haptics.success();
+    const measured = portion.grams !== activeEntry.grams || portion.label !== activeEntry.servingLabel;
     const updated: FoodLogEntry = {
       ...activeEntry,
       date: date || activeEntry.date,
       hour,
       minute,
-      grams: isQuick ? 0 : Math.round(numericGrams * 10) / 10,
-      servingLabel: isQuick
-        ? 'Quick'
-        : activeUnit.id === 'g' || activeUnit.id === 'ml'
-          ? `${numericAmount}${activeUnit.label}`
-          : `${numericAmount} ${activeUnit.label}`,
-      quantity: numericAmount,
-      nutrients: preview,
+      ...(isQuick
+        ? { nutrients: preview }
+        : measured && {
+            grams: portion.grams,
+            servingLabel: portion.label,
+            quantity: portion.amount,
+            unitKey: portion.unitKey,
+            nutrients: preview,
+          }),
     };
-    await addFoodLog(updated);
-    // A corrected amount becomes the one offered next time
-    if (!isQuick && updated.grams !== activeEntry.grams) {
-      await rememberPortion(updated.foodId, {
-        amount: numericAmount,
-        unitKey: `std:${activeUnit.id}`,
-        label: updated.servingLabel,
-        grams: updated.grams,
-      });
-    }
     onClose();
+    afterSheetExit(() => {
+      const { addFoodLog, rememberPortion } = useAppStore.getState();
+      void addFoodLog(updated);
+      // A corrected amount becomes the one offered next time
+      if (!isQuick && measured) void rememberPortion(updated.foodId, portion);
+    });
   };
 
-  const handleDuplicate = async () => {
-    haptics.tap();
-    await copyFoodLogsToDate([activeEntry], date || activeEntry.date, hour);
+  const handleDuplicate = () => {
+    haptics.success();
     onClose();
+    afterSheetExit(() => copyLogs([activeEntry], date || activeEntry.date, hour));
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     haptics.delete();
-    await deleteFoodLog(activeEntry.id);
     onClose();
+    afterSheetExit(() => deleteLogs([activeEntry]));
   };
 
   const accents = APP_CONFIG.theme.accents;
@@ -170,9 +141,9 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
       footer={
         <div className="flex gap-2.5">
-          <FooterIconButton icon={<Trash2 />} label="Delete entry" tone="rose" onClick={() => void handleDelete()} />
-          <SubmitButton label="Save entry" onClick={() => void handleSave()} />
-          <FooterIconButton icon={<Copy />} label="Duplicate entry" onClick={() => void handleDuplicate()} />
+          <FooterIconButton icon={<Trash2 />} label="Delete entry" tone="rose" onClick={handleDelete} />
+          <SubmitButton label="Save entry" onClick={handleSave} />
+          <FooterIconButton icon={<Copy />} label="Duplicate entry" onClick={handleDuplicate} />
         </div>
       }
     >
@@ -210,38 +181,15 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             <LabeledInput label="Fiber (g)" step="0.5" value={qFib} onChange={setQFib} />
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <input
-                type="number"
-                step="any"
-                inputMode="decimal"
-                value={amount}
-                onFocus={(e) => selectInputSilently(e.currentTarget)}
-                onChange={(e) => setAmount(e.target.value)}
-                className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
-                  unitId === 'g' ? 'pr-3.5' : 'pr-16'
-                }`}
-              />
-              {unitId !== 'g' && (
-                <span className="tabular pointer-events-none absolute inset-y-0 right-3 flex items-center text-[0.76rem] text-zinc-500">
-                  ≈{Math.round(numericGrams)}g
-                </span>
-              )}
-            </div>
-            <div className="min-w-[84px] max-w-[140px] shrink-0">
-              <FloatingSelect
-                compact
-                align="right"
-                value={unitId}
-                options={MEASUREMENT_UNITS.map((u) => ({
-                  value: u.id,
-                  label: u.label,
-                }))}
-                onChange={switchUnit}
-              />
-            </div>
-          </div>
+          <PortionField
+            units={units}
+            unit={activeUnit}
+            amount={amount}
+            onChange={(nextAmount, nextUnit) => {
+              setAmount(nextAmount);
+              setUnitKey(nextUnit.key);
+            }}
+          />
         )}
 
         {/* Compact inline Date + Time row */}

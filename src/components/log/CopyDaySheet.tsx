@@ -3,7 +3,9 @@ import { Check } from 'lucide-react';
 import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { afterSheetExit } from '@/core/motion';
+import { copyLogs } from '@/store/logActions';
+import { useStorePick } from '@/store/useAppStore';
 import { MacroLine } from '@/components/ui/MacroLine';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -11,12 +13,11 @@ import { DatePickerRow } from '@/components/ui/DatePickerRow';
 
 interface CopyDaySheetProps {
   open: boolean;
-  targetDate: string;
   onClose: () => void;
 }
 
-export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
-  const { foodLogs, copyFoodLogsToDate } = useAppStore();
+export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
+  const { foodLogs, selectedDate: targetDate } = useStorePick('foodLogs', 'selectedDate');
   const today = toDateKey();
 
   const loggedDateSet = useMemo(() => new Set(foodLogs.map((l) => l.date)), [foodLogs]);
@@ -74,11 +75,11 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
   const selectedTotals = useMemo(() => sumLogEntries(selectedEntries), [selectedEntries]);
   const allSelected = sourceEntries.length > 0 && selectedIds.size === sourceEntries.length;
 
-  const handleCopy = async () => {
+  const handleCopy = () => {
     if (selectedEntries.length === 0) return;
     haptics.success();
-    await copyFoodLogsToDate(selectedEntries, targetDate);
     onClose();
+    afterSheetExit(() => copyLogs(selectedEntries, targetDate));
   };
 
   return (
@@ -198,9 +199,9 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
 
         <SubmitButton
           label="Copy selected foods"
-          onClick={() => void handleCopy()}
+          onClick={handleCopy}
           disabled={selectedEntries.length === 0}
-          >
+        >
           <Check className="h-4 w-4 stroke-[2.6]" />
           <span>Copy {selectedEntries.length > 0 ? selectedEntries.length : ''}</span>
         </SubmitButton>

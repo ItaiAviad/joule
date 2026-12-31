@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useId } from 'react';
 import { Check } from 'lucide-react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -6,7 +6,9 @@ import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { afterSheetExit } from '@/core/motion';
+import type { FoodLogEntry } from '@/types/nutrition';
+import { useStorePick } from '@/store/useAppStore';
 
 interface QuickAddSheetProps {
   open: boolean;
@@ -16,7 +18,9 @@ interface QuickAddSheetProps {
 }
 
 export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAddSheetProps) {
-  const { selectedDate, addFoodLog } = useAppStore();
+  // Two copies of this sheet can be mounted, so a fixed id would submit the wrong form
+  const formId = useId();
+  const { selectedDate, addFoodLog } = useStorePick('selectedDate', 'addFoodLog');
   const [label, setLabel] = useState('');
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
@@ -40,12 +44,12 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
   const f = Number(fat) || 0;
   const computedKcal = calories ? Number(calories) : estimateCaloriesFromMacros(p, c, f);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (computedKcal <= 0 && p <= 0 && c <= 0 && f <= 0) return;
     haptics.success();
     const now = new Date();
-    await addFoodLog({
+    const entry: FoodLogEntry = {
       id: `quick_${Date.now()}`,
       date: logDate || selectedDate,
       hour,
@@ -64,18 +68,18 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
         fiber: Math.round((Number(fiber) || 0) * 10) / 10,
       },
       createdAt: now.toISOString(),
+    };
+    if (onLogged) onLogged();
+    else onClose();
+    afterSheetExit(() => {
+      void addFoodLog(entry);
+      setLabel('');
+      setCalories('');
+      setProtein('');
+      setCarbs('');
+      setFat('');
+      setFiber('');
     });
-    setLabel('');
-    setCalories('');
-    setProtein('');
-    setCarbs('');
-    setFat('');
-    setFiber('');
-    if (onLogged) {
-      onLogged();
-    } else {
-      onClose();
-    }
   };
 
   const inputCls =
@@ -88,13 +92,13 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
       size="tall"
       keepMounted
       footer={
-        <SubmitButton label="Log quick add" form="quick-add-form">
+        <SubmitButton label="Log quick add" form={formId}>
           <Check className="h-4 w-4 stroke-[2.5]" />
           <span>Add {Math.round(computedKcal)} kcal</span>
         </SubmitButton>
       }
     >
-      <form id="quick-add-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+      <form noValidate id={formId} onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
           <input
             dir="auto"
