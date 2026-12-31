@@ -165,41 +165,70 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="tabular shrink-0 text-[10px] font-semibold text-[#C4B5FD]">
-                          {formatHour(entry.hour)}
-                        </span>
-                        <span dir="auto" className="truncate text-[13px] font-medium text-white">
-                          {entry.foodName}
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="tabular shrink-0 text-[10px] font-semibold text-zinc-400">
+                            {formatHour(entry.hour)}
+                          </span>
+                          <span dir="auto" className="truncate text-[13px] font-medium text-white">
+                            {entry.foodName}
+                          </span>
+                        </div>
+                        <span className="tabular shrink-0 text-[11px] text-zinc-400">
+                          {entry.servingLabel}
                         </span>
                       </div>
-                      <div className="tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px]">
-                        <span className="text-zinc-300">{entry.servingLabel}</span>
-                        <span className="text-zinc-600">·</span>
-                        <span className="flex items-center gap-1.5 font-medium">
-                          <span style={{ color: accents.protein }}>P{entry.nutrients.protein}</span>
-                          <span style={{ color: accents.carbs }}>C{entry.nutrients.carbs}</span>
-                          <span style={{ color: accents.fat }}>F{entry.nutrients.fat}</span>
+                      <div className="tabular mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                        <span
+                          style={{
+                            backgroundColor: `${accents.calories}1c`,
+                            color: accents.calories,
+                          }}
+                          className="rounded-md px-1.5 py-0.5"
+                        >
+                          {entry.nutrients.calories}
+                          <span className="ml-0.5 text-[9.5px] font-medium opacity-75">kcal</span>
+                        </span>
+                        <span
+                          style={{
+                            backgroundColor: `${accents.protein}18`,
+                            color: accents.protein,
+                          }}
+                          className="rounded-md px-1.5 py-0.5"
+                        >
+                          <span className="opacity-70">P </span>
+                          {entry.nutrients.protein}
+                        </span>
+                        <span
+                          style={{
+                            backgroundColor: `${accents.carbs}18`,
+                            color: accents.carbs,
+                          }}
+                          className="rounded-md px-1.5 py-0.5"
+                        >
+                          <span className="opacity-70">C </span>
+                          {entry.nutrients.carbs}
+                        </span>
+                        <span
+                          style={{
+                            backgroundColor: `${accents.fat}18`,
+                            color: accents.fat,
+                          }}
+                          className="rounded-md px-1.5 py-0.5"
+                        >
+                          <span className="opacity-70">F </span>
+                          {entry.nutrients.fat}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span
-                        style={{ color: accents.calories }}
-                        className="tabular text-xs font-semibold"
-                      >
-                        {entry.nutrients.calories}
-                        <span className="ml-0.5 text-[10px] font-normal text-zinc-500">kcal</span>
-                      </span>
-                      <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-md transition-colors ${
-                          checked ? 'bg-[#7C6CF6] text-white' : 'bg-white/[0.08] text-transparent'
-                        }`}
-                      >
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      </span>
-                    </div>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors ${
+                        checked ? 'bg-[#7C6CF6] text-white' : 'bg-white/[0.08] text-transparent'
+                      }`}
+                    >
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
                   </button>
                 );
               })}

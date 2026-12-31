@@ -326,8 +326,6 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
           {hoursToRender.map((h) => {
             const entries = byHour.get(h) ?? [];
-            const hourKcal = entries.reduce((acc, e) => acc + e.nutrients.calories, 0);
-
             const isDropTarget = movingEntry !== null && hoverHour === h;
 
             return (
@@ -339,27 +337,17 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`tabular text-xs font-semibold ${
-                        isDropTarget
-                          ? 'text-[#A78BFA]'
-                          : entries.length > 0
-                            ? 'text-[#C4B5FD]'
-                            : 'text-zinc-600'
-                      }`}
-                    >
-                      {formatHour(h)}
-                    </span>
-                    {hourKcal > 0 && (
-                      <span
-                        style={{ color: `${accents.calories}cc` }}
-                        className="tabular text-[11px] font-medium"
-                      >
-                        {hourKcal} kcal
-                      </span>
-                    )}
-                  </div>
+                  <span
+                    className={`tabular text-xs font-semibold ${
+                      isDropTarget
+                        ? 'text-[#A78BFA]'
+                        : entries.length > 0
+                          ? 'text-zinc-200'
+                          : 'text-zinc-600'
+                    }`}
+                  >
+                    {formatHour(h)}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -377,6 +365,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   <div className="mt-2 space-y-1.5">
                     {entries.map((entry) => {
                       const isBeingMoved = movingEntry?.id === entry.id;
+                      const portionText =
+                        entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`)
+                          ? `${entry.servingLabel} · ${entry.grams}g`
+                          : entry.servingLabel;
                       return (
                         <SwipeRow
                           key={entry.id}
@@ -389,7 +381,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                             onPointerMove={trackHoldMove}
                             onPointerUp={clearHoldTimer}
                             onPointerCancel={clearHoldTimer}
-                            className={`surface-elevated flex select-none items-center justify-between gap-2 rounded-xl px-3 py-2 transition-opacity duration-100 ${
+                            className={`surface-elevated flex select-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 transition-opacity duration-100 ${
                               isBeingMoved ? 'opacity-35' : ''
                             }`}
                           >
@@ -402,64 +394,77 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                               }}
                               className="min-w-0 flex-1 text-left"
                             >
-                              <div dir="auto" className="truncate text-[13px] font-medium text-white">
-                                {entry.foodName}
+                              <div className="flex items-baseline justify-between gap-2">
+                                <div dir="auto" className="truncate text-[13px] font-medium text-white">
+                                  {entry.foodName}
+                                </div>
+                                <div className="tabular flex shrink-0 items-center gap-1.5 text-[11px] text-zinc-400">
+                                  {profile.showExactLogTime && (
+                                    <span className="text-zinc-500">
+                                      {formatTime(entry.hour, entry.minute)}
+                                    </span>
+                                  )}
+                                  <span>{portionText}</span>
+                                </div>
                               </div>
-                              <div className="tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
-                                {profile.showExactLogTime && (
-                                  <span className="font-medium text-[#A78BFA]">
-                                    {formatTime(entry.hour, entry.minute)}
+
+                              <div className="tabular mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                                <span
+                                  style={{
+                                    backgroundColor: `${accents.calories}1c`,
+                                    color: accents.calories,
+                                  }}
+                                  className="rounded-md px-1.5 py-0.5"
+                                >
+                                  {entry.nutrients.calories}
+                                  <span className="ml-0.5 text-[9.5px] font-medium opacity-75">
+                                    kcal
                                   </span>
-                                )}
-                                <span className="text-zinc-300">
-                                  {entry.servingLabel}
-                                  {entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`)
-                                    ? ` · ${entry.grams}g`
-                                    : ''}
                                 </span>
-                                <span className="text-zinc-600">·</span>
-                                <span className="flex items-center gap-1.5 font-medium">
-                                  <span style={{ color: accents.protein }}>
-                                    P{entry.nutrients.protein}
-                                  </span>
-                                  <span style={{ color: accents.carbs }}>
-                                    C{entry.nutrients.carbs}
-                                  </span>
-                                  <span style={{ color: accents.fat }}>
-                                    F{entry.nutrients.fat}
-                                  </span>
+                                <span
+                                  style={{
+                                    backgroundColor: `${accents.protein}18`,
+                                    color: accents.protein,
+                                  }}
+                                  className="rounded-md px-1.5 py-0.5"
+                                >
+                                  <span className="opacity-70">P </span>
+                                  {entry.nutrients.protein}
+                                </span>
+                                <span
+                                  style={{
+                                    backgroundColor: `${accents.carbs}18`,
+                                    color: accents.carbs,
+                                  }}
+                                  className="rounded-md px-1.5 py-0.5"
+                                >
+                                  <span className="opacity-70">C </span>
+                                  {entry.nutrients.carbs}
+                                </span>
+                                <span
+                                  style={{
+                                    backgroundColor: `${accents.fat}18`,
+                                    color: accents.fat,
+                                  }}
+                                  className="rounded-md px-1.5 py-0.5"
+                                >
+                                  <span className="opacity-70">F </span>
+                                  {entry.nutrients.fat}
                                 </span>
                               </div>
                             </button>
 
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (justMovedRef.current) return;
-                                  haptics.tap();
-                                  setEditingEntry(entry);
-                                }}
-                                style={{ color: accents.calories }}
-                                className="tabular text-[13px] font-semibold"
-                              >
-                                {entry.nutrients.calories}
-                                <span className="ml-0.5 text-[10px] font-medium text-zinc-500">
-                                  kcal
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  haptics.delete();
-                                  void deleteFoodLog(entry.id);
-                                }}
-                                aria-label="Delete entry"
-                                className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                haptics.delete();
+                                void deleteFoodLog(entry.id);
+                              }}
+                              aria-label="Delete entry"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </SwipeRow>
                       );
