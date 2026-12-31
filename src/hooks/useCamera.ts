@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
 
@@ -51,6 +52,15 @@ function readStoredZoom(key: string | undefined): number | null {
   }
 }
 
+/** The browser's saved answer for this site; null where it cannot be asked */
+async function cameraPermission(): Promise<PermissionStatus | null> {
+  try {
+    return await navigator.permissions.query({ name: 'camera' as PermissionName });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Rear-camera stream tuned for close-up scanning: high resolution, continuous
  * autofocus, a slight default zoom (so the phone can stay beyond its minimum
@@ -96,7 +106,7 @@ export function useCamera({
       setError(null);
       setStatus('starting');
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('This device has no camera access.');
+        setError(window.isSecureContext ? 'This device has no camera access.' : 'The camera needs an https address.');
         setStatus('error');
         return;
       }
@@ -156,20 +166,36 @@ export function useCamera({
           retryTimer = window.setTimeout(() => void start(), 400);
           return;
         }
+        const permission = name === 'NotAllowedError' ? await cameraPermission() : null;
+        if (!alive) return;
         setError(
-          name === 'NotAllowedError' || name === 'SecurityError'
-            ? 'Camera access is blocked. Allow it to scan.'
-            : name === 'NotFoundError' || name === 'OverconstrainedError'
-              ? 'No camera found.'
-              : 'The camera did not start.'
+          // After a block the browser never asks again, so say where to undo it
+          permission?.state === 'denied' && !Capacitor.isNativePlatform()
+            ? 'The browser blocks the camera. Click the icon beside the address and allow Camera.'
+            : name === 'NotAllowedError' || name === 'SecurityError'
+              ? 'Camera access is blocked. Allow it to scan.'
+              : name === 'NotFoundError' || name === 'OverconstrainedError'
+                ? 'No camera found.'
+                : 'The camera did not start.'
         );
         setStatus('error');
+        // Start by itself as soon as the user allows it
+        if (permission) {
+          permission.onchange = () => {
+            permission.onchange = null;
+            if (alive) setRetryTick((n) => n + 1);
+          };
+        }
       }
     };
 
-    const timer = window.setTimeout(() => {
-      if (alive) void start();
-    }, startDelayMs);
+    // "Try again" asks at once; only the first start waits for the sheet to arrive
+    const timer = window.setTimeout(
+      () => {
+        if (alive) void start();
+      },
+      retryTick > 0 ? 0 : startDelayMs
+    );
 
     return () => {
       alive = false;
