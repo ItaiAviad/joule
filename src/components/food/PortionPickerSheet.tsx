@@ -215,11 +215,6 @@ export function PortionPickerSheet({
               step="any"
               inputMode="decimal"
               value={amount}
-              onFocus={(e) => {
-                const el = e.currentTarget;
-                el.select();
-                requestAnimationFrame(() => el.select());
-              }}
               onChange={(e) => setAmount(e.target.value)}
               className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
                 activeUnit.kind === 'standard' && activeUnit.id === 'g' ? 'pr-3.5' : 'pr-16'

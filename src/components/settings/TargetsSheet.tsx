@@ -55,7 +55,6 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                 type="number"
                 inputMode="numeric"
                 value={targets.calories}
-                onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) =>
                   void updateTargets({
                     ...targets,
@@ -81,7 +80,6 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                   type="number"
                   inputMode="numeric"
                   value={targets[f.key]}
-                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => {
                     const nextVal = Math.max(0, Number(e.target.value) || 0);
                     const next = { ...targets, [f.key]: nextVal };
@@ -108,7 +106,6 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                 inputMode="numeric"
                 placeholder="optional"
                 value={hasFiber ? targets.fiber : ''}
-                onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => {
                   const raw = e.target.value.trim();
                   if (!raw) {

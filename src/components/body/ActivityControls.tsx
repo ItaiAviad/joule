@@ -62,7 +62,6 @@ export function ActivityControls({
               step={500}
               inputMode="numeric"
               value={steps}
-              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onChangeSteps(Math.max(0, Number(e.target.value) || 0))}
               className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
             />

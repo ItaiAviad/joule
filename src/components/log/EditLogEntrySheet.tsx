@@ -211,11 +211,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               <input
                 type="number"
                 value={qCal}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  el.select();
-                  requestAnimationFrame(() => el.select());
-                }}
                 onChange={(e) => setQCal(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -226,11 +221,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qP}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  el.select();
-                  requestAnimationFrame(() => el.select());
-                }}
                 onChange={(e) => setQP(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -241,11 +231,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qC}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  el.select();
-                  requestAnimationFrame(() => el.select());
-                }}
                 onChange={(e) => setQC(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -256,11 +241,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qF}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  el.select();
-                  requestAnimationFrame(() => el.select());
-                }}
                 onChange={(e) => setQF(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -271,11 +251,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 type="number"
                 step="0.5"
                 value={qFib}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  el.select();
-                  requestAnimationFrame(() => el.select());
-                }}
                 onChange={(e) => setQFib(e.target.value)}
                 className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
               />
@@ -289,11 +264,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                 step="any"
                 inputMode="decimal"
                 value={amount}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  el.select();
-                  requestAnimationFrame(() => el.select());
-                }}
                 onChange={(e) => setAmount(e.target.value)}
                 className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
                   unitId === 'g' ? 'pr-3.5' : 'pr-16'

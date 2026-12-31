@@ -122,7 +122,6 @@ export function TimeSlotPicker({
                   max={59}
                   inputMode="numeric"
                   value={displayMinute}
-                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => {
                     const v = Math.max(0, Math.min(59, Number(e.target.value) || 0));
                     onChangeMinute(v);

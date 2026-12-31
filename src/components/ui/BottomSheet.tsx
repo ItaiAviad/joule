@@ -123,6 +123,38 @@ export function BottomSheet({
 
   useBackHandler(open, () => onBackOrCloseRef.current());
 
+  // When the soft keyboard opens while an input inside this sheet is focused, keep it scrolled into view
+  useEffect(() => {
+    if (!open) return;
+    const ensureFocusedVisible = (kbPx: number) => {
+      if (kbPx <= 0) return;
+      const scrollEl = scrollRef.current;
+      const active = document.activeElement;
+      if (!scrollEl || !(active instanceof HTMLElement) || !scrollEl.contains(active)) return;
+      window.setTimeout(() => {
+        active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 60);
+    };
+    const onKb = (e: Event) => {
+      const kbPx = (e as CustomEvent<number>).detail ?? 0;
+      ensureFocusedVisible(kbPx);
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      const kbStr = getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset');
+      const kbPx = parseFloat(kbStr) || 0;
+      if (kbPx > 0 && e.target instanceof HTMLElement) {
+        ensureFocusedVisible(kbPx);
+      }
+    };
+    window.addEventListener('joule-keyboard', onKb);
+    const scrollEl = scrollRef.current;
+    scrollEl?.addEventListener('focusin', onFocusIn);
+    return () => {
+      window.removeEventListener('joule-keyboard', onKb);
+      scrollEl?.removeEventListener('focusin', onFocusIn);
+    };
+  }, [open]);
+
   const resolvedSize = size ?? (tall ? 'tall' : 'auto');
   const baseHeightRatio = resolvedSize === 'tall' ? 0.85 : resolvedSize === 'medium' ? 0.76 : 0.84;
 
@@ -405,7 +437,11 @@ export function BottomSheet({
     <div
       ref={containerRef}
       aria-hidden={!open}
-      style={{ margin: 0 }}
+      style={{
+        margin: 0,
+        paddingBottom: expandable ? undefined : 'var(--keyboard-inset, 0px)',
+        transition: expandable ? undefined : 'padding-bottom 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
       className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expandable ? 'pt-0' : 'pt-6'}`}
     >
       <div
@@ -515,8 +551,10 @@ export function BottomSheet({
             WebkitOverflowScrolling: 'touch',
             paddingBottom:
               expandable && !expanded
-                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px))`
-                : 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
+                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))`
+                : expandable
+                  ? 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))'
+                  : 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
           }}
           className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1"
         >
