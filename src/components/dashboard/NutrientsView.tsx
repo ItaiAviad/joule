@@ -141,7 +141,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
               onBack();
             }}
             aria-label="Back"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#222736] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#272D3E] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -154,7 +154,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
             haptics.tap();
             onEditTargets();
           }}
-          className="flex h-9 items-center gap-1.5 rounded-xl bg-[#222736] px-3 text-xs font-medium text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
+          className="flex h-9 items-center gap-1.5 rounded-xl bg-[#272D3E] px-3 text-xs font-medium text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
         >
           <Sliders className="h-3.5 w-3.5" />
           <span>Targets</span>

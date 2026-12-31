@@ -53,7 +53,7 @@ export function QuickActionsPickerSheet({
               void updateProfile({ pinnedQuickActions: [...DEFAULT_QUICK_ACTIONS] });
             }}
             aria-label="Reset quick actions"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252A3A] text-zinc-300 active:scale-95 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2B3144] text-zinc-300 active:scale-95 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -73,7 +73,7 @@ export function QuickActionsPickerSheet({
                 className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors active:scale-95 disabled:opacity-35 ${
                   active
                     ? 'bg-[#7C6CF6] text-white'
-                    : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
+                    : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? 'text-white' : opt.iconColor}`} />
@@ -138,7 +138,7 @@ export function TodaysLogOptionsSheet({
                   className={`tabular h-10 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${
                     active
                       ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
+                      : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
                   }`}
                 >
                   {opt.label}
@@ -154,7 +154,7 @@ export function TodaysLogOptionsSheet({
             haptics.tap();
             void updateProfile({ todaysLogShowMacros: !showMacros });
           }}
-          className="flex h-12 w-full items-center justify-between rounded-xl bg-[#2B3042] px-4 text-xs font-semibold text-zinc-200 active:scale-[0.99]"
+          className="flex h-12 w-full items-center justify-between rounded-xl bg-[#31374B] px-4 text-xs font-semibold text-zinc-200 active:scale-[0.99]"
         >
           <span>Show Macros (P · C · F)</span>
           <span

@@ -73,6 +73,9 @@ export function App() {
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const activePaneRef = useRef<HTMLDivElement>(null);
+  const neighborPaneRef = useRef<HTMLDivElement>(null);
+  const dragXRef = useRef(0);
 
   useEffect(() => {
     void hydrate();
@@ -106,6 +109,15 @@ export function App() {
 
   const resetSwipe = () => {
     swipeState.current = null;
+    dragXRef.current = 0;
+    if (activePaneRef.current) {
+      activePaneRef.current.style.transition = '';
+      activePaneRef.current.style.transform = '';
+    }
+    if (neighborPaneRef.current) {
+      neighborPaneRef.current.style.transition = '';
+      neighborPaneRef.current.style.transform = '';
+    }
     setDragX(0);
     setSwipeNeighbor(null);
     setSwipeDir(null);
@@ -147,7 +159,7 @@ export function App() {
         s.locked = 'vertical';
         return;
       }
-      if (Math.abs(dx) >= 18 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+      if (Math.abs(dx) >= 16 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         const idx = orderedTabs.indexOf(activeTab);
         if (idx === -1) {
           s.locked = 'vertical';
@@ -163,6 +175,11 @@ export function App() {
           return;
         }
         s.locked = 'horizontal';
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if pointer capture is unavailable
+        }
         setSwipeDir(dir);
         setSwipeNeighbor(neighbor);
       } else {
@@ -176,42 +193,60 @@ export function App() {
     s.lastX = e.clientX;
     s.lastT = now;
 
-    // Clamp drag to valid direction only
+    // Clamp drag to valid direction only and update GPU transforms directly (zero React re-renders)
     const clamped =
       dx < 0 ? Math.max(-s.width, dx) : Math.min(s.width, dx);
-    setDragX(clamped);
+    dragXRef.current = clamped;
+    if (activePaneRef.current) {
+      activePaneRef.current.style.transition = 'none';
+      activePaneRef.current.style.transform = `translate3d(${clamped}px, 0, 0)`;
+    }
+    if (neighborPaneRef.current) {
+      const offset = clamped + (dx < 0 ? s.width : -s.width);
+      neighborPaneRef.current.style.transition = 'none';
+      neighborPaneRef.current.style.transform = `translate3d(${offset}px, 0, 0)`;
+    }
   };
 
   const onMainPointerEnd = () => {
     const s = swipeState.current;
     swipeState.current = null;
     if (!s || s.locked !== 'horizontal' || !swipeNeighbor || !swipeDir) {
-      if (dragX !== 0) resetSwipe();
+      if (dragXRef.current !== 0 || dragX !== 0) resetSwipe();
       return;
     }
 
     const finalDx = s.lastX - s.startX;
-    const crossedDistance = Math.abs(finalDx) >= s.width * 0.3;
+    const crossedDistance = Math.abs(finalDx) >= s.width * 0.28;
     const crossedVelocity =
-      (swipeDir === 'left' && s.vx < -0.45) || (swipeDir === 'right' && s.vx > 0.45);
+      (swipeDir === 'left' && s.vx < -0.4) || (swipeDir === 'right' && s.vx > 0.4);
     const shouldCommit =
       (crossedDistance || crossedVelocity) &&
       ((swipeDir === 'left' && finalDx < 0) || (swipeDir === 'right' && finalDx > 0));
 
     setSwipeSettling(true);
+    const targetX = shouldCommit ? (swipeDir === 'left' ? -s.width : s.width) : 0;
+    const neighborTargetX = targetX + (swipeDir === 'left' ? s.width : -s.width);
+    if (activePaneRef.current) {
+      activePaneRef.current.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+      activePaneRef.current.style.transform = `translate3d(${targetX}px, 0, 0)`;
+    }
+    if (neighborPaneRef.current) {
+      neighborPaneRef.current.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+      neighborPaneRef.current.style.transform = `translate3d(${neighborTargetX}px, 0, 0)`;
+    }
+
     if (shouldCommit) {
       haptics.tap();
       const targetTab = swipeNeighbor;
-      setDragX(swipeDir === 'left' ? -s.width : s.width);
       window.setTimeout(() => {
         navigateTab(targetTab);
         resetSwipe();
-      }, 150);
+      }, 180);
     } else {
-      setDragX(0);
       window.setTimeout(() => {
         resetSwipe();
-      }, 150);
+      }, 180);
     }
   };
 
@@ -334,7 +369,7 @@ export function App() {
 
   if (!hydrated) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-[#161922] text-xs text-zinc-400">
+      <div className="flex h-dvh items-center justify-center bg-[#1B1F2B] text-xs text-zinc-400">
         Loading Joule...
       </div>
     );
@@ -345,7 +380,7 @@ export function App() {
 
   return (
     <MobilePreviewFrame>
-      <div className="min-h-dvh bg-[#161922] text-zinc-100">
+      <div className="min-h-dvh bg-[#1B1F2B] text-zinc-100">
         <DateHeader
           activeTab={activeTab}
           editingGrid={editingGrid}
@@ -359,14 +394,12 @@ export function App() {
           onPointerMove={onMainPointerMove}
           onPointerUp={onMainPointerEnd}
           onPointerCancel={onMainPointerEnd}
-          className="relative mx-auto min-h-[calc(100dvh-140px)] max-w-2xl overflow-x-clip px-3.5 pt-3.5 pb-28"
+          className="relative mx-auto min-h-[calc(100dvh-140px)] max-w-2xl touch-pan-y overflow-x-clip px-3.5 pt-3.5 pb-28"
         >
           <div
+            ref={activePaneRef}
             style={{
-              transform: isSwiping ? `translate3d(${dragX}px, 0, 0)` : undefined,
-              transition: swipeSettling
-                ? 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)'
-                : undefined,
+              transform: isSwiping ? `translate3d(${dragXRef.current}px, 0, 0)` : undefined,
               willChange: isSwiping ? 'transform' : undefined,
             }}
           >
@@ -376,14 +409,12 @@ export function App() {
           {/* Adjacent tab rendered live side-by-side while dragging */}
           {isSwiping && swipeNeighbor && (
             <div
+              ref={neighborPaneRef}
               aria-hidden="true"
               style={{
                 transform: `translate3d(${
-                  dragX + (swipeDir === 'left' ? swipeWidth : -swipeWidth)
+                  dragXRef.current + (swipeDir === 'left' ? swipeWidth : -swipeWidth)
                 }px, 0, 0)`,
-                transition: swipeSettling
-                  ? 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)'
-                  : undefined,
                 willChange: 'transform',
               }}
               className="pointer-events-none absolute inset-x-3.5 top-3.5"
@@ -409,7 +440,7 @@ export function App() {
               haptics.tap();
               setToast(null);
             }}
-            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#252A3A] px-4 py-2 text-xs font-medium text-zinc-100 shadow-[0_10px_28px_rgba(0,0,0,0.6)] ring-1 ring-white/10 active:scale-95"
+            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#2B3144] px-4 py-2 text-xs font-medium text-zinc-100 shadow-[0_10px_28px_rgba(0,0,0,0.6)] ring-1 ring-white/10 active:scale-95"
           >
             {toast}
           </button>

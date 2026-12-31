@@ -399,7 +399,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Recipe name"
-            className="h-11 w-full rounded-xl bg-[#2B3042] px-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+            className="h-11 w-full rounded-xl bg-[#31374B] px-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -414,7 +414,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                 inputMode="decimal"
                 value={servingsCount}
                 onChange={(e) => setServingsCount(e.target.value)}
-                className="tabular mt-1 h-11 w-full rounded-xl bg-[#2B3042] px-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                className="tabular mt-1 h-11 w-full rounded-xl bg-[#31374B] px-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
               />
             </div>
             <div>
@@ -428,7 +428,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                   value={cookedWeight}
                   onChange={(e) => setCookedWeight(e.target.value)}
                   placeholder={draftStats.totalGrams > 0 ? `${draftStats.totalGrams}` : 'optional'}
-                  className="tabular h-11 w-full rounded-xl bg-[#2B3042] pr-8 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                  className="tabular h-11 w-full rounded-xl bg-[#31374B] pr-8 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
                 />
                 {(cookedWeight || draftStats.totalGrams > 0) && (
                   <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
@@ -516,7 +516,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                       <button
                         type="button"
                         onClick={() => openEditIngredient(ing)}
-                        className="w-full rounded-xl bg-[#2B3042] px-3.5 py-2.5 text-left active:scale-[0.99] hover:bg-[#292E40]"
+                        className="w-full rounded-xl bg-[#31374B] px-3.5 py-2.5 text-left active:scale-[0.99] hover:bg-[#292E40]"
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">

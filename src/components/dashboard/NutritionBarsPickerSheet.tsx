@@ -53,7 +53,7 @@ export function NutritionBarsPickerSheet({ open, onClose }: NutritionBarsPickerS
             onClick={resetDefaults}
             aria-label="Reset nutrition bars"
             title="Reset to defaults"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252A3A] text-zinc-300 active:scale-95 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2B3144] text-zinc-300 active:scale-95 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -77,7 +77,7 @@ export function NutritionBarsPickerSheet({ open, onClose }: NutritionBarsPickerS
                   className={`flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 disabled:opacity-35 ${
                     active
                       ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
+                      : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
                   }`}
                 >
                   <span>{item.label}</span>
@@ -111,7 +111,7 @@ export function NutritionBarsPickerSheet({ open, onClose }: NutritionBarsPickerS
                       className={`flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 disabled:opacity-35 ${
                         active
                           ? 'bg-[#7C6CF6] text-white'
-                          : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
+                          : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
                       }`}
                     >
                       <span>{item.shortLabel}</span>

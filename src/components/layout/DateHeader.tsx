@@ -96,7 +96,7 @@ export function DateHeader({
 
   const monthLabel = useMemo(() => {
     return fromDateKey(selectedDate).toLocaleDateString('en-US', {
-      month: 'long',
+      month: 'short',
       year: 'numeric',
     });
   }, [selectedDate]);
@@ -131,7 +131,7 @@ export function DateHeader({
                     haptics.tap();
                     void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
                   }}
-                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[#232838] px-3 text-xs font-medium text-zinc-300 active:scale-95 hover:bg-[#242938] hover:text-white"
+                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[#292F42] px-3 text-xs font-medium text-zinc-300 active:scale-95 hover:bg-[#242938] hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
@@ -185,7 +185,7 @@ export function DateHeader({
                     }}
                     aria-label="Edit dashboard"
                     title="Edit Dashboard"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#232838] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#292F42] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -200,7 +200,7 @@ export function DateHeader({
                     }}
                     aria-label="Edit log bar nutrients"
                     title="Log Bar Nutrients"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#232838] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#292F42] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -220,7 +220,7 @@ export function DateHeader({
                       haptics.tap();
                       setSelectedDate(today);
                     }}
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#232838] text-[#9D7BFF] shadow-md shadow-black/25 active:scale-95 hover:bg-[#232838] hover:text-white ${
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#292F42] text-[#9D7BFF] shadow-md shadow-black/25 active:scale-95 hover:bg-[#292F42] hover:text-white ${
                       isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
                     }`}
                   >
@@ -228,7 +228,7 @@ export function DateHeader({
                   </button>
                 )}
                 {showCalendar && (
-                  <div className="flex h-9 items-center rounded-xl bg-[#232838] p-0.5 shadow-md shadow-black/25">
+                  <div className="flex h-9 items-center rounded-xl bg-[#292F42] p-0.5 shadow-md shadow-black/25">
                     <button
                       type="button"
                       onClick={() => {

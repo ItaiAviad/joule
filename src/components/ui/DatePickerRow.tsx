@@ -89,7 +89,7 @@ export function DatePickerRow({
     setOpen((v) => !v);
   };
 
-  const surfaceCls = surface === 'subtle' ? 'bg-black/25' : 'bg-[#2B3042]';
+  const surfaceCls = surface === 'subtle' ? 'bg-black/25' : 'bg-[#31374B]';
 
   return (
     <div ref={rootRef} className="relative">

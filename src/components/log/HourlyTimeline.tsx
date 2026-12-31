@@ -257,7 +257,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   haptics.tap();
                   onOpenNutrients(key);
                 }}
-                className="tabular flex items-baseline gap-1.5 rounded-xl bg-[#1C202C] px-3 py-2 text-xs text-zinc-300 shadow-sm shadow-black/20 active:scale-95 hover:bg-[#232838]"
+                className="tabular flex items-baseline gap-1.5 rounded-xl bg-[#1C202C] px-3 py-2 text-xs text-zinc-300 shadow-sm shadow-black/20 active:scale-95 hover:bg-[#292F42]"
               >
                 <span className="text-[0.76rem] text-zinc-400">{meta.label}</span>
                 <span className="font-semibold text-white">
@@ -285,7 +285,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               aria-label="Copy from another day"
               title="Copy from another day"
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1C202C] text-zinc-400 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838] hover:text-zinc-200"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1C202C] text-zinc-400 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#292F42] hover:text-zinc-200"
             >
               <Copy className="h-3 w-3" />
             </button>
