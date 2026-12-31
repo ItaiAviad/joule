@@ -109,7 +109,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
           height: `min(${preset.height}px, calc(100dvh - 84px))`,
           transform: 'translateZ(0)',
         }}
-        className="relative overflow-hidden rounded-[40px] border-[6px] border-zinc-800 bg-[#121318] shadow-[0_24px_80px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
+        className="relative overflow-hidden rounded-[40px] border-[6px] border-zinc-800 bg-[#161A25] shadow-[0_24px_80px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
       >
         <div className="h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar">
           {children}

@@ -153,7 +153,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   };
 
   const inputCls =
-    'tabular h-12 w-full rounded-xl bg-[#31374B] px-3 text-sm text-white placeholder:text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none';
+    'glass-input tabular h-12 w-full rounded-xl px-3 text-sm text-white placeholder:text-zinc-500';
 
   return (
     <BottomSheet

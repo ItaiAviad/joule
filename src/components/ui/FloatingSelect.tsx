@@ -51,7 +51,7 @@ export function FloatingSelect<T extends string | number>({
           haptics.tap();
           setOpen((v) => !v);
         }}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl bg-white/[0.08] text-left active:scale-[0.98] hover:bg-white/[0.12] ${
+        className={`glass-btn flex w-full items-center justify-between gap-2 rounded-xl text-left active:scale-[0.98] ${
           compact ? 'h-12 px-3.5' : 'px-3 py-2.5'
         }`}
       >
@@ -70,7 +70,7 @@ export function FloatingSelect<T extends string | number>({
 
       {open && (
         <div
-          className={`no-scrollbar absolute z-30 mt-1.5 max-h-56 min-w-[140px] overflow-y-auto rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)] ${
+          className={`surface-elevated no-scrollbar absolute z-30 mt-1.5 max-h-56 min-w-[140px] overflow-y-auto rounded-2xl p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.65)] ${
             align === 'right' ? 'right-0' : 'right-0 left-0'
           }`}
         >

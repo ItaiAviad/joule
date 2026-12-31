@@ -248,7 +248,7 @@ export function FoodSearchSheet({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search foods or brand"
-              className="h-11 w-full rounded-xl bg-white/[0.08] pr-9 pl-9 text-sm text-white shadow-sm shadow-black/20 placeholder:text-zinc-400 focus:bg-white/[0.11] focus:outline-none"
+              className="glass-input h-11 w-full rounded-xl pr-9 pl-9 text-sm text-white placeholder:text-zinc-400"
             />
             {loadingRemote && (
               <Loader2 className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-300" />

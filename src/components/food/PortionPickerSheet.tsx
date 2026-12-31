@@ -271,7 +271,7 @@ export function PortionPickerSheet({
                 requestAnimationFrame(() => el.select());
               }}
               onChange={(e) => setAmount(e.target.value)}
-              className="tabular h-12 w-full rounded-xl bg-white/[0.07] pr-24 pl-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none"
+              className="glass-input tabular h-12 w-full rounded-xl pr-24 pl-3.5 text-lg font-semibold text-white"
             />
             <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
               {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (

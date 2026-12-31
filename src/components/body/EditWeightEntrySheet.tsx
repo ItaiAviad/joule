@@ -122,7 +122,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
   };
 
   const inputCls =
-    'tabular h-12 w-full rounded-xl bg-[#31374B] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
+    'glass-input tabular h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
 
   return (
     <BottomSheet

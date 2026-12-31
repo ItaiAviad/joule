@@ -197,7 +197,7 @@ export function CustomFoodSheet({
   };
 
   const inputCls =
-    'w-full rounded-xl bg-[#31374B] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
+    'glass-input w-full rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-zinc-500';
   const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
 
   return (

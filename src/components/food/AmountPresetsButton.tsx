@@ -59,7 +59,7 @@ export function AmountPresetsButton({
       </button>
 
       {open && (
-        <div className="absolute top-full right-0 z-30 mt-2 w-48 rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.7)]">
+        <div className="surface-elevated absolute top-full right-0 z-30 mt-2 w-48 rounded-2xl p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.7)]">
           <div className="grid grid-cols-3 gap-1">
             {presets.map((val) => {
               const isSelected = currentAmount === val;
@@ -69,8 +69,8 @@ export function AmountPresetsButton({
                   key={val}
                   className={`relative flex items-center justify-center rounded-xl ${
                     isSelected
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-white/[0.05] text-zinc-200 hover:bg-white/[0.1]'
+                      ? 'glass-accent-violet text-white'
+                      : 'glass-btn text-zinc-200'
                   }`}
                 >
                   <button
