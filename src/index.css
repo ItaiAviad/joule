@@ -112,42 +112,27 @@
 
 .surface-card {
   background-color: #272d3f;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
 }
 
 .card-nutrition {
   background: linear-gradient(155deg, #274054 0%, #203344 100%);
-  border: 1px solid rgba(125, 211, 252, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
 }
 
 .card-weight {
   background: linear-gradient(155deg, #322c4c 0%, #28233e 100%);
-  border: 1px solid rgba(167, 139, 250, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
 }
 
 .card-expenditure {
   background: linear-gradient(155deg, #3b2e29 0%, #302521 100%);
-  border: 1px solid rgba(255, 138, 61, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
 }
 
 .surface-elevated {
   background-color: #32394f;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 4px 12px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
 /* Apple-style continuous curvature corners (smooth ease-in from straight edge) */
