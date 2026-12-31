@@ -97,22 +97,6 @@ export function TimeSlotPicker({
               {onChangeMinute ? formatTime(hour, displayMinute) : formatHour(hour)}
             </span>
             <div className="flex items-center gap-1.5">
-              {onChangeMinute && (
-                <input
-                  type="number"
-                  min={0}
-                  max={59}
-                  inputMode="numeric"
-                  value={displayMinute}
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(59, Number(e.target.value) || 0));
-                    onChangeMinute(v);
-                  }}
-                  aria-label="Exact minute"
-                  className="tabular h-7 w-12 rounded-lg bg-white/[0.08] px-1.5 text-center text-xs font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
-                />
-              )}
               <button
                 type="button"
                 disabled={isAtNow}
@@ -131,6 +115,22 @@ export function TimeSlotPicker({
               >
                 Now
               </button>
+              {onChangeMinute && (
+                <input
+                  type="number"
+                  min={0}
+                  max={59}
+                  inputMode="numeric"
+                  value={displayMinute}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => {
+                    const v = Math.max(0, Math.min(59, Number(e.target.value) || 0));
+                    onChangeMinute(v);
+                  }}
+                  aria-label="Exact minute"
+                  className="tabular h-7 w-12 rounded-lg bg-white/[0.08] px-1.5 text-center text-xs font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                />
+              )}
             </div>
           </div>
 
