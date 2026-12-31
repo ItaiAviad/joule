@@ -136,13 +136,23 @@ export function App() {
 
   useEffect(() => {
     if (!readyToRender) return;
-    const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
-    bridge?.notifyReady?.();
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
+        bridge?.notifyReady?.();
+      });
+    });
     const timer = window.setTimeout(() => {
       prewarmLazyChunks();
       setPrewarmReady(true);
     }, 120);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+    };
   }, [readyToRender]);
 
   useEffect(() => {
