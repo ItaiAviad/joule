@@ -5,14 +5,14 @@ const NOW = '2026-01-01T00:00:00.000Z';
 function wf(
   id: string,
   name: string,
-  nameHe: string,
+  _aliasHe: string,
   per100g: NutrientProfile,
   servings: ServingOption[]
 ): FoodItem {
+  void _aliasHe;
   return {
     id: `seed:${id}`,
     name,
-    nameHe,
     source: 'usda',
     per100g,
     servings,
