@@ -265,7 +265,7 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       : smart.mode === 'blended'
         ? `${smart.adaptive.loggedCalorieDays}d logged`
         : null
-    : 'No weight yet';
+    : 'No weight';
 
   return (
     <button

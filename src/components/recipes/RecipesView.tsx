@@ -165,7 +165,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         customFoods.length === 0 ? (
           <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
             <Utensils className="h-7 w-7 text-zinc-600" />
-            <p className="text-sm font-medium text-zinc-300">No custom foods yet</p>
+            <p className="text-sm font-medium text-zinc-300">No custom foods</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -253,7 +253,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
       ) : recipes.length === 0 ? (
         <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
           <BookOpen className="h-7 w-7 text-zinc-600" />
-          <p className="text-sm font-medium text-zinc-300">No recipes yet</p>
+          <p className="text-sm font-medium text-zinc-300">No recipes</p>
         </div>
       ) : (
         <div className="space-y-2.5">
