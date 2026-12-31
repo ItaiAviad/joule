@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, Flame, Plus } from 'lucide-react';
 import { formatCompactDateLabel } from '@/core/dates';
-import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { AnimatedCard, AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { LabeledInput } from '@/components/ui/LabeledInput';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { SwipeRow } from '@/components/ui/SwipeRow';
@@ -281,7 +281,7 @@ export function BodyView() {
 
       {/* Weigh-in History & Photo Timeline */}
       {sortedHistory.length > 0 && (
-        <div className="surface-card space-y-3 rounded-2xl p-4">
+        <AnimatedCard className="space-y-3 p-4">
           <div className="flex items-center justify-between">
             <span className="section-label">
               History ({sortedHistory.length})
@@ -326,45 +326,43 @@ export function BodyView() {
             </div>
           )}
 
-          <div key={String(showAllHistory)} className="divide-y divide-white/[0.05]">
-            <AnimatedRows>
-              {(showAllHistory ? sortedHistory : sortedHistory.slice(0, 10)).map((w) => (
-                <AnimatedRow key={w.id}>
-                  <SwipeRow onDelete={() => {
-                        void deleteWeightEntry(w.id);
-                        showUndo('Deleted', () => void upsertWeightEntry(w));
-                      }}>
-                    <button
-                      type="button"
-                      onClick={() => openEditWeighIn(w)}
-                      className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left text-xs active:opacity-70"
-                    >
-                      {w.photoDataUrl && (
-                        <img
-                          src={w.photoDataUrl}
-                          alt={w.date}
-                          className="h-9 w-9 shrink-0 rounded-lg object-cover"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="tabular min-w-18 text-zinc-400">{formatCompactDateLabel(w.date)}</span>
-                          <span className="tabular font-semibold text-white">
-                            {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
-                          </span>
-                          {w.bodyFatPercent !== undefined && (
-                            <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
-                          )}
-                        </div>
-                        {w.note && <p className="truncate text-[0.76rem] text-zinc-500">{w.note}</p>}
+          <AnimatedRows key={String(showAllHistory)} className="divide-y divide-white/[0.05]">
+            {(showAllHistory ? sortedHistory : sortedHistory.slice(0, 10)).map((w) => (
+              <AnimatedRow key={w.id}>
+                <SwipeRow onDelete={() => {
+                      void deleteWeightEntry(w.id);
+                      showUndo('Deleted', () => void upsertWeightEntry(w));
+                    }}>
+                  <button
+                    type="button"
+                    onClick={() => openEditWeighIn(w)}
+                    className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left text-xs active:opacity-70"
+                  >
+                    {w.photoDataUrl && (
+                      <img
+                        src={w.photoDataUrl}
+                        alt={w.date}
+                        className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="tabular min-w-18 text-zinc-400">{formatCompactDateLabel(w.date)}</span>
+                        <span className="tabular font-semibold text-white">
+                          {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
+                        </span>
+                        {w.bodyFatPercent !== undefined && (
+                          <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
+                        )}
                       </div>
-                    </button>
-                  </SwipeRow>
-                </AnimatedRow>
-              ))}
-            </AnimatedRows>
-          </div>
-        </div>
+                      {w.note && <p className="truncate text-[0.76rem] text-zinc-500">{w.note}</p>}
+                    </div>
+                  </button>
+                </SwipeRow>
+              </AnimatedRow>
+            ))}
+          </AnimatedRows>
+        </AnimatedCard>
       )}
 
       <EditWeightEntrySheet

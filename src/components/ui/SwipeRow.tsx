@@ -36,6 +36,8 @@ const COMMIT_THRESHOLD = 84;
 /** Finger travel before a touch counts as a swipe */
 const SLOP = 8;
 const SETTLE_MS = 220;
+const LEAVE_MS = 190;
+const LEAVE_EASE = 'cubic-bezier(0.4, 0, 0.3, 1)';
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const TONE: Record<SwipeTone, string> = {
@@ -158,8 +160,20 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
   const run = (side: Side, action: SwipeAction) => {
     if (side === 'end') {
       haptics.delete();
-      moveTo(-(rootRef.current?.offsetWidth ?? 400), true);
-      window.setTimeout(action.onAction, SETTLE_MS - 60);
+      // The row and its red panel are both gone before the list closes the gap: one clean motion
+      // after the other, with the app's own work in the still moment between them
+      const content = contentRef.current;
+      const panel = actionRefs.current.end;
+      offset.current = -(rootRef.current?.offsetWidth ?? 400);
+      if (content) {
+        content.style.transition = `transform ${LEAVE_MS}ms ${LEAVE_EASE}`;
+        content.style.transform = `translate3d(${offset.current}px, 0, 0)`;
+      }
+      if (panel) {
+        panel.style.transition = `opacity ${LEAVE_MS}ms ease-in`;
+        panel.style.opacity = '0';
+      }
+      window.setTimeout(action.onAction, LEAVE_MS);
     } else {
       haptics.success();
       settle(null);
@@ -223,11 +237,13 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
         onPointerCancel={onPointerEnd}
         onClickCapture={(e) => {
           // The click that ends a swipe, or a tap on an uncovered row, must not open the row
-          if (!swallowClick.current && !openSide) return;
+          const endsSwipe = swallowClick.current;
+          if (!endsSwipe && !openSide) return;
           swallowClick.current = false;
           e.stopPropagation();
           e.preventDefault();
-          if (openSide && offset.current !== 0 && !drag.current) settle(null);
+          // A mouse sends this click right after the swipe that opened the row: keep it open
+          if (!endsSwipe && openSide && offset.current !== 0 && !drag.current) settle(null);
         }}
         className="relative z-10"
       >
