@@ -256,9 +256,18 @@ export function BottomNav({
         key={id}
         type="button"
         aria-label={meta.label}
-        onClick={() => {
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
           haptics.tap();
           onSelectTab(id);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            haptics.tap();
+            onSelectTab(id);
+          }
         }}
         className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] leading-none font-medium active:scale-95 ${
           active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'

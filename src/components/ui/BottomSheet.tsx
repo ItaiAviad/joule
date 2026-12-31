@@ -17,7 +17,7 @@ interface BottomSheetProps {
   expandable?: boolean;
 }
 
-const EXIT_MS = 140;
+const EXIT_MS = 115;
 
 type SheetStackEntry = {
   id: number;
@@ -113,7 +113,14 @@ export function BottomSheet({
     };
   }, [open]);
 
-  if (!rendered) return null;
+  // Render synchronously on open (zero extra frame delay)
+  if (open && !rendered) {
+    setRendered(true);
+    setClosing(false);
+    setExpanded(false);
+  }
+
+  if (!open && !rendered) return null;
 
   const resolvedSize = size ?? (tall ? 'tall' : 'auto');
   const baseHeightRatio = resolvedSize === 'tall' ? 0.85 : resolvedSize === 'medium' ? 0.76 : 0.84;
@@ -354,7 +361,7 @@ export function BottomSheet({
             ? undefined
             : closing
               ? `backdropOut ${EXIT_MS}ms ease-in forwards`
-              : 'backdropIn 140ms ease-out forwards',
+              : 'backdropIn 100ms ease-out forwards',
         }}
         className="fixed inset-0 bg-black/72"
       />
@@ -367,7 +374,7 @@ export function BottomSheet({
             ? undefined
             : closing
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
-              : 'sheetIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              : 'sheetIn 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         }}
         className={`relative z-10 flex w-full max-w-lg flex-col bg-[#262B3B] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.4)] ${expanded ? 'rounded-t-none' : 'rounded-t-3xl'} ${heightCls}`}
       >
