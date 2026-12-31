@@ -193,97 +193,105 @@ export function CalendarPanel({
           })}
         </div>
       ) : (
-        <div
-          style={{
-            touchAction: 'pan-y',
-            transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
-            transition: dragX === 0 ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
-          }}
-          onPointerDown={(e) => {
-            if (!e.isPrimary) return;
-            e.stopPropagation();
-            suppressDayClick.current = false;
-            swipeRef.current = { x: e.clientX, y: e.clientY, horizontal: false };
-          }}
-          onPointerMove={(e) => {
-            const s = swipeRef.current;
-            if (!s || !e.isPrimary) return;
-            const dx = e.clientX - s.x;
-            const dy = e.clientY - s.y;
-            if (!s.horizontal) {
-              if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-                s.horizontal = true;
-              } else {
-                return;
+        <div className="select-none overflow-hidden">
+          <div className="mb-1 grid grid-cols-7 gap-1 text-center">
+            {orderedWeekdays.map((d) => (
+              <div key={d} className="py-1 text-[10px] font-medium text-zinc-500">
+                {d}
+              </div>
+            ))}
+          </div>
+          <div
+            className="overflow-hidden rounded-xl"
+            style={{ touchAction: 'pan-y' }}
+            onPointerDown={(e) => {
+              if (!e.isPrimary) return;
+              e.stopPropagation();
+              suppressDayClick.current = false;
+              swipeRef.current = { x: e.clientX, y: e.clientY, horizontal: false };
+            }}
+            onPointerMove={(e) => {
+              const s = swipeRef.current;
+              if (!s || !e.isPrimary) return;
+              const dx = e.clientX - s.x;
+              const dy = e.clientY - s.y;
+              if (!s.horizontal) {
+                if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                  s.horizontal = true;
+                } else {
+                  return;
+                }
               }
-            }
-            e.stopPropagation();
-            setDragX(Math.max(-52, Math.min(52, dx * 0.45)));
-          }}
-          onPointerUp={(e) => {
-            const s = swipeRef.current;
-            swipeRef.current = null;
-            setDragX(0);
-            if (!s || !e.isPrimary) return;
-            const dx = e.clientX - s.x;
-            const dy = e.clientY - s.y;
-            if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-              suppressDayClick.current = true;
-              shiftMonth(dx < 0 ? 1 : -1);
-            }
-          }}
-          onPointerCancel={() => {
-            swipeRef.current = null;
-            setDragX(0);
-          }}
-          className="grid select-none grid-cols-7 gap-1 text-center"
-        >
-          {orderedWeekdays.map((d) => (
-            <div key={d} className="py-1 text-[10px] font-medium text-zinc-500">
-              {d}
-            </div>
-          ))}
-          {calendarCells.map((key, idx) => {
-            if (!key) return <div key={`empty-${idx}`} />;
-            const dayNum = Number(key.slice(-2));
-            const isSelected = hasValue && key === activeKey;
-            const isToday = key === today;
-            const isMarked = markedDates?.has(key) ?? false;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  if (suppressDayClick.current) {
-                    suppressDayClick.current = false;
-                    return;
-                  }
-                  haptics.tap();
-                  onSelect(key);
-                }}
-                className={`tabular relative flex h-8 items-center justify-center rounded-xl text-xs font-medium active:scale-95 ${
-                  isSelected
-                    ? 'bg-[#7C6CF6] font-semibold text-white'
-                    : isToday
-                      ? 'bg-white/[0.1] font-semibold text-white'
-                      : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
-                }`}
-              >
-                {dayNum}
-                {(isMarked || (isToday && !isSelected)) && (
-                  <span
-                    className={`absolute bottom-1 h-1 w-1 rounded-full ${
+              e.stopPropagation();
+              setDragX(Math.max(-52, Math.min(52, dx * 0.45)));
+            }}
+            onPointerUp={(e) => {
+              const s = swipeRef.current;
+              swipeRef.current = null;
+              setDragX(0);
+              if (!s || !e.isPrimary) return;
+              const dx = e.clientX - s.x;
+              const dy = e.clientY - s.y;
+              if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                suppressDayClick.current = true;
+                shiftMonth(dx < 0 ? 1 : -1);
+              }
+            }}
+            onPointerCancel={() => {
+              swipeRef.current = null;
+              setDragX(0);
+            }}
+          >
+            <div
+              style={{
+                transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
+                transition: dragX === 0 ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+              }}
+              className="grid grid-cols-7 gap-1 text-center"
+            >
+              {calendarCells.map((key, idx) => {
+                if (!key) return <div key={`empty-${idx}`} />;
+                const dayNum = Number(key.slice(-2));
+                const isSelected = hasValue && key === activeKey;
+                const isToday = key === today;
+                const isMarked = markedDates?.has(key) ?? false;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      if (suppressDayClick.current) {
+                        suppressDayClick.current = false;
+                        return;
+                      }
+                      haptics.tap();
+                      onSelect(key);
+                    }}
+                    className={`tabular relative flex h-8 items-center justify-center rounded-xl text-xs font-medium active:scale-95 ${
                       isSelected
-                        ? 'bg-white'
-                        : isMarked
-                          ? 'bg-[#FF8A3D]'
-                          : 'bg-[#A78BFA]'
+                        ? 'bg-[#7C6CF6] font-semibold text-white'
+                        : isToday
+                          ? 'bg-white/[0.1] font-semibold text-white'
+                          : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                     }`}
-                  />
-                )}
-              </button>
-            );
-          })}
+                  >
+                    {dayNum}
+                    {(isMarked || (isToday && !isSelected)) && (
+                      <span
+                        className={`absolute bottom-1 h-1 w-1 rounded-full ${
+                          isSelected
+                            ? 'bg-white'
+                            : isMarked
+                              ? 'bg-[#FF8A3D]'
+                              : 'bg-[#A78BFA]'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>
