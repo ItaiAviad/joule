@@ -104,27 +104,36 @@ export function BarcodeScannerSheet({
   return (
     <BottomSheet open={open} onClose={onClose} title="Barcode">
       <div className="space-y-4">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
+        <div className="surface-card relative aspect-[4/3] w-full overflow-hidden rounded-2xl">
           <video
             ref={videoRef}
             playsInline
             muted
             className="h-full w-full object-cover"
           />
-          {/* Target reticle */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-28 w-56 rounded-2xl border-2 border-[#A78BFA]/85 shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
-          </div>
+          {/* Target reticle (only when camera is active) */}
+          {!cameraError && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="h-28 w-56 rounded-2xl border-2 border-[#A78BFA]/85 shadow-[0_0_0_999px_rgba(0,0,0,0.45)]" />
+            </div>
+          )}
           {scanning && !cameraError && (
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-[0.76rem] text-[#C4B5FD]">
+            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#1C2130]/80 px-3 py-1 text-[0.76rem] text-[#C4B5FD] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl">
               <Loader2 className="h-3 w-3 animate-spin" />
               <span>Point at barcode</span>
             </div>
           )}
           {cameraError && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 p-5 text-center text-xs text-zinc-400">
-              <Camera className="h-6 w-6 text-zinc-500" />
-              <p>{cameraError}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[radial-gradient(120%_90%_at_50%_0%,rgba(167,139,250,0.16),transparent_65%)] p-6 text-center">
+              <div className="glass-tile-violet flex h-12 w-12 items-center justify-center rounded-2xl text-[#C4B5FD]">
+                <Camera className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-white">Camera unavailable</p>
+                <p className="max-w-[240px] text-xs leading-relaxed text-zinc-400">
+                  {cameraError}
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -136,12 +145,12 @@ export function BarcodeScannerSheet({
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             placeholder="Barcode (EAN / UPC)"
-            className="h-11 flex-1 rounded-xl bg-[#31374B] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+            className="h-11 flex-1 rounded-xl bg-[#31374B] px-3.5 text-sm text-white placeholder:text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.22)] focus:bg-[#373E54] focus:outline-none"
           />
           <button
             type="submit"
             aria-label="Look up barcode"
-            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-black transition duration-100 active:scale-95"
+            className="glass-fab flex h-11 w-12 shrink-0 items-center justify-center rounded-xl text-[#161A25] transition duration-100 active:scale-95"
           >
             <Search className="h-4 w-4 stroke-[2.4]" />
           </button>

@@ -223,10 +223,10 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                     : ''
               } ${
                 editing
-                  ? `cursor-grab rounded-2xl ${
+                  ? `cursor-grab rounded-2xl transition-shadow ${
                       isSelected
-                        ? 'ring-2 ring-[#5B8DEF] ring-offset-2 ring-offset-black'
-                        : 'ring-1 ring-white/15'
+                        ? 'shadow-[0_0_0_2px_rgba(124,108,246,0.85),0_12px_28px_rgba(124,108,246,0.28)]'
+                        : ''
                     }`
                   : ''
               }`}
@@ -245,7 +245,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                       setVisible(item.id, false);
                     }}
                     aria-label={`Hide ${def.title}`}
-                    className="absolute -top-2 -left-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-[#252834] text-zinc-200 shadow-md shadow-black/50 hover:bg-rose-500 hover:text-white"
+                    className="glass-btn absolute -top-2 -left-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:bg-rose-500 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -263,7 +263,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                       }}
                       aria-label={`Customize ${def.title}`}
                       title={`Customize ${def.title}`}
-                      className="absolute -top-2 -right-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-[#252834] text-zinc-200 shadow-md shadow-black/50 hover:bg-[#7C6CF6] hover:text-white"
+                      className="glass-btn absolute -top-2 -right-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
                     </button>
@@ -277,7 +277,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                         toggleSpan(item.id);
                       }}
                       aria-label={`Resize ${def.title}`}
-                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[0.76rem] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
+                      className="glass-btn absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-semibold text-zinc-200 backdrop-blur-md active:scale-95 hover:text-white"
                     >
                       {item.colSpan === 1 ? (
                         <Maximize2 className="h-3 w-3" />
@@ -299,7 +299,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                         });
                       }}
                       aria-label="Resize Quick Actions"
-                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[0.76rem] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
+                      className="glass-btn absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-semibold text-zinc-200 backdrop-blur-md active:scale-95 hover:text-white"
                     >
                       {quickActionsIsGrid ? (
                         <Minimize2 className="h-3 w-3" />
@@ -331,9 +331,9 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                   key={item.id}
                   type="button"
                   onClick={() => setVisible(item.id, true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#161820] px-3 py-2 text-xs font-medium text-zinc-200 active:scale-95 hover:border-[#5B8DEF]"
+                  className="glass-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[#5B8DEF]" />
+                  <Plus className="h-3.5 w-3.5 text-[#A78BFA]" />
                   <span>{def.title}</span>
                 </button>
               );
