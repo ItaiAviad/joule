@@ -104,5 +104,5 @@ export interface DailyTargets {
   protein: number;
   carbs: number;
   fat: number;
-  fiber: number;
+  fiber?: number;
 }

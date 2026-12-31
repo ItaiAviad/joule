@@ -51,7 +51,11 @@ export function buildLlmMarkdownExport(payload: JouleExportPayload): string {
     '',
     '## Targets',
     `- Calories: ${payload.targets.calories} kcal`,
-    `- Protein: ${payload.targets.protein} g | Carbs: ${payload.targets.carbs} g | Fat: ${payload.targets.fat} g | Fiber: ${payload.targets.fiber} g`,
+    `- Protein: ${payload.targets.protein} g | Carbs: ${payload.targets.carbs} g | Fat: ${payload.targets.fat} g${
+      payload.targets.fiber != null && payload.targets.fiber > 0
+        ? ` | Fiber: ${payload.targets.fiber} g`
+        : ''
+    }`,
     '',
     '## Expenditure (TDEE) & Weight',
     `- Latest Scale Weight: ${latestWeight ? `${latestWeight.scaleKg} kg (${latestWeight.date})` : 'N/A'}`,

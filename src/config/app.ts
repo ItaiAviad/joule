@@ -32,7 +32,7 @@ export const APP_CONFIG = {
 
   defaults: {
     targets: {
-      calories: 2200,
+      calories: 2170,
       protein: 165,
       carbs: 220,
       fat: 70,

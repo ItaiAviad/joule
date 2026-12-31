@@ -1,7 +1,7 @@
 interface MacroBarProps {
   label: string;
   value: number;
-  target: number;
+  target?: number;
   unit?: string;
   color: string;
   compact?: boolean;
@@ -15,9 +15,10 @@ export function MacroBar({
   color,
   compact = false,
 }: MacroBarProps) {
-  const safeTarget = Math.max(1, target);
-  const pct = Math.min(100, Math.round((value / safeTarget) * 100));
-  const over = value > safeTarget;
+  const hasTarget = target != null && target > 0;
+  const safeTarget = hasTarget ? target : 1;
+  const pct = hasTarget ? Math.min(100, Math.round((value / safeTarget) * 100)) : 0;
+  const over = hasTarget && value > safeTarget;
 
   return (
     <div className="space-y-1.5">
@@ -27,11 +28,15 @@ export function MacroBar({
         </span>
         <span className={`tabular ${compact ? 'text-xs' : 'text-xs'} font-medium text-zinc-200`}>
           {Math.round(value)}
-          <span className="font-normal text-zinc-500">
-            {' '}
-            / {Math.round(target)}
-            {unit}
-          </span>
+          {hasTarget ? (
+            <span className="font-normal text-zinc-500">
+              {' '}
+              / {Math.round(target)}
+              {unit}
+            </span>
+          ) : (
+            <span className="ml-0.5 font-normal text-zinc-500">{unit}</span>
+          )}
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
