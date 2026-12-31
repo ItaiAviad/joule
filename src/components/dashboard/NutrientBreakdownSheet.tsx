@@ -207,39 +207,40 @@ export function NutrientBreakdownSheet({
                     entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`);
 
                   return (
-                    <div key={id} className="space-y-1.5 py-2.5">
+                    <div key={id} className="space-y-2 py-3">
                       <div className="grid grid-cols-[1fr_84px_64px] items-center">
-                        <div className="min-w-0 px-3.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="tabular text-[10px] font-semibold text-zinc-500">
-                              {idx + 1}.
-                            </span>
-                            <span
-                              dir="auto"
-                              className="truncate text-xs font-medium text-white"
-                            >
-                              {entry.foodName}
-                            </span>
-                          </div>
-                          <div className="tabular mt-0.5 text-[10px] text-zinc-400">
-                            {count > 1 ? (
-                              <>
-                                <span>{count}×</span>
-                                {grams > 0 && (
-                                  <>
-                                    <span className="mx-1.5 text-zinc-600">·</span>
-                                    <span>{Math.round(grams)}g</span>
-                                  </>
-                                )}
-                              </>
-                            ) : (
-                              <>
-                                {formatHour(entry.hour)}
-                                <span className="mx-1.5 text-zinc-600">·</span>
-                                {entry.servingLabel}
-                                {showGrams ? ` (${entry.grams}g)` : ''}
-                              </>
-                            )}
+                        <div className="flex min-w-0 items-start gap-2.5 px-3.5">
+                          <span className="tabular w-4 shrink-0 pt-0.5 text-[11px] font-semibold text-zinc-500">
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                dir="auto"
+                                className="truncate text-xs font-medium text-white"
+                              >
+                                {entry.foodName}
+                              </span>
+                              {count > 1 && (
+                                <span className="tabular shrink-0 rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px] leading-none font-semibold text-zinc-300">
+                                  {count}×
+                                </span>
+                              )}
+                            </div>
+                            <div className="tabular mt-1 text-[10px] text-zinc-400">
+                              {count > 1 ? (
+                                grams > 0 ? (
+                                  <span>{Math.round(grams)}g</span>
+                                ) : null
+                              ) : (
+                                <>
+                                  {formatHour(entry.hour)}
+                                  <span className="mx-1.5 text-zinc-600">·</span>
+                                  {entry.servingLabel}
+                                  {showGrams ? ` (${entry.grams}g)` : ''}
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
 
