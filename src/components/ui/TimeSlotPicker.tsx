@@ -113,20 +113,24 @@ export function TimeSlotPicker({
                   className="tabular h-7 w-12 rounded-lg bg-white/[0.08] px-1.5 text-center text-xs font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
                 />
               )}
-              {!isAtNow && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    onChange(now.hour);
-                    onChangeMinute?.(now.minute);
-                    setOpen(false);
-                  }}
-                  className="h-7 rounded-lg bg-[#7C6CF6]/20 px-2.5 text-[11px] font-semibold text-[#C4B5FD] active:scale-95 hover:bg-[#7C6CF6]/30"
-                >
-                  Now
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={isAtNow}
+                tabIndex={isAtNow ? -1 : 0}
+                aria-hidden={isAtNow}
+                onClick={() => {
+                  if (isAtNow) return;
+                  haptics.tap();
+                  onChange(now.hour);
+                  onChangeMinute?.(now.minute);
+                  setOpen(false);
+                }}
+                className={`h-7 rounded-lg bg-[#7C6CF6]/20 px-2.5 text-[11px] font-semibold text-[#C4B5FD] transition-opacity duration-100 active:scale-95 hover:bg-[#7C6CF6]/30 ${
+                  isAtNow ? 'pointer-events-none opacity-0' : 'opacity-100'
+                }`}
+              >
+                Now
+              </button>
             </div>
           </div>
 
