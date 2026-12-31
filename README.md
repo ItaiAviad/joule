@@ -13,7 +13,7 @@
 ## Features
 - **MacroFactor-Inspired Dark UI:** Deep charcoal surfaces, vibrant macro accents, tabular numerals, swipeable bottom sheets, and instant optimistic updates.
 - **Modular Dashboard:** 2-column square-unit grid — tap to reorder, resize (`1×1` / `2×1`), or hide widgets (Nutrition, Weight Trend, Expenditure, Nutrients, Quick Actions).
-- **Fast Logging:** Global barcode scanner (Israel `729...` + EU + US), recent/frequent quick-repeat, auto-converting units (`g`, `oz`, `lb`, `ml`, `tbsp`, `tsp`, `cup`, servings) with per-food saved presets, quick-add macros, and an hourly food timeline.
+- **Fast Logging:** Global barcode scanner (Israel `729...` + EU + US), smart frequent-foods list, auto-converting units (`g`, `oz`, `lb`, `ml`, `tbsp`, `tsp`, `cup`, servings) with per-food saved presets, quick-add macros, and an hourly food timeline.
 - **Bilingual Food Search:** English-first UI with RTL-safe Hebrew & English search across Israel MOH BINAT (`data.gov.il`), Open Food Facts, USDA FoodData Central, and local custom foods.
 - **Full Nutrients & Recipes:** Dedicated collapsible Macros & Nutrients page plus reusable multi-ingredient recipes with automatic per-serving and per-100g calculation.
 - **Transparent Weight & TDEE Engine:** Exponentially smoothed trend weight, steps/workout-based BMR/NEAT/EAT/TEF breakdown (Mifflin-St Jeor or Katch-McArdle with BF%), and confidence-blended Adaptive Observed TDEE.
