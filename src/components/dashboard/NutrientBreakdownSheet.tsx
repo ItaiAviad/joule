@@ -78,24 +78,20 @@ export function NutrientBreakdownSheet({
       {activeNutrient && (
         <div className="space-y-4 pb-2">
           {/* Summary Banner */}
-          <div className="flex items-center justify-between rounded-2xl bg-[#222636] px-4 py-3">
-            <div>
-              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
-                Total Today
-              </div>
-              <div className="tabular mt-0.5 text-2xl font-semibold text-white">
+          <div className="space-y-1 rounded-2xl bg-[#222636] px-4 py-3">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+              <span>Total Today</span>
+              {activeNutrient.target && activeNutrient.target > 0 && <span>Target / Ref</span>}
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="tabular text-2xl leading-none font-semibold text-white">
                 {formatAmount(total)}
                 <span className="ml-1 text-xs font-normal text-zinc-400">
                   {activeNutrient.unit}
                 </span>
               </div>
-            </div>
-            {activeNutrient.target && activeNutrient.target > 0 && (
-              <div className="text-right">
-                <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
-                  Target / Ref
-                </div>
-                <div className="tabular mt-0.5 text-sm font-semibold text-zinc-200">
+              {activeNutrient.target && activeNutrient.target > 0 && (
+                <div className="tabular text-right text-sm font-semibold text-zinc-200">
                   {activeNutrient.target.toLocaleString()} {activeNutrient.unit}
                   <span
                     className="ml-1.5 text-xs font-medium"
@@ -104,8 +100,8 @@ export function NutrientBreakdownSheet({
                     ({Math.round((total / activeNutrient.target) * 100)}%)
                   </span>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Sort Controls: Highest / Lowest / Time */}
