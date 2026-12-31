@@ -7,8 +7,8 @@ interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
   onBack?: () => void;
-  title?: string;
-  subtitle?: string;
+  title?: ReactNode;
+  subtitle?: ReactNode;
   headerRight?: ReactNode;
   children: ReactNode;
   tall?: boolean;

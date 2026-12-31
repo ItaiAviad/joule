@@ -161,7 +161,15 @@ export function TdeeComponentSheet({
     <BottomSheet
       open={Boolean(component && smart)}
       onClose={onClose}
-      title={meta ? `${meta.short} · ${meta.title}` : undefined}
+      title={
+        meta ? (
+          <span className="inline-flex items-baseline">
+            <span className="font-bold tracking-normal text-white">{meta.short}</span>
+            <span className="mx-2 text-zinc-600">·</span>
+            <span className="text-[13px] font-normal text-zinc-400">{meta.title}</span>
+          </span>
+        ) : undefined
+      }
       subtitle={method || undefined}
     >
       {meta && smart && (
