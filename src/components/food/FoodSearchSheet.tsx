@@ -23,10 +23,11 @@ import type { FoodItem } from '@/types/nutrition';
 interface FoodSearchSheetProps {
   open: boolean;
   defaultHour?: number;
+  title?: string;
   onClose: () => void;
   onSelectFood: (food: FoodItem) => void;
   onOpenBarcode: () => void;
-  onOpenQuickAdd: () => void;
+  onOpenQuickAdd?: () => void;
   onOpenCustomFood: () => void;
 }
 
@@ -41,6 +42,7 @@ const ALL_SEARCH_SECTIONS: { id: SearchSection; label: string }[] = [
 export function FoodSearchSheet({
   open,
   defaultHour,
+  title = 'Add Food',
   onClose,
   onSelectFood,
   onOpenBarcode,
@@ -180,7 +182,7 @@ export function FoodSearchSheet({
       open={open}
       onClose={onClose}
       tall
-      title="Add Food"
+      title={title}
       headerRight={
         <button
           type="button"
@@ -210,7 +212,7 @@ export function FoodSearchSheet({
               dir="auto"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search English, עברית, or brand..."
+              placeholder="Search foods or brand"
               className="h-11 w-full rounded-xl bg-white/[0.06] pr-9 pl-9 text-sm text-white placeholder:text-zinc-500 focus:bg-white/[0.09] focus:outline-none"
             />
             {loadingRemote && (
@@ -231,18 +233,20 @@ export function FoodSearchSheet({
         </div>
 
         {/* Color-matched secondary actions (matching Home Quick Add & Search) */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onOpenQuickAdd();
-            }}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#252119] text-xs font-semibold text-white active:scale-95 hover:bg-[#2E291F]"
-          >
-            <Zap className="h-3.5 w-3.5 text-[#FCD34D]" />
-            <span>Quick Macros</span>
-          </button>
+        <div className={`grid gap-2 ${onOpenQuickAdd ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {onOpenQuickAdd && (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                onOpenQuickAdd();
+              }}
+              className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#252119] text-xs font-semibold text-white active:scale-95 hover:bg-[#2E291F]"
+            >
+              <Zap className="h-3.5 w-3.5 text-[#FCD34D]" />
+              <span>Quick Macros</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, Plus, Search, Trash2, Utensils } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, Check, Plus, Trash2, Utensils, X } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { computeRecipeNutrition, recipeToFoodItem } from '@/core/nutrition';
-import { searchLocalInstant } from '@/providers/registry';
+import { lookupBarcodeUnified } from '@/providers/registry';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import { BarcodeScannerSheet } from '@/components/food/BarcodeScannerSheet';
 import { CustomFoodSheet } from '@/components/food/CustomFoodSheet';
+import { FoodSearchSheet } from '@/components/food/FoodSearchSheet';
 import type { FoodItem, Recipe, RecipeIngredient } from '@/types/nutrition';
 
 interface RecipesViewProps {
@@ -23,18 +25,15 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [foodSheetOpen, setFoodSheetOpen] = useState(false);
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
+  const [ingSearchOpen, setIngSearchOpen] = useState(false);
+  const [ingBarcodeOpen, setIngBarcodeOpen] = useState(false);
+  const [ingCustomOpen, setIngCustomOpen] = useState(false);
+  const [ingCustomBarcode, setIngCustomBarcode] = useState('');
 
   const [name, setName] = useState('');
-  const [nameHe, setNameHe] = useState('');
   const [servingsCount, setServingsCount] = useState('4');
   const [cookedWeight, setCookedWeight] = useState('');
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
-  const [ingQuery, setIngQuery] = useState('');
-
-  const searchResults = useMemo(() => {
-    if (!ingQuery.trim()) return [];
-    return searchLocalInstant(ingQuery, { customFoods, recipes: [], cachedFoods }).slice(0, 6);
-  }, [ingQuery, customFoods, cachedFoods]);
 
   const draftRecipe: Recipe = {
     id: editingId ?? 'draft',
@@ -50,22 +49,18 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
   const openNew = () => {
     setEditingId(null);
     setName('');
-    setNameHe('');
     setServingsCount('4');
     setCookedWeight('');
     setIngredients([]);
-    setIngQuery('');
     setEditorOpen(true);
   };
 
   const openEdit = (r: Recipe) => {
     setEditingId(r.id);
     setName(r.name);
-    setNameHe(r.nameHe ?? '');
     setServingsCount(String(r.servingsCount));
     setCookedWeight(r.cookedWeightGrams ? String(r.cookedWeightGrams) : '');
     setIngredients(r.ingredients);
-    setIngQuery('');
     setEditorOpen(true);
   };
 
@@ -83,7 +78,17 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         per100g: food.per100g,
       },
     ]);
-    setIngQuery('');
+  };
+
+  const handleIngBarcodeDetected = async (code: string) => {
+    setIngBarcodeOpen(false);
+    const found = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
+    if (found) {
+      addIngredient(found);
+      return;
+    }
+    setIngCustomBarcode(code);
+    setIngCustomOpen(true);
   };
 
   const saveRecipe = async (e: React.FormEvent) => {
@@ -94,7 +99,6 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
     const recipe: Recipe = {
       id: editingId ?? `rec_${Date.now()}`,
       name: name.trim(),
-      nameHe: nameHe.trim() || undefined,
       servingsCount: Math.max(0.5, Number(servingsCount) || 1),
       cookedWeightGrams: cookedWeight ? Number(cookedWeight) : undefined,
       ingredients,
@@ -328,135 +332,237 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title={editingId ? 'Edit Recipe' : 'New Recipe'}
+        headerRight={
+          editingId ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.delete();
+                void deleteRecipe(editingId);
+                setEditorOpen(false);
+              }}
+              aria-label="Delete recipe"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          ) : undefined
+        }
         tall
       >
-        <form onSubmit={(e) => void saveRecipe(e)} className="space-y-3.5">
+        <form onSubmit={(e) => void saveRecipe(e)} className="space-y-3.5 pb-2">
           <input
             required
             dir="auto"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Recipe name (e.g. High-Protein Oats)"
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
+            placeholder="Recipe name"
+            className="h-11 w-full rounded-xl bg-[#232736] px-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
           />
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">Servings</label>
+              <label className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                Servings
+              </label>
               <input
                 type="number"
                 step="0.5"
                 min="0.5"
+                inputMode="decimal"
                 value={servingsCount}
                 onChange={(e) => setServingsCount(e.target.value)}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-emerald-500/60 focus:outline-none"
+                className="tabular mt-1 h-11 w-full rounded-xl bg-[#232736] px-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
               />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">
-                Final Cooked Weight (g, opt)
+              <label className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                Cooked Weight
               </label>
-              <input
-                type="number"
-                value={cookedWeight}
-                onChange={(e) => setCookedWeight(e.target.value)}
-                placeholder={`Raw: ${draftStats.totalGrams}g`}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Live nutrition summary */}
-          <div className="surface-elevated grid grid-cols-2 gap-2 rounded-2xl p-3 text-xs">
-            <div>
-              <div className="text-[10px] text-zinc-500 uppercase">Per Serving</div>
-              <div className="tabular font-semibold text-white">
-                {draftStats.perServing.calories} kcal · P{draftStats.perServing.protein}g
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] text-zinc-500 uppercase">Per 100g</div>
-              <div className="tabular font-semibold text-white">
-                {draftStats.per100g.calories} kcal · P{draftStats.per100g.protein}g
+              <div className="relative mt-1">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={cookedWeight}
+                  onChange={(e) => setCookedWeight(e.target.value)}
+                  placeholder={draftStats.totalGrams > 0 ? `${draftStats.totalGrams}` : 'optional'}
+                  className="tabular h-11 w-full rounded-xl bg-[#232736] pr-8 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                />
+                {(cookedWeight || draftStats.totalGrams > 0) && (
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
+                    g
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Add ingredient search */}
-          <div className="space-y-1.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-              <input
-                dir="auto"
-                value={ingQuery}
-                onChange={(e) => setIngQuery(e.target.value)}
-                placeholder="Search ingredient"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pr-3 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
-              />
+          {/* Symmetric Per Serving / Per 100g summary card */}
+          <div className="grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl bg-[#222636]">
+            {(
+              [
+                { label: 'Per Serving', stats: draftStats.perServing },
+                { label: 'Per 100g', stats: draftStats.per100g },
+              ] as const
+            ).map((col) => (
+              <div key={col.label} className="px-3.5 py-3">
+                <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                  {col.label}
+                </div>
+                <div className="tabular mt-1 text-base leading-tight font-semibold text-white">
+                  {col.stats.calories}
+                  <span className="ml-1 text-[11px] font-normal text-zinc-400">kcal</span>
+                </div>
+                <div className="tabular mt-1 flex items-center gap-2 text-[11px]">
+                  <span className="text-zinc-300">
+                    <span style={{ color: `${accents.protein}b3` }} className="mr-0.5 font-medium">
+                      P
+                    </span>
+                    {col.stats.protein}
+                  </span>
+                  <span className="text-zinc-300">
+                    <span style={{ color: `${accents.carbs}b3` }} className="mr-0.5 font-medium">
+                      C
+                    </span>
+                    {col.stats.carbs}
+                  </span>
+                  <span className="text-zinc-300">
+                    <span style={{ color: `${accents.fat}b3` }} className="mr-0.5 font-medium">
+                      F
+                    </span>
+                    {col.stats.fat}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Ingredients section using full Add Food sheet */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                Ingredients{ingredients.length > 0 ? ` · ${ingredients.length}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setIngSearchOpen(true);
+                }}
+                className="flex h-8 items-center gap-1 rounded-xl bg-[#7C6CF6]/20 px-2.5 text-xs font-semibold text-[#C4B5FD] active:scale-95 hover:bg-[#7C6CF6]/30"
+              >
+                <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+                <span>Add</span>
+              </button>
             </div>
-            {searchResults.length > 0 && (
-              <div className="space-y-1 rounded-2xl border border-white/10 bg-[#12151A] p-1.5">
-                {searchResults.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => addIngredient(f)}
-                    className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-white/[0.06]"
+
+            {ingredients.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setIngSearchOpen(true);
+                }}
+                className="flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#222636] text-xs font-medium text-zinc-400 active:scale-[0.99] hover:bg-[#282D40] hover:text-zinc-200"
+              >
+                <Plus className="h-4 w-4 text-[#7C6CF6]" />
+                <span>Add Ingredient</span>
+              </button>
+            ) : (
+              <div className="space-y-1.5">
+                {ingredients.map((ing) => (
+                  <div
+                    key={ing.id}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#232736] px-3 py-2"
                   >
-                    <span dir="auto" className="truncate text-zinc-200">
-                      {f.name}
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-100">
+                      {ing.foodName}
                     </span>
-                    <span className="tabular shrink-0 text-emerald-400">
-                      + {f.per100g.calories} kcal/100g
-                    </span>
-                  </button>
+                    <div className="relative w-20 shrink-0">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        value={ing.grams}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => {
+                          const g = Math.max(0, Number(e.target.value) || 0);
+                          setIngredients((prev) =>
+                            prev.map((x) => (x.id === ing.id ? { ...x, grams: g } : x))
+                          );
+                        }}
+                        className="tabular h-8 w-full rounded-lg bg-[#181C26] pr-6 pl-2 text-right text-xs font-semibold text-white focus:ring-1 focus:ring-[#7C6CF6] focus:outline-none"
+                      />
+                      <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] text-zinc-500">
+                        g
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        setIngredients((prev) => prev.filter((x) => x.id !== ing.id));
+                      }}
+                      aria-label={`Remove ${ing.foodName}`}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Ingredients list */}
-          <div className="space-y-1.5">
-            {ingredients.map((ing) => (
-              <div
-                key={ing.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2"
-              >
-                <span dir="auto" className="min-w-0 flex-1 truncate text-xs text-zinc-200">
-                  {ing.foodName}
-                </span>
-                <input
-                  type="number"
-                  value={ing.grams}
-                  onChange={(e) => {
-                    const g = Math.max(0, Number(e.target.value) || 0);
-                    setIngredients((prev) =>
-                      prev.map((x) => (x.id === ing.id ? { ...x, grams: g } : x))
-                    );
-                  }}
-                  className="tabular w-18 rounded-lg border border-white/10 bg-black px-2 py-1 text-right text-xs text-white"
-                />
-                <span className="text-[11px] text-zinc-500">g</span>
-                <button
-                  type="button"
-                  onClick={() => setIngredients((prev) => prev.filter((x) => x.id !== ing.id))}
-                  className="text-zinc-500 hover:text-rose-400"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-
           <button
             type="submit"
             disabled={!name.trim() || ingredients.length === 0}
-            className="w-full rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98] disabled:opacity-40"
+            aria-label="Save recipe"
+            className="flex h-12 w-full items-center justify-center rounded-2xl bg-[#7C6CF6] text-white transition duration-100 active:scale-[0.98] disabled:opacity-40"
           >
-            Save Recipe
+            <Check className="h-5 w-5 stroke-[2.6]" />
           </button>
         </form>
       </BottomSheet>
+
+      {/* Full Add Food sheet reused for picking recipe ingredients */}
+      <FoodSearchSheet
+        open={ingSearchOpen}
+        title="Add Ingredient"
+        onClose={() => setIngSearchOpen(false)}
+        onSelectFood={(food) => {
+          addIngredient(food);
+          setIngSearchOpen(false);
+        }}
+        onOpenBarcode={() => {
+          setIngSearchOpen(false);
+          setIngBarcodeOpen(true);
+        }}
+        onOpenCustomFood={() => {
+          setIngSearchOpen(false);
+          setIngCustomBarcode('');
+          setIngCustomOpen(true);
+        }}
+      />
+
+      <BarcodeScannerSheet
+        open={ingBarcodeOpen}
+        onClose={() => setIngBarcodeOpen(false)}
+        onDetected={(code) => void handleIngBarcodeDetected(code)}
+      />
+
+      <CustomFoodSheet
+        open={ingCustomOpen}
+        initialBarcode={ingCustomBarcode}
+        onClose={() => setIngCustomOpen(false)}
+        onSaved={(food) => {
+          addIngredient(food);
+          setIngCustomOpen(false);
+        }}
+        onSaveAndLog={(food) => {
+          addIngredient(food);
+          setIngCustomOpen(false);
+        }}
+      />
 
       <CustomFoodSheet
         open={foodSheetOpen}
