@@ -136,11 +136,6 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
     [foodLogs, selectedDate]
   );
 
-  const hasAnyHistory = useMemo(
-    () => foodLogs.some((l) => l.date !== selectedDate),
-    [foodLogs, selectedDate]
-  );
-
   const byHour = useMemo(() => {
     const map = new Map<number, FoodLogEntry[]>();
     for (const entry of dayLogs) {
@@ -282,21 +277,19 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             Timeline
           </span>
           <div className="flex items-center gap-1.5">
-            {hasAnyHistory && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setCopyOpen(true);
-                }}
-                aria-label="Copy from another day"
-                title="Copy from another day"
-                className="flex h-7 items-center gap-1 rounded-lg bg-[#1C202C] px-2 text-[11px] font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838]"
-              >
-                <Copy className="h-3 w-3 text-[#5B8DEF]" />
-                <span>Copy</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setCopyOpen(true);
+              }}
+              aria-label="Copy from another day"
+              title="Copy from another day"
+              className="flex h-7 items-center gap-1 rounded-lg bg-[#1C202C] px-2 text-[11px] font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838]"
+            >
+              <Copy className="h-3 w-3 text-[#5B8DEF]" />
+              <span>Copy</span>
+            </button>
             <button
               type="button"
               onClick={() => {
