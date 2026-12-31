@@ -70,6 +70,8 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       if (!el) return;
       el.focus({ preventScroll: true });
       el.select();
+      const bridge = (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid;
+      bridge?.showKeyboard?.();
     }, 220);
     return () => window.clearTimeout(timer);
   }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent]);

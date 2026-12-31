@@ -284,6 +284,11 @@
   transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
+.glass-input::selection {
+  background: rgba(124, 108, 246, 0.72);
+  color: #ffffff;
+}
+
 .glass-input:focus {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 50%),
