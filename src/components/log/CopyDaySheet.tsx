@@ -138,20 +138,13 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                   );
                 }}
                 aria-pressed={allSelected}
-                className={`flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold transition-colors active:scale-95 ${
+                className={`h-7 rounded-lg px-2.5 text-[11px] font-semibold transition-colors active:scale-95 ${
                   allSelected
-                    ? 'bg-[#7C6CF6]/20 text-white hover:bg-[#7C6CF6]/30'
-                    : 'bg-white/[0.06] text-zinc-400 hover:bg-white/[0.1] hover:text-zinc-200'
+                    ? 'bg-[#7C6CF6]/22 text-[#C4B5FD] hover:bg-[#7C6CF6]/30'
+                    : 'bg-white/[0.05] text-zinc-400 hover:bg-white/[0.09] hover:text-zinc-200'
                 }`}
               >
-                <span
-                  className={`flex h-3.5 w-3.5 items-center justify-center rounded-[4px] transition-colors ${
-                    allSelected ? 'bg-[#7C6CF6] text-white' : 'bg-white/[0.12] text-transparent'
-                  }`}
-                >
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                </span>
-                <span>All</span>
+                All
               </button>
             </div>
 
