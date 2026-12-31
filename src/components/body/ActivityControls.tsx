@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
-import { selectInputSilently } from '@/components/ui/inputSelect';
 
 const STEP_PRESETS = [0, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 20000];
 
@@ -54,7 +53,6 @@ export function ActivityControls({
               step={500}
               inputMode="numeric"
               value={steps}
-              onFocus={(e) => selectInputSilently(e.currentTarget)}
               onChange={(e) => onChangeSteps(Math.max(0, Number(e.target.value) || 0))}
               className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
             />

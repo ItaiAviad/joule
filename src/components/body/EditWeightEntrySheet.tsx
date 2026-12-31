@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useId } from 'react';
 import { Camera, Trash2, X } from 'lucide-react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -16,7 +16,9 @@ import {
 } from '@/core/units';
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { afterSheetExit } from '@/core/motion';
+import { showUndo } from '@/store/useToast';
+import { useStorePick } from '@/store/useAppStore';
 import type { WeightEntry } from '@/types/biometric';
 
 interface EditWeightEntrySheetProps {
@@ -27,7 +29,9 @@ interface EditWeightEntrySheetProps {
 }
 
 export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWeightEntrySheetProps) {
-  const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
+  // Two copies of this sheet can be mounted, so a fixed id would submit the wrong form
+  const formId = useId();
+  const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile } = useStorePick('profile', 'weightEntries', 'upsertWeightEntry', 'deleteWeightEntry', 'updateProfile');
   const [date, setDate] = useState(() => toDateKey());
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<BodyWeightUnitId>(profile.weightUnit ?? 'kg');
@@ -125,7 +129,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     }
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const raw = Number(weight);
     const kg = toKg(raw, unit);
@@ -136,12 +140,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     const validBf = bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined;
     const nextId = `w_${date}`;
 
-    // If user moved an existing weigh-in to another date, remove old record first
-    if (entry && entry.id !== nextId) {
-      await deleteWeightEntry(entry.id);
-    }
-
-    await upsertWeightEntry({
+    const saved: WeightEntry = {
       id: nextId,
       date,
       weightKg: Math.round(kg * 100) / 100,
@@ -149,19 +148,24 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       note: note.trim() || undefined,
       photoDataUrl,
       createdAt: entry?.createdAt ?? new Date().toISOString(),
-    });
-
-    if (validBf !== undefined) {
-      await updateProfile({ bodyFatPercent: validBf });
-    }
+    };
     onClose();
+    afterSheetExit(() => {
+      // A weigh-in moved to another date replaces its old record
+      if (entry && entry.id !== nextId) void deleteWeightEntry(entry.id);
+      void upsertWeightEntry(saved);
+      if (validBf !== undefined) void updateProfile({ bodyFatPercent: validBf });
+    });
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!entry) return;
     haptics.delete();
-    await deleteWeightEntry(entry.id);
     onClose();
+    afterSheetExit(() => {
+      void deleteWeightEntry(entry.id);
+      showUndo('Deleted', () => void upsertWeightEntry(entry));
+    });
   };
 
   const inputCls =
@@ -176,13 +180,13 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       footer={
         <div className="flex gap-2.5">
           {entry && (
-            <FooterIconButton icon={<Trash2 />} label="Delete weigh-in" tone="rose" onClick={() => void handleDelete()} />
+            <FooterIconButton icon={<Trash2 />} label="Delete weigh-in" tone="rose" onClick={handleDelete} />
           )}
-          <SubmitButton label="Save weigh-in" form="weigh-in-form" />
+          <SubmitButton label="Save weigh-in" form={formId} />
         </div>
       }
     >
-      <form id="weigh-in-form" onSubmit={(e) => void handleSave(e)} className="space-y-3 pb-2">
+      <form noValidate id={formId} onSubmit={handleSave} className="space-y-3 pb-2">
         <input
           ref={fileRef}
           type="file"
@@ -220,7 +224,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
             step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
             inputMode="decimal"
             value={weight}
-            onFocus={(e) => selectInputSilently(e.currentTarget)}
             onChange={(e) => {
               userEditedWeightRef.current = true;
               setWeight(e.target.value);

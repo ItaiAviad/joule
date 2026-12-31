@@ -12,7 +12,8 @@ import {
 } from '@/core/tdee';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { showUndo } from '@/store/useToast';
+import { useStorePick } from '@/store/useAppStore';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { Segmented } from '@/components/ui/Segmented';
 import { ActivityControls } from './ActivityControls';
@@ -26,8 +27,9 @@ export function BodyView() {
     foodLogs,
     profile,
     deleteWeightEntry,
+    upsertWeightEntry,
     updateProfile,
-  } = useAppStore();
+  } = useStorePick('upsertWeightEntry', 'weightEntries', 'foodLogs', 'profile', 'deleteWeightEntry', 'updateProfile');
 
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [weightSheetOpen, setWeightSheetOpen] = useState(false);
@@ -328,7 +330,10 @@ export function BodyView() {
             <AnimatedRows>
               {(showAllHistory ? sortedHistory : sortedHistory.slice(0, 10)).map((w) => (
                 <AnimatedRow key={w.id}>
-                  <SwipeRow onDelete={() => void deleteWeightEntry(w.id)}>
+                  <SwipeRow onDelete={() => {
+                        void deleteWeightEntry(w.id);
+                        showUndo('Deleted', () => void upsertWeightEntry(w));
+                      }}>
                     <button
                       type="button"
                       onClick={() => openEditWeighIn(w)}
