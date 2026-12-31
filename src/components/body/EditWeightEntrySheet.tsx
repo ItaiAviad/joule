@@ -231,8 +231,8 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             title={photoDataUrl ? 'Replace photo' : 'Add photo'}
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
               photoDataUrl
-                ? 'bg-[#7C6CF6]/25 text-[#C4B5FD] hover:bg-[#7C6CF6]/35'
-                : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B] hover:text-white'
+                ? 'glass-tile-violet text-[#C4B5FD]'
+                : 'glass-btn text-zinc-200 hover:text-white'
             }`}
           >
             <Camera className="h-4 w-4" />

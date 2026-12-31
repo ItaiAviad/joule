@@ -18,6 +18,7 @@ export function BarcodeScannerSheet({
   const [manualCode, setManualCode] = useState('');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +91,7 @@ export function BarcodeScannerSheet({
         stream.getTracks().forEach((t) => t.stop());
       }
     };
-  }, [open, onDetected]);
+  }, [open, onDetected, retryTick]);
 
   const submitManual = (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,17 +125,28 @@ export function BarcodeScannerSheet({
             </div>
           )}
           {cameraError && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[radial-gradient(120%_90%_at_50%_0%,rgba(167,139,250,0.16),transparent_65%)] p-6 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setCameraError(null);
+                setRetryTick((n) => n + 1);
+              }}
+              className="absolute inset-0 flex w-full flex-col items-center justify-center gap-3 bg-[#1B2030] bg-[radial-gradient(120%_90%_at_50%_0%,rgba(167,139,250,0.2),transparent_68%)] p-6 text-center transition active:scale-[0.99]"
+            >
               <div className="glass-tile-violet flex h-12 w-12 items-center justify-center rounded-2xl text-[#C4B5FD]">
                 <Camera className="h-5 w-5" />
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-white">Camera unavailable</p>
-                <p className="max-w-[240px] text-xs leading-relaxed text-zinc-400">
+                <p className="max-w-[240px] text-xs leading-relaxed text-zinc-300">
                   {cameraError}
                 </p>
               </div>
-            </div>
+              <span className="glass-btn rounded-xl px-3.5 py-1.5 text-xs font-medium text-white">
+                Tap to allow camera
+              </span>
+            </button>
           )}
         </div>
 
