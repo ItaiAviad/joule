@@ -129,6 +129,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       open={open}
       onClose={onClose}
       size="medium"
+      keepMounted
       title="Weigh-in"
       headerRight={
         entry ? (

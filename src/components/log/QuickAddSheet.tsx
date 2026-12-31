@@ -84,6 +84,7 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
     <BottomSheet
       open={open}
       onClose={onClose}
+      keepMounted
       title="Quick Add"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">

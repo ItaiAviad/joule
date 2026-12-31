@@ -206,6 +206,7 @@ export function CustomFoodSheet({
       open={open}
       onClose={onClose}
       expandable
+      keepMounted
       title={initialFood ? 'Edit Food' : 'New Food'}
       headerRight={
         initialFood ? (

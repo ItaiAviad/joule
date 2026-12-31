@@ -249,8 +249,6 @@ export function App() {
       );
       const touch = e.touches[0];
       if (!touch) return;
-      const trackWidth = trackRef.current?.clientWidth || el.clientWidth || window.innerWidth || 390;
-      const step = trackWidth + 16;
       const now = performance.now();
       swipeState.current = {
         startX: touch.clientX,
@@ -260,8 +258,8 @@ export function App() {
         vx: 0,
         locked: 'none',
         ignored,
-        width: trackWidth,
-        step,
+        width: 0,
+        step: 0,
         canLeft: Boolean(ctx.nextTab),
         canRight: Boolean(ctx.prevTab),
       };
@@ -285,6 +283,9 @@ export function App() {
             s.locked = 'vertical';
             return;
           }
+          const trackWidth = trackRef.current?.clientWidth || el.clientWidth || window.innerWidth || 390;
+          s.width = trackWidth;
+          s.step = trackWidth + 16;
           s.locked = 'horizontal';
           s.startX = touch.clientX;
           s.lastX = touch.clientX;

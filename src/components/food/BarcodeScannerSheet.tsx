@@ -19,6 +19,8 @@ export function BarcodeScannerSheet({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+  const onDetectedRef = useRef(onDetected);
+  onDetectedRef.current = onDetected;
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +57,7 @@ export function BarcodeScannerSheet({
               const found = await detector.detect(videoRef.current);
               if (found.length > 0 && found[0]?.rawValue) {
                 haptics.success();
-                onDetected(found[0].rawValue);
+                onDetectedRef.current(found[0].rawValue);
                 return;
               }
             } catch {
@@ -72,7 +74,7 @@ export function BarcodeScannerSheet({
           void reader.decodeFromVideoElement(videoRef.current, (result) => {
             if (active && result) {
               haptics.success();
-              onDetected(result.getText());
+              onDetectedRef.current(result.getText());
             }
           });
         }
@@ -82,16 +84,20 @@ export function BarcodeScannerSheet({
       }
     }
 
-    void startCamera();
+    // Start camera right after the 210ms sheet slide-up finishes so opening never stalls
+    const timer = window.setTimeout(() => {
+      if (active) void startCamera();
+    }, 220);
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
       if (rafId) cancelAnimationFrame(rafId);
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
       }
     };
-  }, [open, onDetected, retryTick]);
+  }, [open, retryTick]);
 
   const submitManual = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +109,7 @@ export function BarcodeScannerSheet({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Barcode">
+    <BottomSheet open={open} onClose={onClose} keepMounted title="Barcode">
       <div className="space-y-4">
         <div className="surface-card relative aspect-[4/3] w-full overflow-hidden rounded-2xl">
           <video
