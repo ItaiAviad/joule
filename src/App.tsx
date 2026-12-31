@@ -343,6 +343,8 @@ export function App() {
 
   const handlePlusAction = (action: PlusButtonAction) => {
     if (action === 'log_food') {
+      setSelectedFood(null);
+      setPortionReturnToSearch(false);
       setLogHour(undefined);
       setSearchOpen(true);
     } else if (action === 'weigh_in') {

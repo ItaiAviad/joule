@@ -56,6 +56,7 @@ export function BottomNav({
     timer: number | null;
     handled: boolean;
   } | null>(null);
+  const suppressPlusClick = useRef(false);
 
   const plusActions = profile.plusActions ?? DEFAULT_PLUS_ACTIONS;
 
@@ -66,12 +67,14 @@ export function BottomNav({
   };
 
   const onPlusDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    suppressPlusClick.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     const timer =
       plusActions.longPress !== 'none'
         ? window.setTimeout(() => {
             if (!plusGesture.current || plusGesture.current.handled) return;
             plusGesture.current.handled = true;
+            suppressPlusClick.current = true;
             setPlusLift(0);
             firePlus(plusActions.longPress);
           }, 450)
@@ -92,20 +95,31 @@ export function BottomNav({
     }
     if (dy <= -28) {
       g.handled = true;
+      suppressPlusClick.current = true;
       setPlusLift(0);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
       firePlus(plusActions.swipeUp);
     }
   };
 
-  const onPlusUp = () => {
+  const onPlusUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     const g = plusGesture.current;
     plusGesture.current = null;
     setPlusLift(0);
-    if (!g) return;
-    if (g.timer) window.clearTimeout(g.timer);
-    if (!g.handled) {
-      firePlus(plusActions.tap);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    if (g?.timer) window.clearTimeout(g.timer);
+  };
+
+  const onPlusClick = () => {
+    if (suppressPlusClick.current) {
+      suppressPlusClick.current = false;
+      return;
+    }
+    firePlus(plusActions.tap);
   };
 
   const onPlusCancel = () => {
@@ -389,6 +403,7 @@ export function BottomNav({
                 onPointerMove={onPlusMove}
                 onPointerUp={onPlusUp}
                 onPointerCancel={onPlusCancel}
+                onClick={onPlusClick}
                 style={{
                   touchAction: 'none',
                   transform: plusLift > 0 ? `translate3d(0, -${plusLift}px, 0) scale(1.04)` : undefined,

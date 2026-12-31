@@ -359,7 +359,10 @@ export function BottomSheet({
     >
       <div
         ref={backdropRef}
-        onClick={onClose}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
         style={{
           animation: dismissedByDrag.current
             ? undefined
