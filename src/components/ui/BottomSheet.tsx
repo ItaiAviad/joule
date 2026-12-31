@@ -16,6 +16,8 @@ interface BottomSheetProps {
   tall?: boolean;
   size?: 'auto' | 'medium' | 'tall';
   expandable?: boolean;
+  /** Pre-warm offscreen after initial paint so first open has 0ms mount/layout delay */
+  keepMounted?: boolean;
 }
 
 const OPEN_TRANSITION = 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 210ms ease-out';
@@ -57,14 +59,24 @@ export function BottomSheet({
   tall = false,
   size,
   expandable = false,
+  keepMounted = false,
 }: BottomSheetProps) {
   const [rendered, setRendered] = useState(open);
+  const [warmed, setWarmed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const dismissedByDrag = useRef(false);
   const handleDragged = useRef(false);
+
+  // Pre-warm offscreen right after initial paint without slowing cold startup
+  useEffect(() => {
+    if (!keepMounted || warmed) return;
+    const t = window.setTimeout(() => setWarmed(true), 180);
+    return () => window.clearTimeout(t);
+  }, [keepMounted, warmed]);
   const dragState = useRef<{
     startY: number;
     lastY: number;
@@ -95,9 +107,12 @@ export function BottomSheet({
     setExpanded(false);
   }
 
+  const isMounted = open || rendered || (keepMounted && warmed);
+
   // Drive enter/exit purely via GPU transform + opacity transitions (never re-triggering keyframes)
   useLayoutEffect(() => {
-    if (!rendered) return;
+    if (!isMounted) return;
+    const container = containerRef.current;
     const sheet = sheetRef.current;
     const backdrop = backdropRef.current;
     if (!sheet || !backdrop) return;
@@ -106,20 +121,38 @@ export function BottomSheet({
       dismissedByDrag.current = false;
       const targetY = expanded ? 0 : getRestOffset();
 
-      // Start offscreen on initial mount, then animate in on the next frame so heavy sheets
-      // (like first-open Add Food) never drop the first 100ms of their slide-in animation.
+      if (container) {
+        container.style.visibility = 'visible';
+        container.style.pointerEvents = 'auto';
+      }
+
+      // If newly mounted (not pre-warmed offscreen), commit initial offscreen transform synchronously
+      if (!rendered || sheet.style.transform !== 'translate3d(0, 100%, 0)') {
+        sheet.style.transition = 'none';
+        sheet.style.transform = 'translate3d(0, 100%, 0)';
+        backdrop.style.transition = 'none';
+        backdrop.style.opacity = '0';
+        void sheet.offsetHeight;
+      }
+
+      sheet.style.transition = OPEN_TRANSITION;
+      sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
+      backdrop.style.transition = 'opacity 170ms ease-out';
+      backdrop.style.opacity = '1';
+      return;
+    }
+
+    // Initial pre-warm offscreen state (never opened yet)
+    if (!rendered) {
       sheet.style.transition = 'none';
       sheet.style.transform = 'translate3d(0, 100%, 0)';
       backdrop.style.transition = 'none';
       backdrop.style.opacity = '0';
-
-      const raf = window.requestAnimationFrame(() => {
-        sheet.style.transition = OPEN_TRANSITION;
-        sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
-        backdrop.style.transition = 'opacity 180ms ease-out';
-        backdrop.style.opacity = '1';
-      });
-      return () => window.cancelAnimationFrame(raf);
+      if (container) {
+        container.style.visibility = 'hidden';
+        container.style.pointerEvents = 'none';
+      }
+      return;
     }
 
     // Closing
@@ -134,10 +167,14 @@ export function BottomSheet({
       setRendered(false);
       setExpanded(false);
       dismissedByDrag.current = false;
+      if (keepMounted && container) {
+        container.style.visibility = 'hidden';
+        container.style.pointerEvents = 'none';
+      }
     }, EXIT_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, rendered]);
+  }, [open, isMounted]);
 
   // Smoothly transition when expanded toggles via tap on handle
   useEffect(() => {
@@ -165,7 +202,7 @@ export function BottomSheet({
     };
   }, [open]);
 
-  if (!open && !rendered) return null;
+  if (!isMounted) return null;
 
   const heightCls = expandable
     ? 'h-[100dvh]'
@@ -333,6 +370,8 @@ export function BottomSheet({
 
   const content = (
     <div
+      ref={containerRef}
+      aria-hidden={!open}
       style={{ margin: 0 }}
       className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expandable ? 'pt-0' : 'pt-6'}`}
     >

@@ -204,6 +204,7 @@ export function FoodSearchSheet({
       onClose={onClose}
       tall
       expandable
+      keepMounted
       title={title}
       headerRight={
         <button
