@@ -84,7 +84,7 @@ export function AmountPresetsButton({
         >
           <div className="grid grid-cols-3 gap-1.5">
             {presets.map((val) => {
-              const isSelected = currentAmount === val;
+              const isSelected = Number.isFinite(currentAmount) && Math.abs(currentAmount - val) < 0.001;
               const isPinned = savedPresets.includes(val);
               return (
                 <div
@@ -125,7 +125,10 @@ export function AmountPresetsButton({
             })}
           </div>
 
-          {pinGramsValue !== undefined && onPinGrams && (
+          {pinGramsValue !== undefined &&
+            pinGramsValue > 0 &&
+            !presets.includes(pinGramsValue) &&
+            onPinGrams && (
             <button
               type="button"
               onClick={() => {

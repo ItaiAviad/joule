@@ -53,7 +53,7 @@ function derivePer100g(entry: FoodLogEntry): NutrientProfile {
 }
 
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
-  const { addFoodLog, deleteFoodLog, copyFoodLogsToDate, profile } = useAppStore();
+  const { addFoodLog, deleteFoodLog, copyFoodLogsToDate, profile, updateProfile } = useAppStore();
   // Keep last entry mounted during BottomSheet exit animation so AnimatePresence runs smoothly
   const lastEntryRef = useRef<FoodLogEntry | null>(null);
   if (entry) lastEntryRef.current = entry;
@@ -105,14 +105,44 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       }
     : scaleNutrients(per100g!, numericGrams);
 
-  const presets =
+  const savedItemPresets = profile.foodGramPresets?.[activeEntry.foodId] ?? [];
+  const baseFallbacks = profile.customGramPresets?.length
+    ? profile.customGramPresets
+    : APP_CONFIG.defaults.gramPresets;
+
+  const presets: readonly number[] =
     unitId === 'g'
-      ? profile.foodGramPresets?.[activeEntry.foodId]?.length
-        ? profile.foodGramPresets[activeEntry.foodId]!
-        : profile.customGramPresets?.length
-          ? profile.customGramPresets
-          : APP_CONFIG.defaults.gramPresets
+      ? Array.from(new Set([...savedItemPresets, ...baseFallbacks])).sort((a, b) => a - b)
       : activeUnit.presets;
+
+  const roundedCurrentGrams = Math.round(numericGrams);
+  const canPinCurrentGrams =
+    unitId === 'g' &&
+    roundedCurrentGrams > 0 &&
+    !presets.includes(roundedCurrentGrams);
+
+  const pinItemPreset = async (g: number) => {
+    haptics.tap();
+    const nextForFood = Array.from(new Set([...savedItemPresets, g])).sort((a, b) => a - b);
+    await updateProfile({
+      foodGramPresets: {
+        ...(profile.foodGramPresets ?? {}),
+        [activeEntry.foodId]: nextForFood,
+      },
+    });
+  };
+
+  const removeItemPreset = async (g: number) => {
+    haptics.tap();
+    const nextForFood = savedItemPresets.filter((x) => x !== g);
+    const nextMap = { ...(profile.foodGramPresets ?? {}) };
+    if (nextForFood.length === 0) {
+      delete nextMap[activeEntry.foodId];
+    } else {
+      nextMap[activeEntry.foodId] = nextForFood;
+    }
+    await updateProfile({ foodGramPresets: nextMap });
+  };
 
   const switchUnit = (nextId: MeasurementUnitId) => {
     haptics.tap();
@@ -318,6 +348,10 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   unitSuffix={activeUnit.label}
                   currentAmount={Number(amount)}
                   onSelect={(val) => setAmount(String(val))}
+                  savedPresets={unitId === 'g' ? savedItemPresets : undefined}
+                  pinGramsValue={canPinCurrentGrams ? roundedCurrentGrams : undefined}
+                  onPinGrams={(g) => void pinItemPreset(g)}
+                  onRemoveSaved={(g) => void removeItemPreset(g)}
                 />
               </div>
             </div>

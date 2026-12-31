@@ -142,7 +142,7 @@ export function PortionPickerSheet({
     activeUnit.kind === 'standard' &&
     activeUnit.id === 'g' &&
     roundedCurrentGrams > 0 &&
-    !savedItemPresets.includes(roundedCurrentGrams);
+    !presetsForUnit.includes(roundedCurrentGrams);
 
   const pinItemPreset = async (g: number) => {
     haptics.tap();
