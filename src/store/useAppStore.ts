@@ -8,6 +8,7 @@ import type { JouleExportPayload } from '@/types/export';
 
 interface AppState {
   hydrated: boolean;
+  bootCached: boolean;
   selectedDate: string;
 
   profile: UserProfile;
@@ -46,17 +47,73 @@ interface AppState {
   resetAllData: () => Promise<void>;
 }
 
+const BOOT_CACHE_KEY = 'joule_boot_cache_v1';
+
+interface BootCacheSnapshot {
+  profile: UserProfile;
+  targets: DailyTargets;
+  dashboardLayout: WidgetLayoutItem[];
+  foodLogs: FoodLogEntry[];
+  weightEntries: WeightEntry[];
+}
+
+function readBootCache(): BootCacheSnapshot | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(BOOT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BootCacheSnapshot>;
+    if (!parsed || !parsed.profile || !parsed.targets || !Array.isArray(parsed.dashboardLayout)) {
+      return null;
+    }
+    return {
+      profile: parsed.profile,
+      targets: parsed.targets,
+      dashboardLayout: parsed.dashboardLayout,
+      foodLogs: Array.isArray(parsed.foodLogs) ? parsed.foodLogs : [],
+      weightEntries: Array.isArray(parsed.weightEntries) ? parsed.weightEntries : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeBootCache(state: Pick<AppState, 'profile' | 'targets' | 'dashboardLayout' | 'foodLogs' | 'weightEntries'>): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    // Keep cache compact for instant JSON.parse on cold start (last 14 days of logs + 30 weigh-ins)
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 14);
+    const cutoffKey = toDateKey(cutoff);
+    const recentLogs = state.foodLogs.filter((l) => l.date >= cutoffKey).slice(0, 300);
+    const recentWeights = state.weightEntries.slice(0, 30);
+    const payload: BootCacheSnapshot = {
+      profile: state.profile,
+      targets: state.targets,
+      dashboardLayout: state.dashboardLayout,
+      foodLogs: recentLogs,
+      weightEntries: recentWeights,
+    };
+    localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
+const initialBootCache = readBootCache();
+
 let hydratePromise: Promise<void> | null = null;
 
 export const useAppStore = create<AppState>((set, get) => ({
   hydrated: false,
+  bootCached: Boolean(initialBootCache),
   selectedDate: toDateKey(),
 
-  profile: DEFAULT_PROFILE,
-  targets: DEFAULT_TARGETS,
-  dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
-  foodLogs: [],
-  weightEntries: [],
+  profile: initialBootCache?.profile ?? DEFAULT_PROFILE,
+  targets: initialBootCache?.targets ?? DEFAULT_TARGETS,
+  dashboardLayout: initialBootCache?.dashboardLayout ?? DEFAULT_DASHBOARD_LAYOUT,
+  foodLogs: initialBootCache?.foodLogs ?? [],
+  weightEntries: initialBootCache?.weightEntries ?? [],
   customFoods: [],
   recipes: [],
   cachedFoods: [],
@@ -65,7 +122,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (get().hydrated) return;
     if (!hydratePromise) {
       hydratePromise = storageAdapter.loadAll().then((snap) => {
-        set({ ...snap, hydrated: true });
+        set({ ...snap, hydrated: true, bootCached: true });
+        writeBootCache(snap);
       });
     }
     await hydratePromise;
@@ -78,16 +136,19 @@ export const useAppStore = create<AppState>((set, get) => ({
   async updateProfile(patch) {
     const next = { ...get().profile, ...patch };
     set({ profile: next });
+    writeBootCache(get());
     await storageAdapter.saveProfile(next);
   },
 
   async updateTargets(targets) {
     set({ targets });
+    writeBootCache(get());
     await storageAdapter.saveTargets(targets);
   },
 
   async updateDashboardLayout(dashboardLayout) {
     set({ dashboardLayout });
+    writeBootCache(get());
     await storageAdapter.saveDashboardLayout(dashboardLayout);
   },
 
@@ -95,11 +156,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => ({
       foodLogs: [entry, ...s.foodLogs.filter((l) => l.id !== entry.id)],
     }));
+    writeBootCache(get());
     await storageAdapter.putFoodLog(entry);
   },
 
   async deleteFoodLog(id) {
     set((s) => ({ foodLogs: s.foodLogs.filter((l) => l.id !== id) }));
+    writeBootCache(get());
     await storageAdapter.deleteFoodLog(id);
   },
 
@@ -113,6 +176,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       createdAt: nowIso,
     }));
     set((s) => ({ foodLogs: [...clones, ...s.foodLogs] }));
+    writeBootCache(get());
     await Promise.all(clones.map((c) => storageAdapter.putFoodLog(c)));
   },
 
@@ -123,11 +187,13 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...s.weightEntries.filter((w) => w.id !== entry.id && w.date !== entry.date),
       ],
     }));
+    writeBootCache(get());
     await storageAdapter.putWeightEntry(entry);
   },
 
   async deleteWeightEntry(id) {
     set((s) => ({ weightEntries: s.weightEntries.filter((w) => w.id !== id) }));
+    writeBootCache(get());
     await storageAdapter.deleteWeightEntry(id);
   },
 

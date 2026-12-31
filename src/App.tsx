@@ -1,33 +1,80 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import { handleBackStack } from '@/core/backStack';
 import { DEFAULT_PINNED_TABS } from '@/types/dashboard';
-import { lookupBarcodeUnified } from '@/providers/registry';
 import { DateHeader } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
 import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
-import { NutrientsView } from '@/components/dashboard/NutrientsView';
-import { HourlyTimeline } from '@/components/log/HourlyTimeline';
-import { LogNutrientsPickerSheet } from '@/components/log/LogNutrientsPickerSheet';
-import { FoodSearchSheet } from '@/components/food/FoodSearchSheet';
-import { BarcodeScannerSheet } from '@/components/food/BarcodeScannerSheet';
-import { PortionPickerSheet } from '@/components/food/PortionPickerSheet';
-import { CustomFoodSheet } from '@/components/food/CustomFoodSheet';
-import { QuickAddSheet } from '@/components/log/QuickAddSheet';
-import { RecipesView } from '@/components/recipes/RecipesView';
-import { BodyView } from '@/components/body/BodyView';
-import { EditWeightEntrySheet } from '@/components/body/EditWeightEntrySheet';
-import { SettingsView, type SettingsSection } from '@/components/settings/SettingsView';
-import { TargetsSheet } from '@/components/settings/TargetsSheet';
-import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
+import type { SettingsSection } from '@/components/settings/SettingsView';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { PlusButtonAction } from '@/types/biometric';
 import type { FoodItem } from '@/types/nutrition';
 
+const loadNutrientsView = () =>
+  import('@/components/dashboard/NutrientsView').then((m) => ({ default: m.NutrientsView }));
+const loadHourlyTimeline = () =>
+  import('@/components/log/HourlyTimeline').then((m) => ({ default: m.HourlyTimeline }));
+const loadLogNutrientsPickerSheet = () =>
+  import('@/components/log/LogNutrientsPickerSheet').then((m) => ({ default: m.LogNutrientsPickerSheet }));
+const loadFoodSearchSheet = () =>
+  import('@/components/food/FoodSearchSheet').then((m) => ({ default: m.FoodSearchSheet }));
+const loadBarcodeScannerSheet = () =>
+  import('@/components/food/BarcodeScannerSheet').then((m) => ({ default: m.BarcodeScannerSheet }));
+const loadPortionPickerSheet = () =>
+  import('@/components/food/PortionPickerSheet').then((m) => ({ default: m.PortionPickerSheet }));
+const loadCustomFoodSheet = () =>
+  import('@/components/food/CustomFoodSheet').then((m) => ({ default: m.CustomFoodSheet }));
+const loadQuickAddSheet = () =>
+  import('@/components/log/QuickAddSheet').then((m) => ({ default: m.QuickAddSheet }));
+const loadRecipesView = () =>
+  import('@/components/recipes/RecipesView').then((m) => ({ default: m.RecipesView }));
+const loadBodyView = () =>
+  import('@/components/body/BodyView').then((m) => ({ default: m.BodyView }));
+const loadEditWeightEntrySheet = () =>
+  import('@/components/body/EditWeightEntrySheet').then((m) => ({ default: m.EditWeightEntrySheet }));
+const loadSettingsView = () =>
+  import('@/components/settings/SettingsView').then((m) => ({ default: m.SettingsView }));
+const loadTargetsSheet = () =>
+  import('@/components/settings/TargetsSheet').then((m) => ({ default: m.TargetsSheet }));
+const loadOnboardingModal = () =>
+  import('@/components/onboarding/OnboardingModal').then((m) => ({ default: m.OnboardingModal }));
+
+const NutrientsView = lazy(loadNutrientsView);
+const HourlyTimeline = lazy(loadHourlyTimeline);
+const LogNutrientsPickerSheet = lazy(loadLogNutrientsPickerSheet);
+const FoodSearchSheet = lazy(loadFoodSearchSheet);
+const BarcodeScannerSheet = lazy(loadBarcodeScannerSheet);
+const PortionPickerSheet = lazy(loadPortionPickerSheet);
+const CustomFoodSheet = lazy(loadCustomFoodSheet);
+const QuickAddSheet = lazy(loadQuickAddSheet);
+const RecipesView = lazy(loadRecipesView);
+const BodyView = lazy(loadBodyView);
+const EditWeightEntrySheet = lazy(loadEditWeightEntrySheet);
+const SettingsView = lazy(loadSettingsView);
+const TargetsSheet = lazy(loadTargetsSheet);
+const OnboardingModal = lazy(loadOnboardingModal);
+
+function prewarmLazyChunks() {
+  void loadHourlyTimeline();
+  void loadFoodSearchSheet();
+  void loadPortionPickerSheet();
+  void loadEditWeightEntrySheet();
+  void loadBodyView();
+  void loadSettingsView();
+  void loadQuickAddSheet();
+  void loadCustomFoodSheet();
+  void loadBarcodeScannerSheet();
+  void loadNutrientsView();
+  void loadRecipesView();
+  void loadTargetsSheet();
+  void loadLogNutrientsPickerSheet();
+}
+
 export function App() {
-  const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
+  const { hydrated, bootCached, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } =
+    useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
   const tabHistoryRef = useRef<AppTab[]>([]);
@@ -85,15 +132,24 @@ export function App() {
     void hydrate();
   }, [hydrate]);
 
+  const readyToRender = hydrated || bootCached;
+
+  useEffect(() => {
+    if (!readyToRender) return;
+    const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
+    bridge?.notifyReady?.();
+    const timer = window.setTimeout(() => {
+      prewarmLazyChunks();
+      setPrewarmReady(true);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [readyToRender]);
+
   useEffect(() => {
     if (!hydrated) return;
     if (!profile.onboardingDismissed) {
       setOnboardingOpen(true);
     }
-    const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
-    bridge?.notifyReady?.();
-    const timer = window.setTimeout(() => setPrewarmReady(true), 120);
-    return () => window.clearTimeout(timer);
   }, [hydrated, profile.onboardingDismissed]);
 
   const navigateTab = (tab: AppTab, recordHistory = true) => {
@@ -409,6 +465,7 @@ export function App() {
   const handleBarcodeDetected = async (code: string) => {
     setBarcodeOpen(false);
     showToast(`Looking up ${code}...`);
+    const { lookupBarcodeUnified } = await import('@/providers/registry');
     const found = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
     if (found) {
       await cacheFood(found);
@@ -503,7 +560,7 @@ export function App() {
     );
   };
 
-  if (!hydrated) {
+  if (!readyToRender) {
     return (
       <div className="min-h-dvh bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)]" />
     );
@@ -531,12 +588,12 @@ export function App() {
                 className="pointer-events-none absolute top-0 right-[calc(100%+16px)] w-full"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
-                {renderTab(prevTab)}
+                <Suspense fallback={null}>{renderTab(prevTab)}</Suspense>
               </div>
             )}
 
             <div key={activeTab} className="w-full">
-              {renderTab(activeTab)}
+              <Suspense fallback={null}>{renderTab(activeTab)}</Suspense>
             </div>
 
             {prewarmReady && nextTab && (
@@ -546,7 +603,7 @@ export function App() {
                 className="pointer-events-none absolute top-0 left-[calc(100%+16px)] w-full"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
-                {renderTab(nextTab)}
+                <Suspense fallback={null}>{renderTab(nextTab)}</Suspense>
               </div>
             )}
           </div>
@@ -574,7 +631,8 @@ export function App() {
           </button>
         )}
 
-        {/* Bottom Sheets (deferred until after first Home paint, unless already open e.g. via shortcut) */}
+        {/* Bottom Sheets (code-split & deferred until after first Home paint, unless already open e.g. via shortcut) */}
+        <Suspense fallback={null}>
         {(prewarmReady || searchOpen) && (
           <FoodSearchSheet
             open={searchOpen}
@@ -693,6 +751,7 @@ export function App() {
             onClose={() => setQuickWeighInOpen(false)}
           />
         )}
+        </Suspense>
       </div>
     </MobilePreviewFrame>
   );
