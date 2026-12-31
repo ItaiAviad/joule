@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Segmented } from '@/components/ui/Segmented';
 import {
@@ -15,7 +15,7 @@ import {
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { IconButton } from '@/components/ui/IconButton';
 import { IncrementalList } from '@/components/ui/IncrementalList';
-import { SwipeRow } from '@/components/ui/SwipeRow';
+import { useSettledStore } from '@/hooks/useSettledStore';
 import {
   getOwnFoods,
   getFrequentFoods,
@@ -26,9 +26,9 @@ import {
 import { currentTimeSlot } from '@/core/dates';
 import { APP_CONFIG } from '@/config/app';
 import { haptics } from '@/core/haptics';
-import { scaleNutrients } from '@/core/nutrition';
-import { lastPortionsByFood, resolveQuickPortion } from '@/core/portions';
-import { useAppStore } from '@/store/useAppStore';
+import { lastPortionsByFood } from '@/core/portions';
+import { useStorePick } from '@/store/useAppStore';
+import { FoodRow } from './FoodRow';
 import { FoodTabs } from './FoodTabs';
 import type { FoodItem, LastPortion } from '@/types/nutrition';
 
@@ -60,8 +60,16 @@ export function FoodSearchSheet({
   onOpenCustomFood,
   onQuickLog,
 }: FoodSearchSheetProps) {
-  const { customFoods, recipes, cachedFoods, foodLogs, lastPortions: remembered, profile, updateProfile } =
-    useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
+  const { customFoods, recipes, cachedFoods, lastPortions: remembered, foodLogs } = useSettledStore([
+    'customFoods',
+    'recipes',
+    'cachedFoods',
+    'lastPortions',
+    'foodLogs',
+  ]);
+  // The ranking waits while the list is open, so rows never move under the finger
+  const { foodLogs: rankingLogs } = useSettledStore(['foodLogs'], open);
   const [query, setQuery] = useState('');
   const [remoteResults, setRemoteResults] = useState<FoodItem[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
@@ -125,12 +133,12 @@ export function FoodSearchSheet({
 
   const frequent = useMemo(
     () =>
-      getFrequentFoods(foodLogs, localCtx, {
+      getFrequentFoods(rankingLogs, localCtx, {
         targetHour,
         useTimeOfDay: timeOfDayPrediction,
         frequentLimit,
       }),
-    [foodLogs, localCtx, targetHour, timeOfDayPrediction, frequentLimit]
+    [rankingLogs, localCtx, targetHour, timeOfDayPrediction, frequentLimit]
   );
 
   useEffect(() => {
@@ -178,97 +186,26 @@ export function FoodSearchSheet({
     (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
   };
 
-  // Rows read handlers from here, so the memoized lists below survive parent re-renders
+  // Rows are memoized: give them handlers that never change
   const handlersRef = useRef({ onSelectFood, onQuickLog });
   handlersRef.current = { onSelectFood, onQuickLog };
+  const selectFood = useCallback((food: FoodItem) => {
+    dismissSearchKeyboard();
+    handlersRef.current.onSelectFood(food);
+  }, []);
+  const quickLog = useCallback((food: FoodItem, portion: LastPortion) => {
+    handlersRef.current.onQuickLog?.(food, portion);
+  }, []);
 
-  const renderFoodRow = (food: FoodItem) => {
-    // Foods logged before show the portion they were last logged with
-    const last = lastPortions[food.id];
-    const shown = last ? resolveQuickPortion(food, last) : null;
-    const n = shown ? scaleNutrients(food.per100g, shown.grams) : food.per100g;
-
-    const row = (
-      <button
-        type="button"
-        onClick={() => {
-          dismissSearchKeyboard();
-          haptics.tap();
-          handlersRef.current.onSelectFood(food);
-        }}
-        className="glass-tile flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left active:scale-[0.99]"
-      >
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span dir="auto" className="truncate text-sm font-medium text-white">
-              {food.name}
-            </span>
-            {food.source === 'recipe' && (
-              <span className="shrink-0 rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-violet-300 uppercase">
-                Recipe
-              </span>
-            )}
-            {food.source === 'custom' && (
-              <span className="shrink-0 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-emerald-300 uppercase">
-                Custom
-              </span>
-            )}
-          </div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-zinc-500">
-            <span dir="auto" className={`tabular shrink-0 ${shown ? 'text-zinc-300' : ''}`}>
-              {shown ? shown.label : '100g'}
-            </span>
-            {food.nameHe && (
-              <span dir="rtl" className="truncate">
-                · {food.nameHe}
-              </span>
-            )}
-            {food.brand && <span className="truncate">· {food.brand}</span>}
-          </div>
-        </div>
-
-        <div className="shrink-0 text-right">
-          <div className="tabular text-sm font-semibold text-white">
-            {n.calories}
-            <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
-          </div>
-          <div className="tabular flex items-center justify-end gap-1.5 text-[0.7rem] text-zinc-400">
-            <span>
-              <span className="font-medium text-[#FF7D6E]/80">P</span>
-              {n.protein}
-            </span>
-            <span>
-              <span className="font-medium text-[#3DDC97]/80">C</span>
-              {n.carbs}
-            </span>
-            <span>
-              <span className="font-medium text-[#FFC53D]/80">F</span>
-              {n.fat}
-            </span>
-          </div>
-        </div>
-      </button>
-    );
-
-    if (!onQuickLog) return <div key={food.id}>{row}</div>;
-    return (
-      <SwipeRow
-        key={food.id}
-        mode="commit"
-        start={{
-          icon: <Zap className="h-4 w-4" />,
-          label: 'Log',
-          tone: 'emerald',
-          onAction: () => {
-            dismissSearchKeyboard();
-            handlersRef.current.onQuickLog?.(food, resolveQuickPortion(food, last));
-          },
-        }}
-      >
-        {row}
-      </SwipeRow>
-    );
-  };
+  const renderFoodRow = (food: FoodItem) => (
+    <FoodRow
+      key={food.id}
+      food={food}
+      last={lastPortions[food.id]}
+      onSelect={selectFood}
+      onQuickLog={onQuickLog ? quickLog : undefined}
+    />
+  );
 
   const sectionHeader = (label: string, dotCls: string) => (
     <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">

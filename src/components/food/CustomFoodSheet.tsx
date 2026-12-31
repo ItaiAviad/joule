@@ -14,7 +14,9 @@ import { cleanBarcode, sameBarcode } from '@/core/barcode';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { clearBarcodeMiss } from '@/providers/registry';
-import { useAppStore } from '@/store/useAppStore';
+import { afterSheetExit } from '@/core/motion';
+import { showUndo } from '@/store/useToast';
+import { useStorePick } from '@/store/useAppStore';
 import { BarcodeScannerSheet } from './BarcodeScannerSheet';
 import { LabelScannerSheet } from './LabelScannerSheet';
 import type { LabelField, ParsedLabel } from '@/core/labelParser';
@@ -69,7 +71,7 @@ export function CustomFoodSheet({
   onSaved,
   onSaveAndLog,
 }: CustomFoodSheetProps) {
-  const { customFoods, upsertCustomFood, deleteCustomFood } = useAppStore();
+  const { customFoods, upsertCustomFood, deleteCustomFood } = useStorePick('customFoods', 'upsertCustomFood', 'deleteCustomFood');
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -249,7 +251,7 @@ export function CustomFoodSheet({
     haptics.success();
     await upsertCustomFood(food);
     if (food.barcode) clearBarcodeMiss(food.barcode);
-    resetForm();
+    afterSheetExit(resetForm);
     if (andLog) {
       onSaveAndLog(food);
     } else {
@@ -307,8 +309,11 @@ export function CustomFoodSheet({
               tone="rose"
               onClick={() => {
                 haptics.delete();
-                void deleteCustomFood(initialFood.id);
                 onClose();
+                afterSheetExit(() => {
+                  void deleteCustomFood(initialFood.id);
+                  showUndo('Deleted', () => void upsertCustomFood(initialFood));
+                });
               }}
             />
           )}

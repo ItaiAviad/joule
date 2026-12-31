@@ -24,46 +24,50 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
 
   return (
     <div className="glass-tile rounded-2xl">
-      <button
-        type="button"
-        onClick={() => {
-          haptics.tap();
-          setOpen((v) => !v);
-        }}
-        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left active:scale-[0.99]"
-      >
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-zinc-200">Nutrients</span>
-          {nonZeroCount > 0 && (
-            <span className="tabular rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[0.7rem] font-medium text-zinc-400">
-              {nonZeroCount}
-            </span>
-          )}
-        </div>
-        <ChevronDown
-          className={`h-4 w-4 text-zinc-400 transition-transform duration-150 ${
-            open ? 'rotate-180 text-white' : ''
-          }`}
-        />
-      </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            setOpen((v) => !v);
+          }}
+          aria-expanded={open}
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-zinc-200">Nutrients</span>
+            {nonZeroCount > 0 && (
+              <span className="tabular rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[0.7rem] font-medium text-zinc-400">
+                {nonZeroCount}
+              </span>
+            )}
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 text-zinc-400 transition-transform duration-150 ${
+              open ? 'rotate-180 text-white' : ''
+            }`}
+          />
+        </button>
+        {/* Shares the title row, so it costs no space of its own */}
+        {open && nonZeroCount > 0 && nonZeroCount < TRACKABLE_NUTRIENTS.length && (
+          <button
+            type="button"
+            aria-pressed={showAll}
+            onClick={() => {
+              haptics.tap();
+              setShowAll((v) => !v);
+            }}
+            className={`absolute top-1/2 right-10 -translate-y-1/2 rounded-lg px-2.5 py-1 text-[0.74rem] font-medium ${
+              showAll ? 'glass-pill-violet' : 'glass-btn text-zinc-300'
+            }`}
+          >
+            Show all
+          </button>
+        )}
+      </div>
 
       {open && (
         <div className="space-y-3 px-3.5 pb-3.5">
-          {nonZeroCount > 0 && nonZeroCount < TRACKABLE_NUTRIENTS.length && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setShowAll((v) => !v);
-                }}
-                className="glass-btn rounded-lg px-2.5 py-1 text-[0.76rem] font-medium text-zinc-200 active:scale-95 hover:text-white"
-              >
-                {effectiveShowAll ? 'Reported only' : `Show all (${TRACKABLE_NUTRIENTS.length})`}
-              </button>
-            </div>
-          )}
-
           {NUTRIENT_SECTION_ORDER.map((section) => {
             const items = TRACKABLE_NUTRIENTS.filter((n) => {
               if (n.section !== section) return false;
