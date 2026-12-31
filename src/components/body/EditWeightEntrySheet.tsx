@@ -189,10 +189,10 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
         <button
           type="submit"
           form="weigh-in-form"
-          className="glass-accent-violet flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
+          aria-label="Save weigh-in"
+          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
         >
-          <Check className="h-4 w-4 stroke-[2.5]" />
-          <span>Save</span>
+          <Check className="h-5 w-5 stroke-[2.6]" />
         </button>
       }
     >

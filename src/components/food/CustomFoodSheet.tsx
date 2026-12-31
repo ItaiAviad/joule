@@ -231,19 +231,20 @@ export function CustomFoodSheet({
             type="button"
             disabled={!canSubmit}
             onClick={() => void handleAction(false)}
-            className="glass-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+            aria-label="Save food"
+            className="glass-btn flex h-12 items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
           >
-            <Check className="h-4 w-4" />
-            <span>Save</span>
+            <Check className="h-5 w-5 stroke-[2.6]" />
           </button>
           <button
             type="button"
             disabled={!canSubmit}
             onClick={() => void handleAction(true)}
+            aria-label="Log food"
             className="glass-accent-violet flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
-            <span>Save &amp; Log</span>
+            <span>Log</span>
           </button>
         </div>
       }

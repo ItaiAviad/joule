@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 import { computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
 import { toDateKey } from '@/core/dates';
 import {
@@ -355,10 +355,10 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           <button
             type="button"
             onClick={() => void handleSave()}
-            className="glass-accent-violet flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
+            aria-label="Done"
+            className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
           >
-            <span>Save</span>
-            <ArrowRight className="h-4 w-4" />
+            <Check className="h-5 w-5 stroke-[2.6]" />
           </button>
         </div>
       </div>
