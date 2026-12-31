@@ -347,7 +347,7 @@ export function App() {
           }
           const trackWidth = trackRef.current?.clientWidth || el.clientWidth || window.innerWidth || 390;
           s.width = trackWidth;
-          s.step = trackWidth + 16;
+          s.step = trackWidth + 48;
           s.locked = 'horizontal';
           s.startX = touch.clientX;
           s.lastX = touch.clientX;
@@ -585,7 +585,7 @@ export function App() {
               <div
                 key={prevTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-[calc(100%+16px)] w-full"
+                className="pointer-events-none absolute top-0 right-[calc(100%+48px)] w-full overflow-x-clip"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 <Suspense fallback={null}>{renderTab(prevTab)}</Suspense>
@@ -600,7 +600,7 @@ export function App() {
               <div
                 key={nextTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-[calc(100%+16px)] w-full"
+                className="pointer-events-none absolute top-0 left-[calc(100%+48px)] w-full overflow-x-clip"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 <Suspense fallback={null}>{renderTab(nextTab)}</Suspense>
