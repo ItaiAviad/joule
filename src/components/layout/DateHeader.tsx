@@ -305,7 +305,7 @@ export function DateHeader({
               weekSwipe.current = null;
               setWeekDragX(0);
             }}
-            className={`mt-1.5 h-[52px] overflow-hidden select-none transition-opacity duration-100 ${
+            className={`mt-1.5 h-[62px] overflow-hidden select-none transition-opacity duration-100 ${
               isEditingDashboard ? 'pointer-events-none opacity-25' : 'opacity-100'
             }`}
           >
@@ -334,10 +334,10 @@ export function DateHeader({
                       haptics.tap();
                       setSelectedDate(d.key);
                     }}
-                    className="flex flex-col items-center gap-1 py-0.5 transition duration-100 active:scale-95"
+                    className="flex flex-col items-center gap-1 py-1 transition duration-100 active:scale-95"
                   >
                     <span
-                      className={`text-[10px] font-medium ${
+                      className={`text-[10px] leading-none font-medium ${
                         selected ? 'text-white' : isCurrentDay ? 'text-[#9D7BFF]' : 'text-zinc-500'
                       }`}
                     >
