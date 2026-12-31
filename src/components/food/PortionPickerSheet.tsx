@@ -168,19 +168,30 @@ export function PortionPickerSheet({
       title={activeFood.name}
       subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
       headerRight={
-        onDeleteIngredient ? (
+        <div className="flex items-center gap-1.5">
+          {onDeleteIngredient && (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.delete();
+                onDeleteIngredient();
+              }}
+              aria-label="Remove ingredient"
+              className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => {
-              haptics.delete();
-              onDeleteIngredient();
-            }}
-            aria-label="Remove ingredient"
-            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
+            onClick={() => void handleLog()}
+            disabled={numericGrams <= 0}
+            aria-label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
+            className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95 disabled:opacity-40"
           >
-            <Trash2 className="h-4 w-4" />
+            <Check className="h-4 w-4 stroke-[2.6]" />
           </button>
-        ) : undefined
+        </div>
       }
       footer={
         <button

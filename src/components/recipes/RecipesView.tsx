@@ -373,25 +373,35 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
       <BottomSheet
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
-        expandable
+        size="tall"
         title={editingId ? 'Edit Recipe' : 'New Recipe'}
         headerRight={
-          editingId ? (
+          <div className="flex items-center gap-1.5">
+            {editingId && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.delete();
+                  void deleteRecipe(editingId);
+                  setEditorOpen(false);
+                }}
+                aria-label="Delete recipe"
+                className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
             <button
-              type="button"
-              onClick={() => {
-                haptics.delete();
-                void deleteRecipe(editingId);
-                setEditorOpen(false);
-              }}
-              aria-label="Delete recipe"
-              className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
+              type="submit"
+              form="recipe-editor-form"
+              disabled={!name.trim() || ingredients.length === 0}
+              aria-label="Save recipe"
+              className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95 disabled:opacity-40"
             >
-              <Trash2 className="h-4 w-4" />
+              <Check className="h-4 w-4 stroke-[2.6]" />
             </button>
-          ) : undefined
+          </div>
         }
-        tall
         footer={
           <button
             type="submit"

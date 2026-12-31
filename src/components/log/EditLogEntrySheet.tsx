@@ -153,7 +153,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       open={Boolean(entry)}
       onClose={onClose}
       size="tall"
-      expandable
       keepMounted
       title={activeEntry.foodName}
       subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
@@ -176,6 +175,15 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
           >
             <Trash2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            aria-label="Save entry"
+            title="Save"
+            className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
+          >
+            <Check className="h-4 w-4 stroke-[2.6]" />
           </button>
         </div>
       }

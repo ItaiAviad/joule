@@ -32,6 +32,19 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
       size="tall"
       title="Daily Targets"
       keepMounted
+      headerRight={
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            onClose();
+          }}
+          aria-label="Done"
+          className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
+        >
+          <Check className="h-4 w-4 stroke-[2.6]" />
+        </button>
+      }
       footer={
         <button
           type="button"

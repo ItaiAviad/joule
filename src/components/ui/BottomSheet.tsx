@@ -617,13 +617,10 @@ export function BottomSheet({
             style={{
               transform:
                 expandable && !expanded
-                  ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--keyboard-inset, 0px))), 0)`
-                  : 'translate3d(0, calc(-1 * var(--keyboard-inset, 0px)), 0)',
-              willChange: 'transform',
-              backfaceVisibility: 'hidden',
-              paddingBottom: '0.75rem',
+                  ? `translate3d(0, calc(-1 * ${Math.round((1 - baseHeightRatio) * 100)}dvh), 0)`
+                  : undefined,
             }}
-            className="relative z-20 shrink-0 border-t border-white/[0.08] bg-[#222738] px-4 pt-2.5 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
+            className="relative z-20 shrink-0 border-t border-white/[0.08] bg-[#222738] px-4 pt-2.5 pb-3"
           >
             {footer}
           </div>

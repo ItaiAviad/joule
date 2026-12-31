@@ -87,6 +87,16 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
       size="tall"
       keepMounted
       title="Quick Add"
+      headerRight={
+        <button
+          type="submit"
+          form="quick-add-form"
+          aria-label="Add quick macros"
+          className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
+        >
+          <Check className="h-4 w-4 stroke-[2.6]" />
+        </button>
+      }
       footer={
         <button
           type="submit"
