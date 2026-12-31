@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildLogEntry, lastPortionsByFood, portionLabel, resolveQuickPortion } from '@/core/portions';
+import {
+  buildLogEntry,
+  entriesToIngredients,
+  entryPer100g,
+  lastPortionsByFood,
+  makePortion,
+  portionLabel,
+  portionUnits,
+  resolveQuickPortion,
+} from '@/core/portions';
 import type { FoodItem } from '@/types/nutrition';
 
 const bread: FoodItem = {
@@ -61,5 +70,35 @@ describe('portions', () => {
     expect(entry.nutrients.calories).toBe(75);
     expect(entry.servingLabel).toBe('1 slice (30g)');
     expect(entry.foodId).toBe('seed:bread');
+  });
+
+  const when = { date: '2026-12-31', hour: 8, minute: 0 };
+  const unit = (key: string) => portionUnits(bread).find((u) => u.key === key)!;
+
+  it('offers the measured unit again, not its grams', () => {
+    const tsp = buildLogEntry(bread, makePortion(1, unit('std:tsp')), when);
+    expect(tsp.grams).toBe(5);
+    expect(lastPortionsByFood([tsp], {})[bread.id]).toMatchObject({ amount: 1, unitKey: 'std:tsp', grams: 5 });
+  });
+
+  it('reads the unit of old entries from their label', () => {
+    const old = (label: string, quantity: number, grams: number) => {
+      const entry = { ...buildLogEntry(bread, makePortion(1, unit('std:g')), when), servingLabel: label, quantity, grams };
+      delete entry.unitKey;
+      return resolveQuickPortion(bread, lastPortionsByFood([entry], {})[bread.id]);
+    };
+    expect(old('1.5 tbsp', 1.5, 22.5)).toMatchObject({ amount: 1.5, unitKey: 'std:tbsp' });
+    expect(old('2 × 1 slice (30g)', 2, 60)).toMatchObject({ amount: 2, unitKey: 'srv:slice', grams: 60 });
+    expect(old('1 slice (30g)', 1, 30)).toMatchObject({ amount: 1, unitKey: 'srv:slice' });
+    expect(old('3 × gone', 3, 75)).toMatchObject({ amount: 75, unitKey: 'std:g' });
+  });
+
+  it('turns logged foods into ingredients that keep unit and calories', () => {
+    const slice = buildLogEntry(bread, makePortion(2, unit('srv:slice')), when);
+    const quick = { ...slice, id: 'q', foodId: 'q', grams: 0, nutrients: { calories: 333, protein: 5, carbs: 6, fat: 7, fiber: 0 } };
+    const [a, b] = entriesToIngredients([slice, quick], (id) => (id === bread.id ? bread : undefined));
+    expect(a).toMatchObject({ grams: 60, per100g: bread.per100g, portion: { amount: 2, unitKey: 'srv:slice' } });
+    expect((b!.per100g.calories * b!.grams) / 100).toBe(333);
+    expect(entryPer100g(slice).calories).toBe(250);
   });
 });

@@ -5,6 +5,7 @@ import { usdaProvider } from './usdaProvider';
 import { ProviderUnreachableError } from './net';
 import { findLocalBarcode, getLocalPool, scoreLocalFoods, searchLocalFoods } from './localProvider';
 import { APP_CONFIG } from '@/config/app';
+import { entryPer100g, entryPortion } from '@/core/portions';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { dedupeFoods } from '@/core/foodDb';
 import { rankPredictedFoods } from '@/core/foodPrediction';
@@ -339,11 +340,15 @@ export async function lookupBarcodeUnified(
   return task;
 }
 
+/** The food behind a logged entry, or a copy rebuilt from the entry when it no longer exists. */
+export function foodOfEntry(entry: FoodLogEntry, ctx: LocalSearchContext): FoodItem {
+  return logEntryToFoodItem(entry, new Map(getLocalPool(ctx).map((f) => [f.id, f])));
+}
+
 function logEntryToFoodItem(entry: FoodLogEntry, byId: Map<string, FoodItem>): FoodItem {
   const existing = byId.get(entry.foodId);
   if (existing) return existing;
-  const g = Math.max(1, entry.grams);
-  const scale = 100 / g;
+  const portion = entryPortion(entry);
   return {
     id: entry.foodId,
     name: entry.foodName,
@@ -351,20 +356,19 @@ function logEntryToFoodItem(entry: FoodLogEntry, byId: Map<string, FoodItem>): F
     brand: entry.brand,
     barcode: entry.barcode,
     source: entry.source,
-    per100g: {
-      calories: Math.round(entry.nutrients.calories * scale),
-      protein: Math.round(entry.nutrients.protein * scale * 10) / 10,
-      carbs: Math.round(entry.nutrients.carbs * scale * 10) / 10,
-      fat: Math.round(entry.nutrients.fat * scale * 10) / 10,
-      fiber: Math.round(entry.nutrients.fiber * scale * 10) / 10,
-    },
+    per100g: entryPer100g(entry),
+    // The food record is gone, so keep the serving it was logged with
     servings: [
-      {
-        id: 'last',
-        label: entry.servingLabel,
-        grams: entry.grams / Math.max(0.1, entry.quantity),
-        isDefault: true,
-      },
+      ...(portion && !portion.unitKey.startsWith('std:')
+        ? [
+            {
+              id: 'last',
+              label: portion.label.replace(/^[\d.]+ × /, ''),
+              grams: entry.grams / Math.max(0.1, portion.amount),
+              isDefault: true,
+            },
+          ]
+        : []),
       { id: '100g', label: '100g', grams: 100 },
     ],
     updatedAt: entry.createdAt,

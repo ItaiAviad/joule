@@ -1,0 +1,53 @@
+import { fromGrams, toGrams } from '@/core/units';
+import type { PortionUnit } from '@/core/portions';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
+
+interface PortionFieldProps {
+  units: PortionUnit[];
+  unit: PortionUnit;
+  amount: string;
+  onChange: (amount: string, unit: PortionUnit) => void;
+}
+
+/** Amount field (with its grams) beside the unit list. A new unit keeps the same weight. */
+export function PortionField({ units, unit, amount, onChange }: PortionFieldProps) {
+  const grams = toGrams(Math.max(0, Number(amount) || 0), unit.gramsPerUnit);
+  const isGrams = unit.key === 'std:g';
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative min-w-0 flex-1">
+        <input
+          type="number"
+          step="any"
+          inputMode="decimal"
+          aria-label="Amount"
+          value={amount}
+          onChange={(e) => onChange(e.target.value, unit)}
+          className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
+            isGrams ? 'pr-3.5' : 'pr-16'
+          }`}
+        />
+        {!isGrams && (
+          <span className="tabular pointer-events-none absolute inset-y-0 right-3 flex items-center text-[0.76rem] text-zinc-500">
+            ≈{Math.round(grams)}g
+          </span>
+        )}
+      </div>
+
+      <div className="max-w-[155px] min-w-[84px] shrink-0">
+        <FloatingSelect
+          compact
+          align="right"
+          value={unit.key}
+          options={units.map((u) => ({ value: u.key, label: u.label }))}
+          onChange={(key) => {
+            const next = units.find((u) => u.key === key);
+            if (!next || next.key === unit.key) return;
+            onChange(String(grams > 0 ? fromGrams(grams, next.gramsPerUnit) : 1), next);
+          }}
+        />
+      </div>
+    </div>
+  );
+}

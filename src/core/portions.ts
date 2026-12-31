@@ -1,5 +1,12 @@
 import { scaleNutrients } from './nutrition';
-import type { FoodItem, FoodLogEntry, LastPortion } from '@/types/nutrition';
+import { MEASUREMENT_UNITS, toGrams } from './units';
+import type {
+  FoodItem,
+  FoodLogEntry,
+  LastPortion,
+  NutrientProfile,
+  RecipeIngredient,
+} from '@/types/nutrition';
 
 const is100Label = (label: string) => /^100\s*(g|ml)$/i.test(label.trim());
 
@@ -14,38 +21,92 @@ export function portionLabel(
   return amount === 1 ? unit.label : `${amount} × ${unit.label}`;
 }
 
-/**
- * The portion to use when logging a food without opening the portion picker:
- * the last portion it was logged with, else its default serving, else 100 g.
- * A remembered serving that no longer exists on the food falls back to grams.
- */
-export function resolveQuickPortion(food: FoodItem, last?: LastPortion): LastPortion {
-  if (last && last.grams > 0) {
-    if (last.unitKey.startsWith('srv:')) {
-      const id = last.unitKey.slice(4);
-      const serving = food.servings.find((s) => s.id === id);
-      if (serving && serving.grams > 0) {
-        return {
-          amount: last.amount,
-          unitKey: last.unitKey,
-          grams: Math.round(last.amount * serving.grams * 10) / 10,
-          label: portionLabel(last.amount, { kind: 'serving', label: serving.label }),
-        };
-      }
-      return { amount: last.grams, unitKey: 'std:g', grams: last.grams, label: `${last.grams}g` };
-    }
-    return last;
-  }
-  const serving = food.servings.find((s) => s.isDefault && !is100Label(s.label) && s.grams > 0);
-  if (serving) {
-    return { amount: 1, unitKey: `srv:${serving.id}`, grams: serving.grams, label: serving.label };
-  }
-  return { amount: 100, unitKey: 'std:g', grams: 100, label: '100g' };
+/** "1 tsp · 5g"; the grams are left out when the label already names a weight */
+export function portionText(label: string, grams: number): string {
+  return grams > 0 && !/\d\s*g\b/.test(label) ? `${label} · ${Math.round(grams * 10) / 10}g` : label;
+}
+
+/** One choice in the amount + unit field */
+export interface PortionUnit {
+  /** Same format as `LastPortion.unitKey` */
+  key: string;
+  label: string;
+  gramsPerUnit: number;
+  kind: 'standard' | 'serving';
+}
+
+const STANDARD_UNITS: PortionUnit[] = MEASUREMENT_UNITS.map((u) => ({
+  key: `std:${u.id}`,
+  label: u.label,
+  gramsPerUnit: u.gramsPerUnit,
+  kind: 'standard',
+}));
+
+/** Every unit a food can be measured in: grams, its own servings, then the other standard units. */
+export function portionUnits(food?: FoodItem | null): PortionUnit[] {
+  const servings: PortionUnit[] = (food?.servings ?? [])
+    .filter((s) => !is100Label(s.label) && s.grams > 0)
+    .map((s) => ({ key: `srv:${s.id}`, label: s.label, gramsPerUnit: s.grams, kind: 'serving' }));
+  return [STANDARD_UNITS[0]!, ...servings, ...STANDARD_UNITS.slice(1)];
+}
+
+export function makePortion(amount: number, unit: PortionUnit): LastPortion {
+  return {
+    amount,
+    unitKey: unit.key,
+    grams: Math.round(toGrams(amount, unit.gramsPerUnit) * 10) / 10,
+    label: portionLabel(
+      amount,
+      unit.kind === 'standard'
+        ? { kind: 'standard', id: unit.key.slice(4), label: unit.label }
+        : { kind: 'serving', label: unit.label }
+    ),
+  };
+}
+
+const gramsPortion = (grams: number): LastPortion => ({
+  amount: grams,
+  unitKey: 'std:g',
+  grams,
+  label: `${grams}g`,
+});
+
+const STANDARD_LABEL = /^([\d.]+)\s*(g|ml|oz|lb|tbsp|tsp|cup)$/i;
+/** "2 × 1 slice (30g)" -> "1 slice (30g)" */
+const servingName = (label: string) => label.replace(/^[\d.]+ × /, '');
+
+/** The amount and unit of a logged entry, or null for a quick add without grams. */
+export function entryPortion(entry: FoodLogEntry): LastPortion | null {
+  const { grams, quantity, servingLabel: label, unitKey } = entry;
+  if (!(grams > 0)) return null;
+  if (unitKey) return { amount: quantity, unitKey, grams, label };
+  // Entries from before `unitKey` name the unit only in their label
+  const std = STANDARD_LABEL.exec(label.trim());
+  if (std) return { amount: Number(std[1]), unitKey: `std:${std[2]!.toLowerCase()}`, grams, label };
+  return { amount: quantity, unitKey: `lbl:${servingName(label)}`, grams, label };
 }
 
 /**
- * Last portion of every food ever logged. Remembered portions win because they keep the
- * unit; foods without one use the grams of their most recently added log entry.
+ * The portion to offer for a food: the last amount and unit it was logged with, else one
+ * serving, else 100 g. A remembered serving that no longer exists on the food falls back to grams.
+ */
+export function resolveQuickPortion(food: FoodItem, last?: LastPortion | null): LastPortion {
+  const units = portionUnits(food);
+  if (last && last.grams > 0) {
+    if (last.unitKey.startsWith('std:')) return last;
+    const unit =
+      units.find((u) => u.key === last.unitKey) ??
+      units.find((u) => u.kind === 'serving' && u.label === servingName(last.label));
+    return unit ? makePortion(last.amount, unit) : gramsPortion(last.grams);
+  }
+  const first = food.servings.find((s) => s.isDefault && !is100Label(s.label) && s.grams > 0);
+  const serving = units.find((u) => (first ? u.key === `srv:${first.id}` : u.kind === 'serving'));
+  return serving ? makePortion(1, serving) : gramsPortion(100);
+}
+
+/**
+ * Last portion of every food ever logged. Remembered portions win; foods without one use
+ * the amount and unit of their most recently added log entry.
  */
 export function lastPortionsByFood(
   foodLogs: FoodLogEntry[],
@@ -58,10 +119,36 @@ export function lastPortionsByFood(
     if (!seen || log.createdAt > seen.createdAt) newest.set(log.foodId, log);
   }
   const result = { ...remembered };
-  for (const [id, { grams }] of newest) {
-    result[id] = { amount: grams, unitKey: 'std:g', grams, label: `${grams}g` };
-  }
+  for (const [id, log] of newest) result[id] = entryPortion(log)!;
   return result;
+}
+
+/** Nutrients per 100 g, worked back from what was logged. */
+export function entryPer100g(entry: FoodLogEntry): NutrientProfile {
+  const factor = 100 / (entry.grams > 0 ? entry.grams : 1);
+  const out = {} as NutrientProfile;
+  for (const [key, value] of Object.entries(entry.nutrients) as [keyof NutrientProfile, number | undefined][]) {
+    if (value === undefined) continue;
+    out[key] = key === 'calories' ? Math.round(value * factor) : Math.round(value * factor * 10) / 10;
+  }
+  return out;
+}
+
+/** Turn logged foods into recipe ingredients that keep their amount and unit. */
+export function entriesToIngredients(
+  entries: FoodLogEntry[],
+  findFood: (id: string) => FoodItem | undefined
+): RecipeIngredient[] {
+  return entries.map((e) => ({
+    id: `ing_${e.id}`,
+    foodId: e.foodId,
+    foodName: e.foodName,
+    foodNameHe: e.foodNameHe,
+    // A quick add has calories but no weight: 1 g keeps its calories and barely changes the recipe's weight
+    grams: e.grams > 0 ? e.grams : 1,
+    per100g: (e.grams > 0 && findFood(e.foodId)?.per100g) || entryPer100g(e),
+    portion: entryPortion(e) ?? undefined,
+  }));
 }
 
 /** Build a log entry for a food and portion at a given time. */
@@ -83,6 +170,7 @@ export function buildLogEntry(
     source: food.source,
     servingLabel: portion.label,
     quantity: portion.amount,
+    unitKey: portion.unitKey,
     grams: portion.grams,
     nutrients: scaleNutrients(food.per100g, portion.grams),
     createdAt: new Date().toISOString(),

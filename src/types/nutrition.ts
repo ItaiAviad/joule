@@ -103,6 +103,8 @@ export interface FoodLogEntry {
   servingLabel: string;
   /** Quantity of serving units */
   quantity: number;
+  /** Unit it was measured in, as in `LastPortion.unitKey`; missing on old entries */
+  unitKey?: string;
   /** Total grams logged */
   grams: number;
   /** Snapshot of computed nutrients at log time so edits don't corrupt history */
@@ -117,6 +119,8 @@ export interface RecipeIngredient {
   foodNameHe?: string;
   grams: number;
   per100g: NutrientProfile;
+  /** Amount and unit as the user entered them, such as "1 tsp"; missing means grams */
+  portion?: LastPortion;
 }
 
 export interface Recipe {
