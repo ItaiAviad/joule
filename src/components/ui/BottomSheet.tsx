@@ -25,55 +25,11 @@ type SheetStackEntry = {
 
 let nextSheetId = 1;
 const sheetStack: SheetStackEntry[] = [];
-let hasHistoryEntry = false;
-let ignoredPopstates = 0;
-let syncScheduled = false;
 let listenersAttached = false;
-
-function syncSheetHistory() {
-  syncScheduled = false;
-  if (typeof window === 'undefined' || !window.history?.pushState) return;
-
-  if (sheetStack.length > 0 && !hasHistoryEntry) {
-    // Wait for any in-flight programmatic history.back() to settle first
-    if (ignoredPopstates > 0) return;
-    window.history.pushState({ jouleSheet: true }, '');
-    hasHistoryEntry = true;
-  } else if (sheetStack.length === 0 && hasHistoryEntry) {
-    hasHistoryEntry = false;
-    ignoredPopstates += 1;
-    window.history.back();
-  }
-}
-
-function scheduleHistorySync() {
-  if (syncScheduled) return;
-  syncScheduled = true;
-  queueMicrotask(syncSheetHistory);
-}
 
 function ensureGlobalListeners() {
   if (listenersAttached || typeof window === 'undefined') return;
   listenersAttached = true;
-
-  window.addEventListener('popstate', () => {
-    if (ignoredPopstates > 0) {
-      ignoredPopstates -= 1;
-      if (ignoredPopstates === 0 && sheetStack.length > 0 && !hasHistoryEntry) {
-        scheduleHistorySync();
-      }
-      return;
-    }
-    if (!hasHistoryEntry) return;
-    hasHistoryEntry = false;
-    const top = sheetStack.pop();
-    if (top) {
-      top.onBackOrClose();
-      if (sheetStack.length > 0) {
-        scheduleHistorySync();
-      }
-    }
-  });
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return;
@@ -140,14 +96,12 @@ export function BottomSheet({
       onBackOrClose: () => onBackOrCloseRef.current(),
     };
     sheetStack.push(entry);
-    scheduleHistorySync();
 
     return () => {
       const idx = sheetStack.findIndex((s) => s.id === entry.id);
       if (idx !== -1) {
         sheetStack.splice(idx, 1);
       }
-      scheduleHistorySync();
     };
   }, [open]);
 

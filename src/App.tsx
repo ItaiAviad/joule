@@ -59,6 +59,7 @@ export function App() {
 
   // Sheets state
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchResetKey, setSearchResetKey] = useState(0);
   const [barcodeOpen, setBarcodeOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [customFoodOpen, setCustomFoodOpen] = useState(false);
@@ -487,7 +488,11 @@ export function App() {
         <FoodSearchSheet
           open={searchOpen}
           defaultHour={logHour}
-          onClose={() => setSearchOpen(false)}
+          resetKey={searchResetKey}
+          onClose={() => {
+            setSearchOpen(false);
+            setSearchResetKey((k) => k + 1);
+          }}
           onSelectFood={(food) => {
             setSearchOpen(false);
             setPortionReturnToSearch(true);
@@ -528,10 +533,12 @@ export function App() {
           onClose={() => {
             setSelectedFood(null);
             setPortionReturnToSearch(false);
+            setSearchResetKey((k) => k + 1);
           }}
           onLogged={() => {
             setSelectedFood(null);
             setPortionReturnToSearch(false);
+            setSearchResetKey((k) => k + 1);
             showToast('Logged');
           }}
         />

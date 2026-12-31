@@ -24,6 +24,7 @@ interface FoodSearchSheetProps {
   open: boolean;
   defaultHour?: number;
   title?: string;
+  resetKey?: number;
   onClose: () => void;
   onSelectFood: (food: FoodItem) => void;
   onOpenBarcode: () => void;
@@ -43,6 +44,7 @@ export function FoodSearchSheet({
   open,
   defaultHour,
   title = 'Add Food',
+  resetKey,
   onClose,
   onSelectFood,
   onOpenBarcode,
@@ -54,6 +56,14 @@ export function FoodSearchSheet({
   const [remoteResults, setRemoteResults] = useState<FoodItem[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [showSectionPicker, setShowSectionPicker] = useState(false);
+
+  useEffect(() => {
+    if (resetKey === undefined) return;
+    setQuery('');
+    setRemoteResults([]);
+    setLoadingRemote(false);
+    setShowSectionPicker(false);
+  }, [resetKey]);
 
   const visibleSections: SearchSection[] =
     profile.searchSections ?? DEFAULT_SEARCH_SECTIONS;
