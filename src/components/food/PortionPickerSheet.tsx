@@ -274,7 +274,7 @@ export function PortionPickerSheet({
               onChange={(e) => setAmount(e.target.value)}
               className="glass-input tabular h-12 w-full rounded-xl pr-24 pl-3.5 text-lg font-semibold text-white"
             />
-            <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
+            <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
               {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (
                 <span className="tabular pointer-events-none text-[0.76rem] text-zinc-500">
                   ≈{Math.round(numericGrams)}g
