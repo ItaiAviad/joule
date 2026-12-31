@@ -155,7 +155,17 @@ export function BottomSheet({
       return;
     }
 
-    // Closing
+    // Closing — immediately blur any focused input, clear text selection, and dismiss Android keyboard
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      (!container || container.contains(active) || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')
+    ) {
+      active.blur();
+    }
+    window.getSelection()?.removeAllRanges();
+    (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
+
     if (!dismissedByDrag.current) {
       sheet.style.transition = EXIT_TRANSITION;
       sheet.style.transform = 'translate3d(0, 100%, 0)';
