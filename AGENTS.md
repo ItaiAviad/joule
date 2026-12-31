@@ -55,11 +55,15 @@
 | Choose nutrients, row on the More page | `ui/NutrientChips` (Home widgets: `dashboard/NutrientPickerSheet`), `settings/SettingsRow` |
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |
 | Delete / copy / edit in a sheet | `ui/FooterIconButton` beside the submit button (destructive left, others right), never in the header |
+| Amount + unit, portion text | `food/PortionField` with `portionUnits` / `portionText` in `core/portions.ts` (keeps the last unit) |
+| Aligned kcal P C F columns | `MacroColumns` in `ui/MacroLine` |
+| Recipe or food row in the library, recipe form | `recipes/LibraryRow`, `recipes/RecipeEditorSheet` |
+| Hold to select or drag a log row | `hooks/useHoldDrag` + `log/SelectionBar` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
 | Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow`, `ui/TimeSlotPicker` |
 | Progress, calories, trend line | `ui/MacroBar` / `ui/ProgressTrack`, `ui/CalorieSummary`, `ui/Sparkline` |
 | List over ~30 rows | `ui/IncrementalList` |
-| Camera | `food/CameraViewport` + `hooks/useCamera` |
+| Camera, barcode reading | `food/CameraViewport` + `hooks/useCamera`, `hooks/useBarcodeReader` |
 
 - **Surfaces:** `surface-card`, `surface-elevated`, `glass-tile[-coral/sky/emerald/amber/violet]`. **Controls:** `glass-btn`, `glass-btn-rose` (destructive), `glass-input`, `glass-accent-violet` (primary), `glass-pill-violet` (selected). All in `src/index.css`.
 - **Day totals:** calories and macros use `ui/MacroTiles` on Home, Log and Nutrition, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`; never restyle one page alone. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.
@@ -67,14 +71,16 @@
 - **Type:** Inter (Latin) + Heebo (Hebrew), bundled in `src/fonts.css`; never load fonts from a CDN. Letter spacing follows font size through one rule in `src/index.css`, and `uppercase` labels get wider spacing from it: never add `tracking-tight`. Repeated numeric rows use fixed-width cells so columns align.
 - **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; logged amounts go through `displayAmount` (whole numbers, one decimal below 1).
 - **Accent classes:** `accent`, `accent-soft`, `accent-pale`, `accent-light` (e.g. `text-accent-soft`) are set once in `@theme` in `src/index.css`; never write their hex in a class.
-- **Sheet titles:** only for content (a food name), never to repeat the button that opened the sheet. Title and subtitle share one line.
+- **Sheet titles:** only for content (a food name), never to repeat the button that opened the sheet. Title and subtitle share one line when they fit; long names wrap, never cut.
 - **Motion:** animate only `transform`/`opacity`. Reuse springs in `APP_CONFIG.motion` and keyframes in `src/index.css` (`animate-popover-in`, `animate-pane-in-left/right`); no per-frame JS. Gesture releases continue at finger speed (`flingExit` in `src/core/motion.ts`).
 - **UI text:** ASD-STE100 style: simple words, active voice, present tense, one idea per sentence. `ToggleRow` hints are one short phrase (max 8 words); omit a hint that only repeats the label.
 - **No redundant controls:** no ✕, back arrows, "Open…" links or close-only Done buttons. Sheets close by swipe (from anywhere while the body is at its top), backdrop tap or system back; settings save on tap. Pages use the nav bar and system back.
 - **Page actions:** go in the `DateHeader` `actions` group beside the month, not in a row on the page.
 - **Toasts:** 1-3 words, no food names or codes ("Logged", "Offline"). Use one only when the screen does not already show the result, or to offer Undo. A tap on the message dismisses it; only the Undo button undoes. Saving from a sheet shows no toast.
 - **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page.
-- **Haptics:** `haptics.tap()` on every press, `success()` on save/log, `delete()` on removal.
+- **Haptics:** only real moments vibrate: `success()` on save/log, `delete()` on removal, `scan()` on a read code, `pick()` on hold, `tick()` on a drag step. `tap()` is silent on purpose.
+- **Undo:** every delete, copy and move offers Undo. Log entries go through `store/logActions.ts`; other records call `showUndo`.
+- **Smooth commits:** close a sheet first, then write to the store in `afterSheetExit`. Read the store with `useStorePick`; heavy hidden pages use `useSettledStore`.
 
 ## Coding Conventions
 - Keep files small and focused (<250 lines when practical).
