@@ -332,11 +332,8 @@ function QuickActionsWidget({
   const actions: QuickActionId[] = profile.pinnedQuickActions?.length
     ? profile.pinnedQuickActions
     : DEFAULT_QUICK_ACTIONS;
-  const size = profile.quickActionsSize ?? 'medium';
   const layout = profile.quickActionsLayout ?? 'row';
-
-  const padCls =
-    size === 'compact' ? 'py-4' : size === 'tall' ? 'py-7' : 'py-5.5';
+  const padCls = layout === 'grid' ? 'py-6' : 'py-5.5';
 
   const map: Record<
     QuickActionId,

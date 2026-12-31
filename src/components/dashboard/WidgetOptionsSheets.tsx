@@ -29,8 +29,6 @@ export function QuickActionsPickerSheet({
 }) {
   const { profile, updateProfile } = useAppStore();
   const selected: QuickActionId[] = profile.pinnedQuickActions ?? DEFAULT_QUICK_ACTIONS;
-  const size = profile.quickActionsSize ?? 'medium';
-  const layout = profile.quickActionsLayout ?? 'row';
 
   const toggle = (id: QuickActionId) => {
     const exists = selected.includes(id);
@@ -52,11 +50,7 @@ export function QuickActionsPickerSheet({
             type="button"
             onClick={() => {
               haptics.tap();
-              void updateProfile({
-                pinnedQuickActions: [...DEFAULT_QUICK_ACTIONS],
-                quickActionsSize: 'medium',
-                quickActionsLayout: 'row',
-              });
+              void updateProfile({ pinnedQuickActions: [...DEFAULT_QUICK_ACTIONS] });
             }}
             aria-label="Reset quick actions"
             className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252A3A] text-zinc-300 active:scale-95 hover:text-white"
@@ -88,77 +82,6 @@ export function QuickActionsPickerSheet({
             );
           })}
         </div>
-
-        {/* Height */}
-        <div className="space-y-2">
-          <div className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-            Height
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { value: 'compact', label: 'Compact' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'tall', label: 'Tall' },
-              ] as const
-            ).map((opt) => {
-              const active = size === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    void updateProfile({ quickActionsSize: opt.value });
-                  }}
-                  className={`h-10 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${
-                    active
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Rows / Layout */}
-        {selected.length >= 2 && (
-          <div className="space-y-2">
-            <div className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-              Layout
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { value: 'row', label: '1 Row' },
-                  { value: 'grid', label: '2 Rows' },
-                ] as const
-              ).map((opt) => {
-                const active = layout === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      void updateProfile({ quickActionsLayout: opt.value });
-                    }}
-                    className={`h-10 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${
-                      active
-                        ? 'bg-[#7C6CF6] text-white'
-                        : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         <button
           type="button"
