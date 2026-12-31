@@ -90,6 +90,36 @@ export function BottomSheet({
 
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  const dismissFocusAndKeyboard = () => {
+    const run = () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body) {
+        active.blur();
+      }
+      const container = containerRef.current;
+      if (container) {
+        container.querySelectorAll<HTMLElement>('input, textarea, select').forEach((el) => {
+          if (document.activeElement === el) el.blur();
+        });
+      }
+      window.getSelection()?.removeAllRanges();
+      (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
+    };
+    run();
+    window.setTimeout(run, 0);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (openRef.current) {
+        dismissFocusAndKeyboard();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useBackHandler(open, () => onBackOrCloseRef.current());
 
@@ -156,15 +186,7 @@ export function BottomSheet({
     }
 
     // Closing — immediately blur any focused input, clear text selection, and dismiss Android keyboard
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      (!container || container.contains(active) || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')
-    ) {
-      active.blur();
-    }
-    window.getSelection()?.removeAllRanges();
-    (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
+    dismissFocusAndKeyboard();
 
     if (!dismissedByDrag.current) {
       sheet.style.transition = EXIT_TRANSITION;
@@ -251,6 +273,7 @@ export function BottomSheet({
     // 1. Dismiss if pulled well below resting position or flicked down fast
     if (overRest > 68 || (overRest > 16 && s.vy > 0.45) || (!expandable && s.vy > 0.45 && rawDy > 20)) {
       dismissedByDrag.current = true;
+      dismissFocusAndKeyboard();
       haptics.tap();
       if (sheet) {
         sheet.style.transition = EXIT_TRANSITION;
@@ -389,6 +412,7 @@ export function BottomSheet({
         ref={backdropRef}
         onPointerDown={(e) => {
           e.preventDefault();
+          dismissFocusAndKeyboard();
           onClose();
         }}
         style={{ willChange: 'opacity' }}
