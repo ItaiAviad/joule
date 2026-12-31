@@ -63,12 +63,24 @@ export function FoodSearchSheet({
       searchInputRef.current?.blur();
       return;
     }
-    const t = window.setTimeout(() => {
-      searchInputRef.current?.focus({ preventScroll: true });
+    const focusAndShow = () => {
+      const el = searchInputRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
       (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid?.showKeyboard?.();
-    }, 220);
-    return () => window.clearTimeout(t);
-  }, [open]);
+    };
+    const t1 = window.setTimeout(focusAndShow, 120);
+    const t2 = window.setTimeout(() => {
+      const el = searchInputRef.current;
+      if (el && document.activeElement !== el) {
+        focusAndShow();
+      }
+    }, 320);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [open, resetKey]);
 
   useEffect(() => {
     if (resetKey === undefined) return;

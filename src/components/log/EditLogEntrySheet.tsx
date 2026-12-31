@@ -152,7 +152,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     <BottomSheet
       open={Boolean(entry)}
       onClose={onClose}
-      size="medium"
+      size="tall"
       expandable
       keepMounted
       title={activeEntry.foodName}

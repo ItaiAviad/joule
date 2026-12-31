@@ -121,6 +121,7 @@ export function App() {
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [logNutrientsOpen, setLogNutrientsOpen] = useState(false);
   const [quickWeighInOpen, setQuickWeighInOpen] = useState(false);
+  const [weighInResetKey, setWeighInResetKey] = useState(0);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
   const [settingsResetTick, setSettingsResetTick] = useState(0);
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
@@ -198,6 +199,7 @@ export function App() {
       } else if (action === 'weigh-in') {
         setSearchOpen(false);
         setBarcodeOpen(false);
+        setWeighInResetKey((k) => k + 1);
         setQuickWeighInOpen(true);
       }
     };
@@ -758,6 +760,7 @@ export function App() {
           <EditWeightEntrySheet
             open={quickWeighInOpen}
             entry={null}
+            resetKey={weighInResetKey}
             onClose={() => setQuickWeighInOpen(false)}
           />
         )}

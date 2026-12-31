@@ -20,10 +20,11 @@ import type { WeightEntry } from '@/types/biometric';
 interface EditWeightEntrySheetProps {
   open: boolean;
   entry: WeightEntry | null;
+  resetKey?: number;
   onClose: () => void;
 }
 
-export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySheetProps) {
+export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWeightEntrySheetProps) {
   const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile } = useAppStore();
   const [date, setDate] = useState(() => toDateKey());
   const [weight, setWeight] = useState('');
@@ -34,6 +35,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const weightInputRef = useRef<HTMLInputElement | null>(null);
+  const userEditedWeightRef = useRef(false);
 
   const latestWeightEntry = useMemo(() => {
     if (!weightEntries.length) return undefined;
@@ -46,7 +48,10 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      userEditedWeightRef.current = false;
+      return;
+    }
     const preferred = profile.weightUnit ?? 'kg';
     setUnit(preferred);
     if (entry) {
@@ -55,7 +60,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       setBf(entry.bodyFatPercent !== undefined ? String(entry.bodyFatPercent) : '');
       setNote(entry.note ?? '');
       setPhotoDataUrl(entry.photoDataUrl);
-    } else {
+    } else if (!userEditedWeightRef.current) {
       setDate(toDateKey());
       setWeight(
         latestWeightEntry ? String(fromKg(latestWeightEntry.weightKg, preferred)) : ''
@@ -65,17 +70,33 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       setNote('');
       setPhotoDataUrl(undefined);
     }
+  }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent]);
 
-    const timer = window.setTimeout(() => {
+  // Separate focus + keyboard effect so async hydration never cancels keyboard opening
+  useEffect(() => {
+    if (!open) return;
+    const focusAndShow = () => {
       const el = weightInputRef.current;
       if (!el) return;
       el.focus({ preventScroll: true });
       selectInputSilently(el);
       const bridge = (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid;
       bridge?.showKeyboard?.();
-    }, 220);
-    return () => window.clearTimeout(timer);
-  }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent]);
+    };
+    const t1 = window.setTimeout(focusAndShow, 120);
+    const t2 = window.setTimeout(() => {
+      const el = weightInputRef.current;
+      if (el && document.activeElement !== el) {
+        focusAndShow();
+      } else if (el && !userEditedWeightRef.current && el.value) {
+        selectInputSilently(el);
+      }
+    }, 320);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [open, resetKey]);
 
   const handleUnitChange = (nextUnit: BodyWeightUnitId) => {
     if (nextUnit === unit) return;
@@ -204,7 +225,10 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             inputMode="decimal"
             value={weight}
             onFocus={(e) => selectInputSilently(e.currentTarget)}
-            onChange={(e) => setWeight(e.target.value)}
+            onChange={(e) => {
+              userEditedWeightRef.current = true;
+              setWeight(e.target.value);
+            }}
             placeholder="Weight"
             required
             className="glass-input tabular h-12 min-w-0 flex-1 rounded-xl px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500"

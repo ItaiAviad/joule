@@ -26,7 +26,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
   const hasFiber = targets.fiber != null && targets.fiber > 0;
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Daily Targets" keepMounted>
+    <BottomSheet open={open} onClose={onClose} size="medium" title="Daily Targets" keepMounted>
       <div className="space-y-4 pb-2">
         <div className="grid grid-cols-2 gap-2.5">
           {/* Calories: auto-calculated from P/C/F (still manually overridable) */}

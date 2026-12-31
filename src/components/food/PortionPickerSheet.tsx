@@ -163,7 +163,7 @@ export function PortionPickerSheet({
       open={Boolean(food)}
       onClose={onClose}
       onBack={onBack}
-      size="medium"
+      size="tall"
       expandable
       keepMounted
       title={activeFood.name}

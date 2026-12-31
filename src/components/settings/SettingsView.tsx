@@ -14,12 +14,10 @@ import {
   Navigation,
   PieChart,
   Plus,
-  RotateCcw,
   Sliders,
   Trash2,
   Upload,
   User,
-  X,
 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import {
@@ -36,7 +34,7 @@ import { renderMiddotText } from '@/components/ui/MiddotText';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
 
-export type SettingsSection = 'root' | 'presets' | 'data' | 'plus';
+export type SettingsSection = 'root' | 'data' | 'plus';
 
 const PLUS_ACTION_OPTIONS: { value: PlusButtonAction; label: string }[] = [
   { value: 'log_food', label: 'Add Food' },
@@ -115,7 +113,6 @@ export function SettingsView({
   }, [section]);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [newPresetInput, setNewPresetInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const pinnedTabs: NavTabId[] = profile.pinnedNavTabs?.length
@@ -171,39 +168,6 @@ export function SettingsView({
     }
   };
 
-  const activeGramPresets =
-    profile.customGramPresets && profile.customGramPresets.length > 0
-      ? profile.customGramPresets
-      : [...APP_CONFIG.defaults.gramPresets];
-
-  const isDefaultPresets =
-    activeGramPresets.length === APP_CONFIG.defaults.gramPresets.length &&
-    activeGramPresets.every((v, i) => v === APP_CONFIG.defaults.gramPresets[i]);
-
-  const addGramPreset = async () => {
-    const n = Math.round(Number(newPresetInput));
-    if (!Number.isFinite(n) || n <= 0 || n > 2000) return;
-    if (activeGramPresets.includes(n)) {
-      setNewPresetInput('');
-      return;
-    }
-    const next = [...activeGramPresets, n].sort((a, b) => a - b);
-    haptics.success();
-    setNewPresetInput('');
-    await updateProfile({ customGramPresets: next });
-  };
-
-  const removeGramPreset = async (val: number) => {
-    if (activeGramPresets.length <= 1) return;
-    haptics.tap();
-    await updateProfile({ customGramPresets: activeGramPresets.filter((v) => v !== val) });
-  };
-
-  const resetGramPresets = async () => {
-    haptics.tap();
-    await updateProfile({ customGramPresets: [...APP_CONFIG.defaults.gramPresets] });
-  };
-
   const subHeader = (title: string, subtitle?: string) => (
     <div className="flex items-center gap-2.5 pb-1">
       <button
@@ -251,88 +215,6 @@ export function SettingsView({
             options={PLUS_ACTION_OPTIONS}
             onChange={(v) => void updateProfile({ plusActions: { ...plusActions, longPress: v } })}
           />
-        </div>
-      </div>
-    );
-  }
-
-  if (section === 'presets') {
-    return (
-      <div ref={rootRef} className="space-y-4">
-        <div className="flex items-center justify-between pb-1">
-          {subHeader('Default Portions')}
-          <button
-            type="button"
-            tabIndex={isDefaultPresets ? -1 : 0}
-            aria-hidden={isDefaultPresets}
-            aria-label="Reset default portions"
-            title="Reset to defaults"
-            onClick={() => void resetGramPresets()}
-            className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white ${
-              isDefaultPresets ? 'pointer-events-none opacity-0' : 'opacity-100'
-            }`}
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="surface-card space-y-3.5 rounded-2xl p-4">
-          <div className="flex flex-wrap gap-2">
-            {activeGramPresets.map((g) => (
-              <div
-                key={g}
-                className="glass-btn tabular flex h-9 items-center gap-1 rounded-xl pr-1.5 pl-3 text-xs font-semibold text-white"
-              >
-                <span>
-                  {g}
-                  <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">g</span>
-                </span>
-                <button
-                  type="button"
-                  disabled={activeGramPresets.length <= 1}
-                  onClick={() => void removeGramPreset(g)}
-                  aria-label={`Remove ${g}g`}
-                  className="flex h-6 w-6 items-center justify-center rounded-lg text-zinc-500 transition-colors active:scale-90 hover:bg-white/[0.08] hover:text-zinc-200 disabled:opacity-25"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void addGramPreset();
-            }}
-            className="flex gap-2"
-          >
-            <div className="relative flex-1">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={2000}
-                placeholder="Add grams"
-                value={newPresetInput}
-                onChange={(e) => setNewPresetInput(e.target.value)}
-                className="glass-input tabular h-11 w-full rounded-xl pr-9 pl-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-600"
-              />
-              {newPresetInput && (
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
-                  g
-                </span>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={!newPresetInput.trim() || Number(newPresetInput) <= 0}
-              aria-label="Add portion preset"
-              className="glass-accent-violet flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white active:scale-95 disabled:opacity-40"
-            >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
-            </button>
-          </form>
         </div>
       </div>
     );
@@ -518,12 +400,6 @@ export function SettingsView({
             title="Daily Targets"
             subtitle={`${targets.calories} kcal · P${targets.protein} C${targets.carbs} F${targets.fat}`}
             onClick={onOpenTargets}
-          />
-          <Row
-            icon={RotateCcw}
-            title="Default Portions"
-            subtitle={`${(profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join('g, ')}g`}
-            onClick={() => openSubSection('presets')}
           />
         </div>
       </div>
