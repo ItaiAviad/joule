@@ -166,13 +166,13 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       title={activeEntry.foodName}
       subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
       headerRight={
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => void handleDuplicate()}
             aria-label="Duplicate entry"
             title="Duplicate"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-300 active:scale-95 hover:text-white"
+            className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -181,7 +181,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             onClick={() => void handleDelete()}
             aria-label="Delete entry"
             title="Delete"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -192,19 +192,18 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {/* Live macro breakdown */}
         <div className="grid grid-cols-5 gap-1.5 text-center">
           {[
-            { val: `${preview.calories}`, label: 'kcal', bg: 'rgba(255,122,47,0.12)', bar: accents.calories },
-            { val: `${preview.protein}g`, label: 'P', bg: 'rgba(56,189,248,0.12)', bar: accents.protein },
-            { val: `${preview.carbs}g`, label: 'C', bg: 'rgba(16,229,165,0.12)', bar: accents.carbs },
-            { val: `${preview.fat}g`, label: 'F', bg: 'rgba(255,184,46,0.12)', bar: accents.fat },
-            { val: `${preview.fiber}g`, label: 'Fib', bg: 'rgba(178,124,255,0.12)', bar: accents.fiber },
+            { val: `${preview.calories}`, label: 'kcal', cls: 'glass-tile-coral', bar: accents.calories },
+            { val: `${preview.protein}g`, label: 'P', cls: 'glass-tile-sky', bar: accents.protein },
+            { val: `${preview.carbs}g`, label: 'C', cls: 'glass-tile-emerald', bar: accents.carbs },
+            { val: `${preview.fat}g`, label: 'F', cls: 'glass-tile-amber', bar: accents.fat },
+            { val: `${preview.fiber}g`, label: 'Fib', cls: 'glass-tile-violet', bar: accents.fiber },
           ].map((m) => (
             <div
               key={m.label}
-              style={{ backgroundColor: m.bg }}
-              className="overflow-hidden rounded-xl pt-2 pb-1.5"
+              className={`${m.cls} overflow-hidden rounded-xl pt-2 pb-1.5`}
             >
               <div className="tabular text-sm font-semibold text-white">{m.val}</div>
-              <div className="text-[0.7rem] font-medium text-zinc-400">{m.label}</div>
+              <div className="text-[0.7rem] font-medium text-zinc-300/80">{m.label}</div>
               <div className="mx-2 mt-1.5 h-0.5 rounded-full" style={{ backgroundColor: m.bar }} />
             </div>
           ))}

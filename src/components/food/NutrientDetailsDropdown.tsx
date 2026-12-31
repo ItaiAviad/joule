@@ -23,7 +23,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
   const effectiveShowAll = showAll || nonZeroCount === 0;
 
   return (
-    <div className="rounded-2xl bg-white/[0.04]">
+    <div className="glass-tile rounded-2xl">
       <button
         type="button"
         onClick={() => {
@@ -57,7 +57,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
                   haptics.tap();
                   setShowAll((v) => !v);
                 }}
-                className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-[0.76rem] font-medium text-zinc-300 hover:bg-white/[0.1] hover:text-white"
+                className="glass-btn rounded-lg px-2.5 py-1 text-[0.76rem] font-medium text-zinc-200 active:scale-95 hover:text-white"
               >
                 {effectiveShowAll ? 'Reported only' : `Show all (${TRACKABLE_NUTRIENTS.length})`}
               </button>

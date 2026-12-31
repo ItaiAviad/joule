@@ -153,7 +153,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   };
 
   const inputCls =
-    'tabular h-12 w-full rounded-xl bg-[#31374B] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
+    'tabular h-12 w-full rounded-xl bg-[#31374B] px-3 text-sm text-white placeholder:text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none';
 
   return (
     <BottomSheet
@@ -166,7 +166,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           <button
             type="button"
             onClick={() => void handleSkip()}
-            className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white"
+            className="glass-btn rounded-full px-3 py-1 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
           >
             Skip
           </button>
@@ -176,7 +176,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       <div className="space-y-3.5 pb-2">
         {/* Sex + Units segmented controls */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#1E2230] p-1">
+          <div className="glass-tile grid grid-cols-2 gap-1 rounded-2xl p-1">
             {(['male', 'female'] as const).map((s) => (
               <button
                 key={s}
@@ -186,14 +186,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                   setSex(s);
                 }}
                 className={`h-9 rounded-xl text-xs font-semibold capitalize active:scale-95 ${
-                  sex === s ? 'bg-[#7C6CF6] text-white' : 'text-zinc-400 hover:text-white'
+                  sex === s ? 'glass-accent-violet text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {s}
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#1E2230] p-1">
+          <div className="glass-tile grid grid-cols-2 gap-1 rounded-2xl p-1">
             {(
               [
                 { id: 'metric', label: 'Metric' },
@@ -205,7 +205,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                 type="button"
                 onClick={() => switchUnitSystem(u.id)}
                 className={`h-9 rounded-xl text-xs font-semibold active:scale-95 ${
-                  unitSystem === u.id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
+                  unitSystem === u.id ? 'glass-fab text-black' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {u.label}

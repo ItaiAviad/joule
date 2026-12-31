@@ -343,7 +343,7 @@ export function SettingsView({
       <div ref={rootRef} className="space-y-4">
         {subHeader('Data')}
         {statusMsg && (
-          <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
+          <div className="glass-tile-sky rounded-xl px-3 py-2 text-center text-xs text-zinc-100">
             {statusMsg}
           </div>
         )}
@@ -410,7 +410,7 @@ export function SettingsView({
               flash('All local data cleared');
             }
           }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/5 py-3 text-xs font-medium text-rose-400"
+          className="glass-btn-rose flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-medium text-rose-300 active:scale-[0.99]"
         >
           <Trash2 className="h-4 w-4" />
           <span>Reset Local Data</span>

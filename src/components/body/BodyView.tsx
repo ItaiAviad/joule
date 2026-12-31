@@ -88,7 +88,7 @@ export function BodyView() {
             type="button"
             onClick={openNewWeighIn}
             aria-label="Log weigh-in"
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.1] px-3 text-xs font-semibold text-white active:scale-95 hover:bg-white/[0.16]"
+            className="glass-btn flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-white active:scale-95"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5] text-[#C4B5FD]" />
             <span>Weigh-in</span>
@@ -155,7 +155,7 @@ export function BodyView() {
                     haptics.tap();
                     setInspectComponent(item.key);
                   }}
-                  className="rounded-xl bg-white/[0.04] py-2 transition-colors active:scale-95 hover:bg-white/[0.08]"
+                  className="glass-tile rounded-xl py-2 active:scale-95"
                 >
                   <div className={`text-[0.7rem] font-medium ${item.color}`}>{item.label}</div>
                   <div className="tabular text-xs font-semibold text-white">{item.val}</div>
@@ -248,12 +248,12 @@ export function BodyView() {
                           haptics.tap();
                           void updateProfile({ bmrFormula: opt.id });
                         }}
-                        className={`rounded-xl py-1.5 text-[0.76rem] font-semibold transition ${
+                        className={`rounded-xl py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                           active
-                            ? 'bg-[#5B8DEF] text-white'
+                            ? 'glass-accent-violet text-white'
                             : disabled
                               ? 'cursor-not-allowed bg-white/[0.03] text-zinc-600'
-                              : 'bg-white/[0.06] text-zinc-400 hover:text-white'
+                              : 'glass-btn text-zinc-300 hover:text-white'
                         }`}
                       >
                         {opt.label}
@@ -286,7 +286,7 @@ export function BodyView() {
                   haptics.tap();
                   void updateProfile({ useManualTdeeKcal: !profile.useManualTdeeKcal });
                 }}
-                className="flex w-full items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2 text-xs text-zinc-300"
+                className="glass-btn flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs text-zinc-200 active:scale-[0.99]"
               >
                 <span>Manual NEAT / EAT kcal</span>
                 <span className="font-semibold text-[#5B8DEF]">
@@ -409,7 +409,7 @@ export function BodyView() {
                     void deleteWeightEntry(w.id);
                   }}
                   aria-label={`Delete ${w.date}`}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                  className="glass-btn-rose flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
