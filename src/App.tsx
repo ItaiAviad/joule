@@ -89,10 +89,17 @@ export function App() {
     if (!profile.onboardingDismissed) {
       setOnboardingOpen(true);
     }
-    requestAnimationFrame(() => {
-      const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
-      bridge?.notifyReady?.();
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
+        bridge?.notifyReady?.();
+      });
     });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
   }, [hydrated, profile.onboardingDismissed]);
 
   const navigateTab = (tab: AppTab, recordHistory = true) => {
