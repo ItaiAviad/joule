@@ -57,7 +57,7 @@ export function FloatingSelect<T extends string | number>({
       >
         <div className="min-w-0">
           {label && !compact && (
-            <div className="truncate text-[10px] font-medium text-zinc-400">{label}</div>
+            <div className="truncate text-[0.7rem] font-medium text-zinc-400">{label}</div>
           )}
           <div className="tabular truncate text-sm font-semibold text-white">{currentLabel}</div>
         </div>

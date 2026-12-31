@@ -242,7 +242,7 @@ export function CustomFoodSheet({
             className={`${inputCls} pr-16`}
           />
           {!brand && (
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
               optional
             </span>
           )}
@@ -257,7 +257,7 @@ export function CustomFoodSheet({
               className={`${inputCls} tabular pr-16`}
             />
             {!barcode && (
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
                 optional
               </span>
             )}

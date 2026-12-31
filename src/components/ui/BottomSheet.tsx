@@ -328,12 +328,12 @@ export function BottomSheet({
                 )}
                 <div className="min-w-0">
                   {title && (
-                    <h2 className="truncate text-[15px] font-semibold tracking-tight text-white">
+                    <h2 className="truncate text-[0.95rem] font-semibold tracking-tight text-white">
                       {renderMiddotText(title)}
                     </h2>
                   )}
                   {subtitle && (
-                    <p className="truncate text-[11px] text-zinc-400">
+                    <p className="truncate text-[0.76rem] text-zinc-400">
                       {renderMiddotText(subtitle, 'text-zinc-600')}
                     </p>
                   )}

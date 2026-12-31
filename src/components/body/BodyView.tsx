@@ -67,7 +67,7 @@ export function BodyView() {
       <div className="card-weight rounded-2xl p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-[#C4B5FD] uppercase">
+            <p className="text-[0.76rem] font-semibold tracking-wider text-[#C4B5FD] uppercase">
               Weight
             </p>
             <div className="mt-1 flex items-baseline gap-2.5">
@@ -104,7 +104,7 @@ export function BodyView() {
       <div className="card-expenditure space-y-4 rounded-2xl p-4">
         <div className="flex items-start justify-between">
           <div>
-            <span className="text-[11px] font-semibold tracking-wider text-[#FDBA74] uppercase">
+            <span className="text-[0.76rem] font-semibold tracking-wider text-[#FDBA74] uppercase">
               Expenditure
             </span>
             <div className="mt-1 flex items-baseline gap-1.5">
@@ -157,14 +157,14 @@ export function BodyView() {
                   }}
                   className="rounded-xl bg-white/[0.04] py-2 transition-colors active:scale-95 hover:bg-white/[0.08]"
                 >
-                  <div className={`text-[10px] font-medium ${item.color}`}>{item.label}</div>
+                  <div className={`text-[0.7rem] font-medium ${item.color}`}>{item.label}</div>
                   <div className="tabular text-xs font-semibold text-white">{item.val}</div>
                 </button>
               ))}
             </div>
 
             {/* Adaptive data telemetry */}
-            <div className="rounded-xl bg-white/[0.03] px-3 py-2.5 text-[11px] text-zinc-400">
+            <div className="rounded-xl bg-white/[0.03] px-3 py-2.5 text-[0.76rem] text-zinc-400">
               <div className="flex items-center justify-between">
                 <span>{smart.adaptive.note}</span>
                 {smart.observedTdee && (
@@ -209,7 +209,7 @@ export function BodyView() {
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="flex w-full items-center justify-between py-1 text-[11px] font-medium text-zinc-400 hover:text-zinc-200"
+            className="flex w-full items-center justify-between py-1 text-[0.76rem] font-medium text-zinc-400 hover:text-zinc-200"
           >
             <span>Formula &amp; Manual Overrides</span>
             {showAdvanced ? (
@@ -222,7 +222,7 @@ export function BodyView() {
           {showAdvanced && (
             <div className="mt-2.5 space-y-3">
               <div className="space-y-1.5">
-                <span className="text-[10px] font-medium text-zinc-500 uppercase">BMR Formula</span>
+                <span className="text-[0.7rem] font-medium text-zinc-500 uppercase">BMR Formula</span>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
@@ -248,7 +248,7 @@ export function BodyView() {
                           haptics.tap();
                           void updateProfile({ bmrFormula: opt.id });
                         }}
-                        className={`rounded-xl py-1.5 text-[11px] font-semibold transition ${
+                        className={`rounded-xl py-1.5 text-[0.76rem] font-semibold transition ${
                           active
                             ? 'bg-[#5B8DEF] text-white'
                             : disabled
@@ -264,7 +264,7 @@ export function BodyView() {
               </div>
 
               <div>
-                <label className="text-[10px] text-zinc-500 uppercase">Avg Workout (min)</label>
+                <label className="text-[0.7rem] text-zinc-500 uppercase">Avg Workout (min)</label>
                 <input
                   type="number"
                   step="5"
@@ -297,7 +297,7 @@ export function BodyView() {
               {profile.useManualTdeeKcal && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase">NEAT kcal</label>
+                    <label className="text-[0.7rem] text-zinc-500 uppercase">NEAT kcal</label>
                     <input
                       type="number"
                       value={profile.customNeatKcal ?? smart?.breakdown.neat ?? 450}
@@ -310,7 +310,7 @@ export function BodyView() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-zinc-500 uppercase">EAT kcal</label>
+                    <label className="text-[0.7rem] text-zinc-500 uppercase">EAT kcal</label>
                     <input
                       type="number"
                       value={profile.eatKcal}
@@ -331,7 +331,7 @@ export function BodyView() {
       {sortedHistory.length > 0 && (
         <div className="surface-card space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
               History ({sortedHistory.length})
             </span>
             {sortedHistory.length > 10 && (
@@ -341,7 +341,7 @@ export function BodyView() {
                   haptics.tap();
                   setShowAllHistory((v) => !v);
                 }}
-                className="text-[11px] font-medium text-[#A78BFA]"
+                className="text-[0.76rem] font-medium text-[#A78BFA]"
               >
                 {showAllHistory ? 'Show recent' : 'Show all'}
               </button>
@@ -364,10 +364,10 @@ export function BodyView() {
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-1.5 pt-3 pb-1 text-left">
-                    <div className="tabular text-[10px] leading-tight font-semibold text-white">
+                    <div className="tabular text-[0.7rem] leading-tight font-semibold text-white">
                       {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
                     </div>
-                    <div className="tabular text-[9px] text-zinc-300">{w.date.slice(5)}</div>
+                    <div className="tabular text-[0.65rem] text-zinc-300">{w.date.slice(5)}</div>
                   </div>
                 </button>
               ))}
@@ -399,7 +399,7 @@ export function BodyView() {
                         <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
                       )}
                     </div>
-                    {w.note && <p className="truncate text-[11px] text-zinc-500">{w.note}</p>}
+                    {w.note && <p className="truncate text-[0.76rem] text-zinc-500">{w.note}</p>}
                   </div>
                 </button>
                 <button

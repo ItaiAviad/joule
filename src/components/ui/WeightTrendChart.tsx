@@ -37,7 +37,7 @@ export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3 text-[11px] font-medium text-zinc-400">
+      <div className="flex items-center gap-3 text-[0.76rem] font-medium text-zinc-400">
         <span className="flex items-center gap-1.5">
           <span className="h-1.5 w-3 rounded-full bg-[#9D7BFF]" />
           Trend

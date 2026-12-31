@@ -31,7 +31,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
           {/* Calories: auto-calculated from P/C/F (still manually overridable) */}
           <div className="col-span-2">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] font-semibold tracking-wider text-[#FF8A3D] uppercase">
+              <label className="text-[0.7rem] font-semibold tracking-wider text-[#FF8A3D] uppercase">
                 Calories
               </label>
               <button
@@ -43,7 +43,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                   haptics.tap();
                   void updateTargets({ ...targets, calories: autoKcal });
                 }}
-                className={`tabular rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[#FF8A3D] transition-opacity hover:bg-[#FF8A3D]/15 ${
+                className={`tabular rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold text-[#FF8A3D] transition-opacity hover:bg-[#FF8A3D]/15 ${
                   isManualKcal ? 'opacity-100' : 'pointer-events-none opacity-0'
                 }`}
               >
@@ -73,7 +73,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
           {/* Protein / Carbs / Fat — editing any auto-recalculates Calories */}
           {MACRO_FIELDS.map((f) => (
             <div key={f.key}>
-              <label className={`text-[10px] font-semibold tracking-wider uppercase ${f.color}`}>
+              <label className={`text-[0.7rem] font-semibold tracking-wider uppercase ${f.color}`}>
                 {f.label}
               </label>
               <div className="relative mt-1">
@@ -99,7 +99,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
 
           {/* Fiber — optional */}
           <div>
-            <label className="text-[10px] font-semibold tracking-wider text-[#A78BFA] uppercase">
+            <label className="text-[0.7rem] font-semibold tracking-wider text-[#A78BFA] uppercase">
               Fiber
             </label>
             <div className="relative mt-1">

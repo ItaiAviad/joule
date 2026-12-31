@@ -23,7 +23,7 @@ export function MacroBar({
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className={`${compact ? 'text-[11px]' : 'text-xs'} font-medium text-zinc-400`}>
+        <span className={`${compact ? 'text-[0.76rem]' : 'text-xs'} font-medium text-zinc-400`}>
           {label}
         </span>
         <span className={`tabular ${compact ? 'text-xs' : 'text-xs'} font-medium text-zinc-200`}>

@@ -176,7 +176,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                 <span>{t.label}</span>
                 {t.count > 0 && (
                   <span
-                    className={`tabular text-[10px] ${
+                    className={`tabular text-[0.7rem] ${
                       active ? 'text-white/80' : 'text-zinc-500'
                     }`}
                   >
@@ -229,19 +229,19 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                       className="min-w-0 flex-1 text-left"
                     >
                       <div className="flex items-baseline justify-between gap-2">
-                        <span dir="auto" className="truncate text-[13px] font-semibold text-white">
+                        <span dir="auto" className="truncate text-[0.84rem] font-semibold text-white">
                           {f.name}
                         </span>
                         {f.brand && (
-                          <span dir="auto" className="truncate text-[11px] text-zinc-500">
+                          <span dir="auto" className="truncate text-[0.76rem] text-zinc-500">
                             {f.brand}
                           </span>
                         )}
                       </div>
-                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
                         <span className="font-semibold text-zinc-200">
                           {f.per100g.calories}
-                          <span className="ml-0.5 text-[10px] font-normal text-zinc-500">
+                          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">
                             kcal
                           </span>
                         </span>
@@ -272,7 +272,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                           </span>
                           {f.per100g.fat}
                         </span>
-                        <span className="text-[10px] text-zinc-500">
+                        <span className="text-[0.7rem] text-zinc-500">
                           / 100g{customSrv ? ` · ${customSrv.label}` : ''}
                         </span>
                       </div>
@@ -315,7 +315,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                     <div dir="auto" className="truncate text-sm font-semibold text-white">
                       {r.name}
                     </div>
-                    <div className="tabular mt-0.5 text-[11px] text-zinc-500">
+                    <div className="tabular mt-0.5 text-[0.76rem] text-zinc-500">
                       {r.servingsCount} servings ({stats.servingGrams}g/srv) · {r.ingredients.length} items
                     </div>
                   </button>
@@ -345,7 +345,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-[11px]">
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-[0.76rem]">
                   <div>
                     <span className="text-zinc-500">Per serving: </span>
                     <span className="tabular font-semibold text-zinc-200">
@@ -404,7 +404,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <label className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
                 Servings
               </label>
               <input
@@ -418,7 +418,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
               />
             </div>
             <div>
-              <label className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <label className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
                 Cooked Weight
               </label>
               <div className="relative mt-1">
@@ -448,14 +448,14 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
               ] as const
             ).map((col) => (
               <div key={col.label} className="px-3.5 py-3">
-                <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                <div className="text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
                   {col.label}
                 </div>
                 <div className="tabular mt-1 text-base leading-tight font-semibold text-white">
                   {col.stats.calories}
-                  <span className="ml-1 text-[11px] font-normal text-zinc-400">kcal</span>
+                  <span className="ml-1 text-[0.76rem] font-normal text-zinc-400">kcal</span>
                 </div>
-                <div className="tabular mt-1 flex items-center gap-2 text-[11px]">
+                <div className="tabular mt-1 flex items-center gap-2 text-[0.76rem]">
                   <span className="text-zinc-300">
                     <span style={{ color: `${accents.protein}b3` }} className="mr-0.5 font-medium">
                       P
@@ -482,7 +482,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           {/* Ingredients section using full Add Food + Portion Picker sheets */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-0.5">
-              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <span className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
                 Ingredients{ingredients.length > 0 ? ` · ${ingredients.length}` : ''}
               </span>
               <button
@@ -519,17 +519,17 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                         className="w-full rounded-xl bg-[#232736] px-3.5 py-2.5 text-left active:scale-[0.99] hover:bg-[#292E40]"
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <span dir="auto" className="truncate text-[13px] font-medium text-white">
+                          <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">
                             {ing.foodName}
                           </span>
-                          <span className="tabular shrink-0 text-[11px] text-zinc-400">
+                          <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
                             {Math.round(ing.grams)}g
                           </span>
                         </div>
-                        <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                        <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
                           <span className="font-semibold text-zinc-200">
                             {n.calories}
-                            <span className="ml-0.5 text-[10px] font-normal text-zinc-500">
+                            <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">
                               kcal
                             </span>
                           </span>

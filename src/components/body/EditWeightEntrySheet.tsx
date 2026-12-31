@@ -218,7 +218,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
                 %
               </span>
             ) : (
-              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-zinc-600">
+              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
                 optional
               </span>
             )}
@@ -248,7 +248,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             className={`${inputCls} pr-16`}
           />
           {!note && (
-            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-zinc-600">
+            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
               optional
             </span>
           )}

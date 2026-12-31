@@ -127,7 +127,7 @@ export function CalendarPanel({
                 haptics.tap();
                 onSelect(today);
               }}
-              className="ml-0.5 rounded-lg bg-[#7C6CF6]/20 px-2 py-0.5 text-[10px] font-semibold text-[#C4B5FD] hover:bg-[#7C6CF6]/30"
+              className="ml-0.5 rounded-lg bg-[#7C6CF6]/20 px-2 py-0.5 text-[0.7rem] font-semibold text-[#C4B5FD] hover:bg-[#7C6CF6]/30"
             >
               Today
             </button>
@@ -196,7 +196,7 @@ export function CalendarPanel({
         <div className="select-none overflow-hidden">
           <div className="mb-1 grid grid-cols-7 gap-1 text-center">
             {orderedWeekdays.map((d) => (
-              <div key={d} className="py-1 text-[10px] font-medium text-zinc-500">
+              <div key={d} className="py-1 text-[0.7rem] font-medium text-zinc-500">
                 {d}
               </div>
             ))}

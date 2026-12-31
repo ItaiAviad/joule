@@ -145,17 +145,17 @@ export function FoodSearchSheet({
             {food.name}
           </span>
           {food.source === 'recipe' && (
-            <span className="shrink-0 rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[9px] font-medium text-violet-300 uppercase">
+            <span className="shrink-0 rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-violet-300 uppercase">
               Recipe
             </span>
           )}
           {food.source === 'custom' && (
-            <span className="shrink-0 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-medium text-emerald-300 uppercase">
+            <span className="shrink-0 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-emerald-300 uppercase">
               Custom
             </span>
           )}
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
+        <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-zinc-500">
           {food.nameHe && (
             <span dir="rtl" className="truncate">
               {food.nameHe}
@@ -168,9 +168,9 @@ export function FoodSearchSheet({
       <div className="shrink-0 text-right">
         <div className="tabular text-sm font-semibold text-white">
           {food.per100g.calories}
-          <span className="ml-0.5 text-[10px] font-normal text-zinc-500">kcal</span>
+          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
         </div>
-        <div className="tabular text-[10px] text-zinc-500">
+        <div className="tabular text-[0.7rem] text-zinc-500">
           P{food.per100g.protein} C{food.per100g.carbs} F{food.per100g.fat}
         </div>
       </div>
@@ -295,7 +295,7 @@ export function FoodSearchSheet({
                 <span>Smart time-of-day ranking</span>
               </span>
               <span
-                className={`text-[11px] font-semibold ${
+                className={`text-[0.76rem] font-semibold ${
                   timeOfDayPrediction ? 'text-[#A78BFA]' : 'text-zinc-500'
                 }`}
               >
@@ -310,7 +310,7 @@ export function FoodSearchSheet({
           <div className="space-y-4">
             {visibleSections.includes('recent') && recent.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
+                <div className="text-[0.76rem] font-medium tracking-wider text-zinc-500 uppercase">
                   Recent
                 </div>
                 <div className="space-y-1.5">{recent.slice(0, 6).map(renderFoodRow)}</div>
@@ -319,7 +319,7 @@ export function FoodSearchSheet({
 
             {visibleSections.includes('frequent') && frequent.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
+                <div className="text-[0.76rem] font-medium tracking-wider text-zinc-500 uppercase">
                   Frequent
                 </div>
                 <div className="space-y-1.5">{frequent.map(renderFoodRow)}</div>
@@ -328,7 +328,7 @@ export function FoodSearchSheet({
 
             {visibleSections.includes('staples') && (
               <div className="space-y-2">
-                <div className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
+                <div className="text-[0.76rem] font-medium tracking-wider text-zinc-500 uppercase">
                   Staples
                 </div>
                 <div className="space-y-1.5">{localResults.map(renderFoodRow)}</div>
@@ -337,7 +337,7 @@ export function FoodSearchSheet({
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-zinc-500">
+            <div className="flex items-center justify-between text-[0.76rem] text-zinc-500">
               <span>{combinedResults.length} results</span>
               {loadingRemote && <span>Searching online...</span>}
             </div>

@@ -119,7 +119,7 @@ export function DateHeader({
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center">
                   <Pencil className="h-4 w-4 text-[#9D7BFF]" />
                 </span>
-                <span className="truncate text-[15px] leading-none font-semibold tracking-tight text-white">
+                <span className="truncate text-[0.95rem] leading-none font-semibold tracking-tight text-white">
                   Edit Dashboard
                 </span>
               </div>
@@ -164,14 +164,14 @@ export function DateHeader({
                     }}
                     aria-expanded={calendarOpen}
                     aria-label="Jump to date"
-                    className={`truncate rounded-xl px-2 py-1.5 -ml-1.5 text-[15px] leading-none font-semibold tracking-tight text-white transition-colors active:scale-[0.98] ${
+                    className={`truncate rounded-xl px-2 py-1.5 -ml-1.5 text-[0.95rem] leading-none font-semibold tracking-tight text-white transition-colors active:scale-[0.98] ${
                       calendarOpen ? 'bg-white/[0.1]' : 'hover:bg-white/[0.06]'
                     }`}
                   >
                     {monthLabel}
                   </button>
                 ) : (
-                  <span className="text-[15px] leading-none font-semibold tracking-tight text-white">
+                  <span className="text-[0.95rem] leading-none font-semibold tracking-tight text-white">
                     {TAB_TITLES[activeTab] ?? ''}
                   </span>
                 )}
@@ -337,7 +337,7 @@ export function DateHeader({
                     className="flex flex-col items-center gap-1 py-1 transition duration-100 active:scale-95"
                   >
                     <span
-                      className={`text-[10px] leading-none font-medium ${
+                      className={`text-[0.7rem] leading-none font-medium ${
                         selected ? 'text-white' : isCurrentDay ? 'text-[#9D7BFF]' : 'text-zinc-500'
                       }`}
                     >

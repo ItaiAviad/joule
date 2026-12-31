@@ -108,7 +108,7 @@ export function NutrientBreakdownSheet({
             }`}
           >
             <div className="px-4 py-3">
-              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+              <div className="text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
                 Today
               </div>
               <div className="tabular mt-1 text-xl leading-tight font-semibold text-white">
@@ -121,7 +121,7 @@ export function NutrientBreakdownSheet({
 
             {activeNutrient.target && activeNutrient.target > 0 && (
               <div className="px-4 py-3">
-                <div className="flex items-center justify-between text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                <div className="flex items-center justify-between text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
                   <span>Target</span>
                   <span className="tabular font-semibold" style={{ color: activeNutrient.color }}>
                     {Math.round((total / activeNutrient.target) * 100)}%
@@ -178,7 +178,7 @@ export function NutrientBreakdownSheet({
                   haptics.tap();
                   setShowZeroItems((v) => !v);
                 }}
-                className="text-[11px] font-medium text-[#A78BFA]"
+                className="text-[0.76rem] font-medium text-[#A78BFA]"
               >
                 {showZeroItems ? 'Hide 0s' : `+${zeroCount} zero`}
               </button>
@@ -193,7 +193,7 @@ export function NutrientBreakdownSheet({
           ) : (
             <div className="overflow-hidden rounded-2xl bg-[#202433] ring-1 ring-white/[0.06]">
               {/* Table header */}
-              <div className="grid grid-cols-[1fr_84px_64px] border-b border-white/[0.08] bg-white/[0.03] text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <div className="grid grid-cols-[1fr_84px_64px] border-b border-white/[0.08] bg-white/[0.03] text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
                 <span className="px-3.5 py-2.5">Food</span>
                 <span className="border-l border-white/[0.06] px-2.5 py-2.5 text-right">Amount</span>
                 <span className="border-l border-white/[0.06] py-2.5 pr-3.5 pl-2 text-right">Share</span>
@@ -210,7 +210,7 @@ export function NutrientBreakdownSheet({
                     <div key={id} className="space-y-2 py-3">
                       <div className="grid grid-cols-[1fr_84px_64px] items-center">
                         <div className="flex min-w-0 items-start gap-2.5 px-3.5">
-                          <span className="tabular w-4 shrink-0 pt-0.5 text-[11px] font-semibold text-zinc-500">
+                          <span className="tabular w-4 shrink-0 pt-0.5 text-[0.76rem] font-semibold text-zinc-500">
                             {idx + 1}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -222,12 +222,12 @@ export function NutrientBreakdownSheet({
                                 {entry.foodName}
                               </span>
                               {count > 1 && (
-                                <span className="tabular shrink-0 rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px] leading-none font-semibold text-zinc-300">
+                                <span className="tabular shrink-0 rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[0.7rem] leading-none font-semibold text-zinc-300">
                                   {count}×
                                 </span>
                               )}
                             </div>
-                            <div className="tabular mt-1 text-[10px] text-zinc-400">
+                            <div className="tabular mt-1 text-[0.7rem] text-zinc-400">
                               {count > 1 ? (
                                 grams > 0 ? (
                                   <span>{Math.round(grams)}g</span>
@@ -246,7 +246,7 @@ export function NutrientBreakdownSheet({
 
                         <div className="tabular border-l border-white/[0.06] px-2.5 py-1 text-right text-xs font-semibold text-white">
                           {formatAmount(value)}
-                          <span className="ml-0.5 text-[10px] font-normal text-zinc-400">
+                          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">
                             {activeNutrient.unit}
                           </span>
                         </div>

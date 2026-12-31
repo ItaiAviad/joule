@@ -221,7 +221,7 @@ export function BottomNav({
           onPointerMove={handlePointerMove}
           onPointerUp={() => handlePointerEnd(id)}
           onPointerCancel={() => setDraggingId(null)}
-          className={`relative flex h-11 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] leading-none font-medium ${
+          className={`relative flex h-11 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] leading-none font-medium ${
             isDragging
               ? 'scale-105 bg-[#7C6CF6]/25 text-white ring-1 ring-[#7C6CF6]'
               : isSelected
@@ -260,7 +260,7 @@ export function BottomNav({
           haptics.tap();
           onSelectTab(id);
         }}
-        className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] leading-none font-medium active:scale-95 ${
+        className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] leading-none font-medium active:scale-95 ${
           active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
         }`}
       >
@@ -287,7 +287,7 @@ export function BottomNav({
                   haptics.tap();
                   void updateProfile({ showNavLabels: !showLabels });
                 }}
-                className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[11px] leading-none font-semibold active:scale-95 ${
+                className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[0.76rem] leading-none font-semibold active:scale-95 ${
                   showLabels
                     ? 'bg-[#7C6CF6]/25 text-white'
                     : 'bg-[#262B3C] text-zinc-400 hover:text-white'
@@ -307,7 +307,7 @@ export function BottomNav({
                     setSelectedId(null);
                     void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS, showNavLabels: true });
                   }}
-                  className="flex h-8 items-center gap-1 rounded-xl bg-[#262B3C] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
+                  className="flex h-8 items-center gap-1 rounded-xl bg-[#262B3C] px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Reset</span>
@@ -319,7 +319,7 @@ export function BottomNav({
                     setSelectedId(null);
                     onDoneEditing?.();
                   }}
-                  className="h-8 rounded-xl bg-[#7C6CF6] px-3 text-[11px] font-semibold text-white active:scale-95"
+                  className="h-8 rounded-xl bg-[#7C6CF6] px-3 text-[0.76rem] font-semibold text-white active:scale-95"
                 >
                   Done
                 </button>
@@ -328,7 +328,7 @@ export function BottomNav({
 
             {hidden.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                <span className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
                   Hidden
                 </span>
                 {hidden.map((id) => {

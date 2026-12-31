@@ -35,7 +35,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-zinc-200">Nutrients</span>
           {nonZeroCount > 0 && (
-            <span className="tabular rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+            <span className="tabular rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[0.7rem] font-medium text-zinc-400">
               {nonZeroCount}
             </span>
           )}
@@ -57,7 +57,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
                   haptics.tap();
                   setShowAll((v) => !v);
                 }}
-                className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-white/[0.1] hover:text-white"
+                className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-[0.76rem] font-medium text-zinc-300 hover:bg-white/[0.1] hover:text-white"
               >
                 {effectiveShowAll ? 'Reported only' : `Show all (${TRACKABLE_NUTRIENTS.length})`}
               </button>
@@ -75,7 +75,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
 
             return (
               <div key={section} className="space-y-1">
-                <div className="text-[10px] font-semibold tracking-wide text-zinc-500 uppercase">
+                <div className="text-[0.7rem] font-semibold tracking-wide text-zinc-500 uppercase">
                   {section}
                 </div>
                 <div className="divide-y divide-white/[0.04] rounded-xl bg-white/[0.03] px-3">

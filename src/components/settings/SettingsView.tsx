@@ -218,7 +218,7 @@ export function SettingsView({
       </button>
       <div>
         <h2 className="text-sm font-semibold text-white">{title}</h2>
-        {subtitle && <p className="text-[11px] text-zinc-500">{subtitle}</p>}
+        {subtitle && <p className="text-[0.76rem] text-zinc-500">{subtitle}</p>}
       </div>
     </div>
   );
@@ -285,7 +285,7 @@ export function SettingsView({
               >
                 <span>
                   {g}
-                  <span className="ml-0.5 text-[10px] font-normal text-zinc-400">g</span>
+                  <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">g</span>
                 </span>
                 <button
                   type="button"
@@ -449,14 +449,14 @@ export function SettingsView({
         </div>
         <div className="min-w-0">
           <div className="truncate text-sm font-medium text-zinc-100">{title}</div>
-          <div className="truncate text-[11px] text-zinc-500">
+          <div className="truncate text-[0.76rem] text-zinc-500">
             {renderMiddotText(subtitle, 'text-zinc-600')}
           </div>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {badge && (
-          <span className="tabular rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-zinc-400">
+          <span className="tabular rounded-md bg-white/[0.06] px-2 py-0.5 text-[0.7rem] font-medium text-zinc-400">
             {badge}
           </span>
         )}
@@ -469,7 +469,7 @@ export function SettingsView({
     <div ref={rootRef} className="space-y-5">
       {/* Section 1: Library */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
           Library
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
@@ -509,7 +509,7 @@ export function SettingsView({
 
       {/* Section 2: Nutrition */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
           Nutrition
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
@@ -530,7 +530,7 @@ export function SettingsView({
 
       {/* Section 3: Profile */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
           Profile
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
@@ -545,7 +545,7 @@ export function SettingsView({
 
       {/* Section 4: Appearance */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
           Appearance
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
@@ -587,7 +587,7 @@ export function SettingsView({
                         void updateProfile({ weekStartDay: day });
                         setWeekPickerOpen(false);
                       }}
-                      className={`rounded-xl py-2.5 text-[11px] font-semibold active:scale-95 ${
+                      className={`rounded-xl py-2.5 text-[0.76rem] font-semibold active:scale-95 ${
                         active
                           ? 'bg-white text-black'
                           : 'bg-[#232736] text-zinc-400 hover:text-white'
@@ -605,7 +605,7 @@ export function SettingsView({
 
       {/* Section 5: Data */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
           Data
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
@@ -618,7 +618,7 @@ export function SettingsView({
         </div>
       </div>
 
-      <p className="pb-2 text-center text-[10px] text-zinc-600">
+      <p className="pb-2 text-center text-[0.7rem] text-zinc-600">
         {APP_CONFIG.name} {APP_CONFIG.version}
       </p>
     </div>

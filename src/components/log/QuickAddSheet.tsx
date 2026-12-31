@@ -91,7 +91,7 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
             className={`${inputCls} pr-16`}
           />
           {!label && (
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
               optional
             </span>
           )}

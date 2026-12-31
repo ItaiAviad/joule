@@ -125,10 +125,10 @@ export function DatePickerRow({
           >
             <Calendar className="h-4 w-4 shrink-0 text-[#A78BFA]" />
             {label && (
-              <span className="shrink-0 text-[11px] font-medium text-zinc-400">
+              <span className="shrink-0 text-[0.76rem] font-medium text-zinc-400">
                 {label}
                 {optional && !hasValue && (
-                  <span className="ml-1 text-[10px] font-normal text-zinc-600">optional</span>
+                  <span className="ml-1 text-[0.7rem] font-normal text-zinc-600">optional</span>
                 )}
               </span>
             )}
@@ -140,7 +140,7 @@ export function DatePickerRow({
               {friendlyLabel}
             </span>
             {showShortSub && (
-              <span className="tabular shrink-0 text-[11px] text-zinc-500">{shortDateSub}</span>
+              <span className="tabular shrink-0 text-[0.76rem] text-zinc-500">{shortDateSub}</span>
             )}
             <ChevronDown
               className={`ml-auto h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform duration-150 ${

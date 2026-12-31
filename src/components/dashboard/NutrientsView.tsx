@@ -240,7 +240,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
 
       {/* Modular Collapsible Nutrient Sections */}
       <div className="flex items-center justify-between px-1">
-        <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
           Label Nutrients
         </span>
         <button
@@ -249,7 +249,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
             haptics.tap();
             setHideZero((v) => !v);
           }}
-          className="text-[11px] font-medium text-[#5B8DEF]"
+          className="text-[0.76rem] font-medium text-[#5B8DEF]"
         >
           {hideZero ? 'Show all' : 'Hide 0 values'}
         </button>
@@ -273,7 +273,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-zinc-200">{sec.title}</span>
                   {nonZeroCount > 0 && (
-                    <span className="tabular rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                    <span className="tabular rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[0.7rem] text-zinc-400">
                       {nonZeroCount}
                     </span>
                   )}

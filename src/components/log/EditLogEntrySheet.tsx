@@ -203,7 +203,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               className="overflow-hidden rounded-xl pt-2 pb-1.5"
             >
               <div className="tabular text-sm font-semibold text-white">{m.val}</div>
-              <div className="text-[10px] font-medium text-zinc-400">{m.label}</div>
+              <div className="text-[0.7rem] font-medium text-zinc-400">{m.label}</div>
               <div className="mx-2 mt-1.5 h-0.5 rounded-full" style={{ backgroundColor: m.bar }} />
             </div>
           ))}
@@ -216,7 +216,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {isQuick ? (
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">Calories</label>
+              <label className="text-[0.7rem] text-zinc-500 uppercase">Calories</label>
               <input
                 type="number"
                 value={qCal}
@@ -225,7 +225,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">Protein (g)</label>
+              <label className="text-[0.7rem] text-zinc-500 uppercase">Protein (g)</label>
               <input
                 type="number"
                 step="0.5"
@@ -235,7 +235,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">Carbs (g)</label>
+              <label className="text-[0.7rem] text-zinc-500 uppercase">Carbs (g)</label>
               <input
                 type="number"
                 step="0.5"
@@ -245,7 +245,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">Fat (g)</label>
+              <label className="text-[0.7rem] text-zinc-500 uppercase">Fat (g)</label>
               <input
                 type="number"
                 step="0.5"
@@ -255,7 +255,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               />
             </div>
             <div>
-              <label className="text-[10px] text-zinc-500 uppercase">Fiber (g)</label>
+              <label className="text-[0.7rem] text-zinc-500 uppercase">Fiber (g)</label>
               <input
                 type="number"
                 step="0.5"
@@ -278,7 +278,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
               />
               <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5">
                 {unitId !== 'g' && (
-                  <span className="tabular pointer-events-none text-[11px] text-zinc-500">
+                  <span className="tabular pointer-events-none text-[0.76rem] text-zinc-500">
                     ≈{Math.round(numericGrams)}g
                   </span>
                 )}

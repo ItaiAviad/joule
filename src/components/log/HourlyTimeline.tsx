@@ -223,14 +223,14 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             style={{ backgroundColor: tile.bg }}
             className="flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left shadow-md shadow-black/25 active:scale-95"
           >
-            <div className="truncate text-[10px] font-semibold tracking-wide text-zinc-400">
+            <div className="truncate text-[0.7rem] font-semibold tracking-wide text-zinc-400">
               {tile.short}
             </div>
-            <div className="tabular mt-1 truncate text-[15px] leading-none font-semibold text-white">
+            <div className="tabular mt-1 truncate text-[0.95rem] leading-none font-semibold text-white">
               {tile.value}
-              <span className="ml-0.5 text-[10px] font-normal text-zinc-400">{tile.unit}</span>
+              <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">{tile.unit}</span>
             </div>
-            <div className="tabular mt-1 truncate text-[10px] font-medium text-zinc-400">
+            <div className="tabular mt-1 truncate text-[0.7rem] font-medium text-zinc-400">
               {tile.sub}
             </div>
             <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-black/30">
@@ -259,10 +259,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                 }}
                 className="tabular flex items-baseline gap-1.5 rounded-xl bg-[#1C202C] px-3 py-2 text-xs text-zinc-300 shadow-sm shadow-black/20 active:scale-95 hover:bg-[#232838]"
               >
-                <span className="text-[11px] text-zinc-400">{meta.label}</span>
+                <span className="text-[0.76rem] text-zinc-400">{meta.label}</span>
                 <span className="font-semibold text-white">
                   {val}
-                  <span className="ml-0.5 text-[10px] font-normal text-zinc-400">{meta.unit}</span>
+                  <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">{meta.unit}</span>
                 </span>
               </button>
             );
@@ -273,7 +273,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
       {/* Consistent section header + actions */}
       <div className="space-y-2">
         <div className="flex h-7 items-center justify-between px-1">
-          <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
             Timeline
           </span>
           <div className="flex items-center gap-1.5">
@@ -311,7 +311,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                 haptics.tap();
                 setShowAllHours((v) => !v);
               }}
-              className={`h-7 rounded-lg px-2 text-[11px] font-medium shadow-sm shadow-black/25 active:scale-95 ${
+              className={`h-7 rounded-lg px-2 text-[0.76rem] font-medium shadow-sm shadow-black/25 active:scale-95 ${
                 showAllHours
                   ? 'bg-[#7C6CF6] text-white'
                   : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
@@ -397,23 +397,23 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                               <div className="flex items-baseline justify-between gap-2">
                                 <div className="flex min-w-0 items-baseline gap-1.5">
                                   {profile.showExactLogTime && (
-                                    <span className="tabular shrink-0 text-[11px] font-medium text-zinc-500">
+                                    <span className="tabular shrink-0 text-[0.76rem] font-medium text-zinc-500">
                                       {formatTime(entry.hour, entry.minute)}
                                     </span>
                                   )}
-                                  <div dir="auto" className="truncate text-[13px] font-medium text-white">
+                                  <div dir="auto" className="truncate text-[0.84rem] font-medium text-white">
                                     {entry.foodName}
                                   </div>
                                 </div>
-                                <span className="tabular shrink-0 text-[11px] text-zinc-400">
+                                <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
                                   {portionText}
                                 </span>
                               </div>
 
-                              <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                              <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
                                 <span className="font-semibold text-zinc-200">
                                   {entry.nutrients.calories}
-                                  <span className="ml-0.5 text-[10px] font-normal text-zinc-500">
+                                  <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">
                                     kcal
                                   </span>
                                 </span>
@@ -474,7 +474,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               {movingEntry.foodName}
             </span>
             {hoverHour !== null && (
-              <span className="tabular shrink-0 rounded-lg bg-[#7C6CF6] px-2 py-0.5 text-[10px] font-semibold text-white">
+              <span className="tabular shrink-0 rounded-lg bg-[#7C6CF6] px-2 py-0.5 text-[0.7rem] font-semibold text-white">
                 {formatHour(hoverHour)}
               </span>
             )}

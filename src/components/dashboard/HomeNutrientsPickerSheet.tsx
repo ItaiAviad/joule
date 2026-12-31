@@ -52,7 +52,7 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
           const items = TRACKABLE_NUTRIENTS.filter((n) => n.section === section);
           return (
             <div key={section} className="space-y-2">
-              <div className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <div className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
                 {section}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -70,7 +70,7 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
                       }`}
                     >
                       <span>{item.shortLabel}</span>
-                      <span className={`text-[10px] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
+                      <span className={`text-[0.7rem] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
                         {item.unit}
                       </span>
                     </button>

@@ -57,7 +57,7 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
                 }`}
               >
                 <span>{opt.label}</span>
-                <span className={`text-[10px] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
+                <span className={`text-[0.7rem] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
                   {opt.unit}
                 </span>
               </button>

@@ -108,7 +108,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                     haptics.tap();
                     setSourceDate(d);
                   }}
-                  className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-semibold transition-colors active:scale-95 ${
+                  className={`shrink-0 rounded-xl px-3 py-1.5 text-[0.76rem] font-semibold transition-colors active:scale-95 ${
                     active
                       ? 'bg-[#7C6CF6] text-white'
                       : 'bg-white/[0.06] text-zinc-400 hover:text-zinc-200'
@@ -128,7 +128,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="tabular text-[11px] text-zinc-400">
+              <span className="tabular text-[0.76rem] text-zinc-400">
                 {selectedEntries.length} / {sourceEntries.length}
                 <span className="mx-1.5 text-zinc-600">·</span>
                 {selectedTotals.calories} kcal
@@ -142,7 +142,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                   );
                 }}
                 aria-pressed={allSelected}
-                className={`h-7 rounded-lg px-2.5 text-[11px] font-semibold transition-colors active:scale-95 ${
+                className={`h-7 rounded-lg px-2.5 text-[0.76rem] font-semibold transition-colors active:scale-95 ${
                   allSelected
                     ? 'bg-[#7C6CF6]/22 text-[#C4B5FD] hover:bg-[#7C6CF6]/30'
                     : 'bg-white/[0.05] text-zinc-400 hover:bg-white/[0.09] hover:text-zinc-200'
@@ -169,21 +169,21 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="tabular shrink-0 text-[10px] font-semibold text-zinc-400">
+                          <span className="tabular shrink-0 text-[0.7rem] font-semibold text-zinc-400">
                             {formatHour(entry.hour)}
                           </span>
-                          <span dir="auto" className="truncate text-[13px] font-medium text-white">
+                          <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">
                             {entry.foodName}
                           </span>
                         </div>
-                        <span className="tabular shrink-0 text-[11px] text-zinc-400">
+                        <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
                           {entry.servingLabel}
                         </span>
                       </div>
-                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
                         <span className="font-semibold text-zinc-200">
                           {entry.nutrients.calories}
-                          <span className="ml-0.5 text-[10px] font-normal text-zinc-500">kcal</span>
+                          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
                         </span>
                         <span className="text-zinc-300">
                           <span

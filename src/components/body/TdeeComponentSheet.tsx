@@ -166,7 +166,7 @@ export function TdeeComponentSheet({
           <span className="inline-flex items-baseline">
             <span className="font-bold tracking-normal text-white">{meta.short}</span>
             <span className="mx-2 text-zinc-600">·</span>
-            <span className="text-[13px] font-normal text-zinc-400">{meta.title}</span>
+            <span className="text-[0.84rem] font-normal text-zinc-400">{meta.title}</span>
           </span>
         ) : undefined
       }
@@ -177,7 +177,7 @@ export function TdeeComponentSheet({
           {/* Summary Banner */}
           <div className="grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl bg-[#222636]">
             <div className="px-4 py-3">
-              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+              <div className="text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
                 Daily
               </div>
               <div className="tabular mt-1 text-xl leading-tight font-semibold text-white">
@@ -186,7 +186,7 @@ export function TdeeComponentSheet({
               </div>
             </div>
             <div className="px-4 py-3">
-              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+              <div className="text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
                 Share of TDEE
               </div>
               <div
@@ -200,7 +200,7 @@ export function TdeeComponentSheet({
 
           {/* Formula & Live Substitution */}
           <div className="space-y-2 rounded-2xl bg-[#202433] px-4 py-3 ring-1 ring-white/[0.06]">
-            <div className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <div className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
               Formula
             </div>
             <div className="tabular text-xs font-medium text-zinc-300">{equation}</div>

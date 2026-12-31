@@ -80,7 +80,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
               key={p.id}
               type="button"
               onClick={() => setPresetId(p.id)}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+              className={`rounded-full px-2.5 py-1 text-[0.76rem] font-medium transition ${
                 presetId === p.id
                   ? 'bg-[#5B8DEF]/20 text-white'
                   : 'text-zinc-400 hover:text-zinc-200'
@@ -94,7 +94,7 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
         <button
           type="button"
           onClick={toggle}
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-zinc-400 transition hover:text-white"
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-[0.76rem] text-zinc-400 transition hover:text-white"
         >
           <Maximize2 className="h-3 w-3" />
           <span>Full</span>

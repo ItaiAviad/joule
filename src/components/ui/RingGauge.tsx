@@ -62,7 +62,7 @@ export function RingGauge({
             </span>
           )}
           {centerBottom && (
-            <span className="mt-1 text-[10px] font-medium text-zinc-500">
+            <span className="mt-1 text-[0.7rem] font-medium text-zinc-500">
               {centerBottom}
             </span>
           )}

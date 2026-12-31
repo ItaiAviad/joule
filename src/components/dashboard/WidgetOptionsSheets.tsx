@@ -121,7 +121,7 @@ export function TodaysLogOptionsSheet({
     <BottomSheet open={open} onClose={onClose} title="Today's Log">
       <div className="space-y-4 pb-2">
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <div className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
             Items Shown
           </div>
           <div className="grid grid-cols-4 gap-2">
@@ -158,7 +158,7 @@ export function TodaysLogOptionsSheet({
         >
           <span>Show Macros (P · C · F)</span>
           <span
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+            className={`rounded-lg px-2.5 py-1 text-[0.76rem] font-semibold ${
               showMacros ? 'bg-[#7C6CF6] text-white' : 'bg-white/[0.06] text-zinc-400'
             }`}
           >

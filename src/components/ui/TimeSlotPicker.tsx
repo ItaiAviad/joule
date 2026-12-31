@@ -109,7 +109,7 @@ export function TimeSlotPicker({
                   onChangeMinute?.(now.minute);
                   setOpen(false);
                 }}
-                className={`h-7 rounded-lg bg-[#7C6CF6]/20 px-2.5 text-[11px] font-semibold text-[#C4B5FD] transition-opacity duration-100 active:scale-95 hover:bg-[#7C6CF6]/30 ${
+                className={`h-7 rounded-lg bg-[#7C6CF6]/20 px-2.5 text-[0.76rem] font-semibold text-[#C4B5FD] transition-opacity duration-100 active:scale-95 hover:bg-[#7C6CF6]/30 ${
                   isAtNow ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
@@ -146,7 +146,7 @@ export function TimeSlotPicker({
                     onChange(h);
                     if (!onChangeMinute) setOpen(false);
                   }}
-                  className={`tabular rounded-lg py-1.5 text-[11px] font-semibold active:scale-95 ${
+                  className={`tabular rounded-lg py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                     active
                       ? 'bg-[#7C6CF6] text-white'
                       : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
@@ -171,7 +171,7 @@ export function TimeSlotPicker({
                       onChangeMinute(m);
                       setOpen(false);
                     }}
-                    className={`tabular rounded-lg py-1.5 text-[11px] font-semibold active:scale-95 ${
+                    className={`tabular rounded-lg py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                       active
                         ? 'bg-[#7C6CF6] text-white'
                         : 'bg-white/[0.04] text-zinc-400 hover:bg-white/[0.1] hover:text-white'

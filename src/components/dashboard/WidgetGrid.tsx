@@ -277,7 +277,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                         toggleSpan(item.id);
                       }}
                       aria-label={`Resize ${def.title}`}
-                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[11px] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
+                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[0.76rem] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
                     >
                       {item.colSpan === 1 ? (
                         <Maximize2 className="h-3 w-3" />
@@ -299,7 +299,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                         });
                       }}
                       aria-label="Resize Quick Actions"
-                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[11px] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
+                      className="absolute right-2 bottom-2 z-20 flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/85 px-2.5 text-[0.76rem] font-semibold text-zinc-200 hover:border-[#7C6CF6] hover:text-white"
                     >
                       {quickActionsIsGrid ? (
                         <Minimize2 className="h-3 w-3" />
@@ -319,7 +319,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
       {/* Hidden tiles tray */}
       {editing && hiddenItems.length > 0 && (
         <div className="space-y-2 pt-1">
-          <div className="px-0.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <div className="px-0.5 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
             Hidden
           </div>
           <div className="flex flex-wrap gap-2">
