@@ -266,6 +266,11 @@ export function App() {
               setLogHour(undefined);
               setQuickAddOpen(true);
             },
+            onOpenCustomFood: () => {
+              setCustomFoodBarcode('');
+              setCustomFoodOpen(true);
+            },
+            onOpenWeighIn: () => setQuickWeighInOpen(true),
             onOpenNutrients: (key) => {
               setFocusNutrient(key ?? null);
               navigateTab('nutrients');

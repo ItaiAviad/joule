@@ -7,7 +7,9 @@ import {
   type DashboardWidgetId,
   type WidgetLayoutItem,
 } from '@/types/dashboard';
+import { HomeNutrientsPickerSheet } from './HomeNutrientsPickerSheet';
 import { NutritionBarsPickerSheet } from './NutritionBarsPickerSheet';
+import { QuickActionsPickerSheet, TodaysLogOptionsSheet } from './WidgetOptionsSheets';
 import { WIDGET_REGISTRY, type WidgetActionHandlers } from './registry';
 
 interface WidgetGridProps {
@@ -59,7 +61,7 @@ function resolveAndPack(
 export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   const { dashboardLayout, updateDashboardLayout } = useAppStore();
   const [selectedId, setSelectedId] = useState<DashboardWidgetId | null>(null);
-  const [nutritionBarsOpen, setNutritionBarsOpen] = useState(false);
+  const [customizingWidget, setCustomizingWidget] = useState<DashboardWidgetId | null>(null);
 
   const visibleItems = useMemo(
     () =>
@@ -239,16 +241,19 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                     <X className="h-3.5 w-3.5" />
                   </button>
 
-                  {item.id === 'calories_macros' && (
+                  {(item.id === 'calories_macros' ||
+                    item.id === 'micronutrients' ||
+                    item.id === 'quick_actions' ||
+                    item.id === 'recent_log') && (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         haptics.tap();
-                        setNutritionBarsOpen(true);
+                        setCustomizingWidget(item.id);
                       }}
-                      aria-label="Customize nutrition bars"
-                      title="Customize bars"
+                      aria-label={`Customize ${def.title}`}
+                      title={`Customize ${def.title}`}
                       className="absolute -top-2 -right-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-[#252834] text-zinc-200 shadow-md shadow-black/50 hover:bg-[#7C6CF6] hover:text-white"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -306,8 +311,20 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
         </div>
       )}
       <NutritionBarsPickerSheet
-        open={nutritionBarsOpen}
-        onClose={() => setNutritionBarsOpen(false)}
+        open={customizingWidget === 'calories_macros'}
+        onClose={() => setCustomizingWidget(null)}
+      />
+      <HomeNutrientsPickerSheet
+        open={customizingWidget === 'micronutrients'}
+        onClose={() => setCustomizingWidget(null)}
+      />
+      <QuickActionsPickerSheet
+        open={customizingWidget === 'quick_actions'}
+        onClose={() => setCustomizingWidget(null)}
+      />
+      <TodaysLogOptionsSheet
+        open={customizingWidget === 'recent_log'}
+        onClose={() => setCustomizingWidget(null)}
       />
     </div>
   );

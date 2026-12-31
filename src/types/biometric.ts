@@ -52,6 +52,12 @@ export interface UserProfile {
   pinnedHomeNutrients?: TrackableNutrientKey[];
   /** Up to 4 bars shown inside the Home Nutrition card (default protein/carbs/fat/fiber) */
   nutritionCardNutrients?: NutritionBarKey[];
+  /** Buttons shown inside the Home Quick Actions row */
+  pinnedQuickActions?: ('barcode' | 'search' | 'quick_add' | 'custom_food' | 'weigh_in')[];
+  /** Max items shown in Home Today's Log widget (0 = all, default 3) */
+  todaysLogLimit?: number;
+  /** Show subtle P/C/F macros under items in Home Today's Log widget (default false) */
+  todaysLogShowMacros?: boolean;
   /** Tabs pinned to the bottom navigation bar */
   pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
   /** Show text labels under bottom navigation icons (default true) */

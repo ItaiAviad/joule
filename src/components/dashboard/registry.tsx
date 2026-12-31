@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, Clock, Flame, Plus, Scale, ScanBarcode, SlidersHorizontal, Zap } from 'lucide-react';
+import { ChevronRight, Clock, Flame, Plus, PlusCircle, Scale, ScanBarcode, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { haptics } from '@/core/haptics';
 import {
@@ -16,13 +16,15 @@ import { formatWeightValue } from '@/core/units';
 import { MacroBar } from '@/components/ui/MacroBar';
 import { RingGauge } from '@/components/ui/RingGauge';
 import { Sparkline } from '@/components/ui/Sparkline';
-import { HomeNutrientsPickerSheet } from './HomeNutrientsPickerSheet';
+import { DEFAULT_QUICK_ACTIONS, type QuickActionId } from './WidgetOptionsSheets';
 import type { DashboardWidgetId, NavTabId } from '@/types/dashboard';
 
 export interface WidgetActionHandlers {
   onOpenSearch: () => void;
   onOpenBarcode: () => void;
   onOpenQuickAdd: () => void;
+  onOpenCustomFood: () => void;
+  onOpenWeighIn: () => void;
   onOpenNutrients: (focusKey?: TrackableNutrientKey) => void;
   onNavigateTab: (tab: NavTabId) => void;
 }
@@ -317,44 +319,102 @@ function QuickActionsWidget({
   onOpenBarcode,
   onOpenSearch,
   onOpenQuickAdd,
+  onOpenCustomFood,
+  onOpenWeighIn,
 }: {
   onOpenBarcode: () => void;
   onOpenSearch: () => void;
   onOpenQuickAdd: () => void;
+  onOpenCustomFood: () => void;
+  onOpenWeighIn: () => void;
 }) {
+  const { profile } = useAppStore();
+  const actions: QuickActionId[] = profile.pinnedQuickActions?.length
+    ? profile.pinnedQuickActions
+    : DEFAULT_QUICK_ACTIONS;
+
+  const map: Record<
+    QuickActionId,
+    { label: string; icon: typeof ScanBarcode; bg: string; iconCls: string; onClick: () => void }
+  > = {
+    barcode: {
+      label: 'Scan',
+      icon: ScanBarcode,
+      bg: 'bg-[#201E30] hover:bg-[#27243A]',
+      iconCls: 'text-[#C4B5FD]',
+      onClick: onOpenBarcode,
+    },
+    search: {
+      label: 'Search',
+      icon: Plus,
+      bg: 'bg-[#19232F] hover:bg-[#1F2C3B]',
+      iconCls: 'text-[#7DD3FC]',
+      onClick: onOpenSearch,
+    },
+    quick_add: {
+      label: 'Quick Add',
+      icon: Zap,
+      bg: 'bg-[#252119] hover:bg-[#2E291F]',
+      iconCls: 'text-[#FCD34D]',
+      onClick: onOpenQuickAdd,
+    },
+    custom_food: {
+      label: 'New Food',
+      icon: PlusCircle,
+      bg: 'bg-[#19232F] hover:bg-[#1F2C3B]',
+      iconCls: 'text-[#38BDF8]',
+      onClick: onOpenCustomFood,
+    },
+    weigh_in: {
+      label: 'Weigh-in',
+      icon: Scale,
+      bg: 'bg-[#1F1C2E] hover:bg-[#262238]',
+      iconCls: 'text-[#A78BFA]',
+      onClick: onOpenWeighIn,
+    },
+  };
+
+  const colsCls =
+    actions.length === 1
+      ? 'grid-cols-1'
+      : actions.length === 2
+        ? 'grid-cols-2'
+        : actions.length === 4
+          ? 'grid-cols-4'
+          : 'grid-cols-3';
+
   return (
-    <div className="grid h-full grid-cols-3 gap-2.5">
-      <button
-        type="button"
-        onClick={onOpenBarcode}
-        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#201E30] py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 hover:bg-[#27243A]"
-      >
-        <ScanBarcode className="h-5 w-5 text-[#C4B5FD]" />
-        <span>Scan</span>
-      </button>
-      <button
-        type="button"
-        onClick={onOpenSearch}
-        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#19232F] py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 hover:bg-[#1F2C3B]"
-      >
-        <Plus className="h-5 w-5 text-[#7DD3FC]" />
-        <span>Search</span>
-      </button>
-      <button
-        type="button"
-        onClick={onOpenQuickAdd}
-        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#252119] py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 hover:bg-[#2E291F]"
-      >
-        <Zap className="h-5 w-5 text-[#FCD34D]" />
-        <span>Quick Add</span>
-      </button>
+    <div className={`grid h-full gap-2.5 ${colsCls}`}>
+      {actions.map((id) => {
+        const cfg = map[id];
+        if (!cfg) return null;
+        const Icon = cfg.icon;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              cfg.onClick();
+            }}
+            className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 ${cfg.bg}`}
+          >
+            <Icon className={`h-5 w-5 ${cfg.iconCls}`} />
+            <span className="truncate">{cfg.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 function RecentLogWidget({ onClick }: { onClick: () => void }) {
-  const { foodLogs, selectedDate } = useAppStore();
-  const dayLogs = foodLogs.filter((l) => l.date === selectedDate).slice(0, 3);
+  const { foodLogs, selectedDate, profile } = useAppStore();
+  const accents = APP_CONFIG.theme.accents;
+  const limit = profile.todaysLogLimit ?? 3;
+  const showMacros = profile.todaysLogShowMacros ?? false;
+  const allDayLogs = foodLogs.filter((l) => l.date === selectedDate);
+  const dayLogs = limit > 0 ? allDayLogs.slice(0, limit) : allDayLogs;
 
   return (
     <button
@@ -374,11 +434,35 @@ function RecentLogWidget({ onClick }: { onClick: () => void }) {
       ) : (
         <div className="mt-2 divide-y divide-white/[0.05]">
           {dayLogs.map((e) => (
-            <div key={e.id} className="flex items-center justify-between py-1 text-xs">
-              <span dir="auto" className="truncate text-zinc-200">
-                {e.foodName}
-              </span>
-              <span className="tabular ml-2 shrink-0 text-zinc-400">{e.nutrients.calories}</span>
+            <div key={e.id} className="py-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span dir="auto" className="truncate text-zinc-200">
+                  {e.foodName}
+                </span>
+                <span className="tabular ml-2 shrink-0 text-zinc-400">{e.nutrients.calories}</span>
+              </div>
+              {showMacros && (
+                <div className="tabular mt-0.5 flex items-center gap-2 text-[10px] text-zinc-400">
+                  <span>
+                    <span style={{ color: `${accents.protein}b3` }} className="mr-0.5">
+                      P
+                    </span>
+                    {e.nutrients.protein}
+                  </span>
+                  <span>
+                    <span style={{ color: `${accents.carbs}b3` }} className="mr-0.5">
+                      C
+                    </span>
+                    {e.nutrients.carbs}
+                  </span>
+                  <span>
+                    <span style={{ color: `${accents.fat}b3` }} className="mr-0.5">
+                      F
+                    </span>
+                    {e.nutrients.fat}
+                  </span>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -393,7 +477,6 @@ function MicronutrientsWidget({
   onOpenNutrients: (focusKey?: TrackableNutrientKey) => void;
 }) {
   const { foodLogs, selectedDate, profile } = useAppStore();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const totals = sumLogEntries(foodLogs.filter((l) => l.date === selectedDate));
 
   const keys = profile.pinnedHomeNutrients ?? DEFAULT_HOME_NUTRIENTS;
@@ -411,66 +494,39 @@ function MicronutrientsWidget({
     items.length <= 2 ? 'grid-cols-2' : items.length === 3 ? 'grid-cols-3' : 'grid-cols-4';
 
   return (
-    <>
-      <div className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenNutrients()}
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-          >
-            <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
-              Nutrients
-            </span>
-            <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              haptics.tap();
-              setPickerOpen(true);
-            }}
-            aria-label="Choose home nutrients"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#252A3A] text-zinc-300 shadow-sm shadow-black/25 active:scale-90 hover:text-white"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-          </button>
+    <div className="surface-card flex h-full w-full flex-col justify-between rounded-2xl p-4">
+      <button
+        type="button"
+        onClick={() => onOpenNutrients()}
+        className="flex w-full items-center justify-between text-left"
+      >
+        <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+          Nutrients
+        </span>
+        <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+      </button>
+
+      {items.length === 0 ? (
+        <p className="mt-2.5 text-xs text-zinc-500">No pinned nutrients</p>
+      ) : (
+        <div className={`mt-2.5 grid w-full ${gridCols} gap-1.5`}>
+          {items.map((it) => (
+            <button
+              key={it.key}
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                onOpenNutrients(it.key);
+              }}
+              className="rounded-xl bg-white/[0.04] px-2 py-2 text-left active:scale-95 hover:bg-white/[0.08]"
+            >
+              <div className="truncate text-[9px] text-zinc-400">{it.label}</div>
+              <div className="tabular truncate text-xs font-semibold text-white">{it.val}</div>
+            </button>
+          ))}
         </div>
-
-        {items.length === 0 ? (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              setPickerOpen(true);
-            }}
-            className="mt-2.5 flex h-11 w-full items-center justify-center rounded-xl bg-white/[0.04] text-xs text-zinc-500 hover:bg-white/[0.07] hover:text-zinc-300"
-          >
-            No pinned nutrients
-          </button>
-        ) : (
-          <div className={`mt-2.5 grid w-full ${gridCols} gap-1.5`}>
-            {items.map((it) => (
-              <button
-                key={it.key}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  onOpenNutrients(it.key);
-                }}
-                className="rounded-xl bg-white/[0.04] px-2 py-2 text-left active:scale-95 hover:bg-white/[0.08]"
-              >
-                <div className="truncate text-[9px] text-zinc-400">{it.label}</div>
-                <div className="tabular truncate text-xs font-semibold text-white">{it.val}</div>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <HomeNutrientsPickerSheet open={pickerOpen} onClose={() => setPickerOpen(false)} />
-    </>
+      )}
+    </div>
   );
 }
 
@@ -504,6 +560,8 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetDefinition> = {
         onOpenBarcode={h.onOpenBarcode}
         onOpenSearch={h.onOpenSearch}
         onOpenQuickAdd={h.onOpenQuickAdd}
+        onOpenCustomFood={h.onOpenCustomFood}
+        onOpenWeighIn={h.onOpenWeighIn}
       />
     ),
   },

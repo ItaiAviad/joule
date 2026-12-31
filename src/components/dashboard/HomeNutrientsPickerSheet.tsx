@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { haptics } from '@/core/haptics';
 import {
@@ -40,10 +40,11 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
           <button
             type="button"
             onClick={resetDefaults}
-            className="flex h-8 items-center gap-1.5 rounded-xl bg-[#252A3A] px-2.5 text-[11px] font-medium text-zinc-300 active:scale-95 hover:text-white"
+            aria-label="Reset home nutrients"
+            title="Reset to defaults"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252A3A] text-zinc-300 active:scale-95 hover:text-white"
           >
-            <RotateCcw className="h-3 w-3" />
-            <span>Reset</span>
+            <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -86,9 +87,10 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
             haptics.tap();
             onClose();
           }}
-          className="h-11 w-full rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
+          aria-label="Done"
+          className="flex h-11 w-full items-center justify-center rounded-2xl bg-[#7C6CF6] text-white active:scale-[0.98]"
         >
-          Done
+          <Check className="h-5 w-5 stroke-[2.6]" />
         </button>
       </div>
     </BottomSheet>
