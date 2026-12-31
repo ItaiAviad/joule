@@ -133,7 +133,7 @@ export function NutritionBarsPickerSheet({ open, onClose }: NutritionBarsPickerS
             onClose();
           }}
           aria-label="Done"
-          className="flex h-11 w-full items-center justify-center rounded-2xl bg-[#7C6CF6] text-white active:scale-[0.98]"
+          className="glass-accent-violet flex h-11 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
         >
           <Check className="h-5 w-5 stroke-[2.6]" />
         </button>

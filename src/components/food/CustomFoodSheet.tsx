@@ -372,7 +372,7 @@ export function CustomFoodSheet({
         </div>
 
         {/* Collapsible extra label nutrients */}
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
+        <div className="surface-card rounded-2xl">
           <button
             type="button"
             onClick={() => {
@@ -411,7 +411,7 @@ export function CustomFoodSheet({
             type="button"
             disabled={!canSubmit}
             onClick={() => void handleAction(false)}
-            className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+            className="glass-btn flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
           >
             <Check className="h-4 w-4" />
             <span>Save</span>

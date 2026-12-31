@@ -71,7 +71,7 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
             haptics.tap();
             onClose();
           }}
-          className="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
+          className="glass-accent-violet flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
         >
           <Check className="h-4 w-4 stroke-[2.5]" />
           <span>Done</span>

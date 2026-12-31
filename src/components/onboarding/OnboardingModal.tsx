@@ -355,7 +355,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           <button
             type="button"
             onClick={() => void handleSave()}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
+            className="glass-accent-violet flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
           >
             <span>Save</span>
             <ArrowRight className="h-4 w-4" />

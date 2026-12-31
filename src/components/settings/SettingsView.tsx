@@ -328,7 +328,7 @@ export function SettingsView({
               type="submit"
               disabled={!newPresetInput.trim() || Number(newPresetInput) <= 0}
               aria-label="Add portion preset"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#7C6CF6] text-white active:scale-95 disabled:opacity-40"
+              className="glass-accent-violet flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white active:scale-95 disabled:opacity-40"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
             </button>

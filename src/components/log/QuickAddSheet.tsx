@@ -78,7 +78,7 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
   };
 
   const inputCls =
-    'tabular w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none';
+    'tabular w-full rounded-xl bg-[#31374B] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none';
 
   return (
     <BottomSheet

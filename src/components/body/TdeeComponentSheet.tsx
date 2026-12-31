@@ -201,7 +201,7 @@ export function TdeeComponentSheet({
           </div>
 
           {/* Formula & Live Substitution */}
-          <div className="space-y-2 rounded-2xl bg-[#202433] px-4 py-3 ring-1 ring-white/[0.06]">
+          <div className="surface-card space-y-2 rounded-2xl px-4 py-3">
             <div className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
               Formula
             </div>
@@ -216,7 +216,7 @@ export function TdeeComponentSheet({
 
           {/* Inputs */}
           {rows.length > 0 && (
-            <div className="overflow-hidden rounded-2xl bg-[#202433] ring-1 ring-white/[0.06]">
+            <div className="surface-card overflow-hidden rounded-2xl">
               <div className="divide-y divide-white/[0.06]">
                 {rows.map((r) => (
                   <div

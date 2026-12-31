@@ -257,7 +257,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
         <div className="pt-1">
           <button
             type="submit"
-            className="flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98]"
+            className="glass-accent-violet flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
           >
             <Check className="h-4 w-4 stroke-[2.5]" />
             <span>Save</span>

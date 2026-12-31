@@ -252,7 +252,7 @@ export function BottomNav({
                 hideTab(id);
               }}
               aria-label={`Hide ${meta.label}`}
-              className="absolute -top-1.5 -right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-white/20 bg-[#242836] text-zinc-200 hover:bg-rose-500 hover:text-white"
+              className="glass-btn absolute -top-1.5 -right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full text-zinc-200 hover:bg-rose-500 hover:text-white"
             >
               <X className="h-3 w-3" />
             </button>

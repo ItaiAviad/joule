@@ -227,7 +227,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   requestAnimationFrame(() => el.select());
                 }}
                 onChange={(e) => setQCal(e.target.value)}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
+                className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-3 py-2 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none"
               />
             </div>
             <div>
@@ -242,7 +242,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   requestAnimationFrame(() => el.select());
                 }}
                 onChange={(e) => setQP(e.target.value)}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
+                className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-3 py-2 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none"
               />
             </div>
             <div>
@@ -257,7 +257,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   requestAnimationFrame(() => el.select());
                 }}
                 onChange={(e) => setQC(e.target.value)}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
+                className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-3 py-2 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none"
               />
             </div>
             <div>
@@ -272,7 +272,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   requestAnimationFrame(() => el.select());
                 }}
                 onChange={(e) => setQF(e.target.value)}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
+                className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-3 py-2 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none"
               />
             </div>
             <div>
@@ -287,7 +287,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   requestAnimationFrame(() => el.select());
                 }}
                 onChange={(e) => setQFib(e.target.value)}
-                className="tabular mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
+                className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-3 py-2 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.2)] focus:bg-[#373E54] focus:outline-none"
               />
             </div>
           </div>
@@ -349,7 +349,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         <button
           type="button"
           onClick={() => void handleSave()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#7C6CF6] py-3 text-sm font-semibold text-white active:scale-[0.98]"
+          className="glass-accent-violet flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white active:scale-[0.98]"
         >
           <Check className="h-4 w-4 stroke-[2.5]" />
           <span>Save</span>

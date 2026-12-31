@@ -192,7 +192,7 @@ export function NutrientBreakdownSheet({
               No {activeNutrient.label.toLowerCase()} logged
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl bg-[#202433] ring-1 ring-white/[0.06]">
+            <div className="surface-card overflow-hidden rounded-2xl">
               {/* Table header */}
               <div className="grid grid-cols-[1fr_84px_64px] border-b border-white/[0.08] bg-white/[0.03] text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
                 <span className="px-3.5 py-2.5">Food</span>

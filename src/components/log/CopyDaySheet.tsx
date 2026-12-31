@@ -234,7 +234,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
           onClick={() => void handleCopy()}
           disabled={selectedEntries.length === 0}
           aria-label="Copy selected foods"
-          className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+          className="glass-accent-violet flex h-12 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
         >
           <Check className="h-4 w-4 stroke-[2.6]" />
           <span>Copy {selectedEntries.length > 0 ? selectedEntries.length : ''}</span>
