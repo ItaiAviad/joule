@@ -61,6 +61,7 @@ export function BottomSheet({
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const dismissedByDrag = useRef(false);
+  const handleDragged = useRef(false);
   const dragState = useRef<{
     startY: number;
     lastY: number;
@@ -242,6 +243,7 @@ export function BottomSheet({
 
   const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
+    handleDragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     const now = performance.now();
     const startHeight = sheetRef.current?.getBoundingClientRect().height ?? 0;
@@ -267,6 +269,7 @@ export function BottomSheet({
     s.lastY = e.clientY;
     s.lastT = now;
     const rawDy = e.clientY - s.startY;
+    if (Math.abs(rawDy) > 6) handleDragged.current = true;
     const sheet = sheetRef.current;
 
     if (expandable) {
@@ -378,17 +381,34 @@ export function BottomSheet({
         }}
         className={`relative z-10 flex w-full max-w-lg flex-col bg-[#262B3B] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.4)] ${expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'} ${heightCls}`}
       >
-        {/* Swipe-down handle + header zone with clear top breathing room */}
+        {/* Sticky swipe handle + header zone (always anchored above scroll body) */}
         <div
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
           onPointerUp={finishDrag}
           onPointerCancel={finishDrag}
           style={{ touchAction: 'none' }}
-          className="cursor-grab select-none active:cursor-grabbing"
+          className={`shrink-0 cursor-grab select-none active:cursor-grabbing ${
+            expanded ? 'border-b border-white/[0.08] bg-[#262B3B]' : ''
+          }`}
         >
-          <div className="flex justify-center pt-3 pb-2">
-            <div className="h-1 w-10 rounded-full bg-white/22" />
+          <div
+            onClick={() => {
+              if (!expandable || handleDragged.current) return;
+              haptics.tap();
+              setExpanded((v) => !v);
+            }}
+            className="flex justify-center pt-3 pb-2"
+          >
+            <div
+              className={`rounded-full transition-all duration-150 ${
+                expandable
+                  ? expanded
+                    ? 'h-1.5 w-12 bg-white/35'
+                    : 'h-1.5 w-11 bg-white/28'
+                  : 'h-1 w-10 bg-white/22'
+              }`}
+            />
           </div>
 
           {(title || headerRight || onBack) && (
