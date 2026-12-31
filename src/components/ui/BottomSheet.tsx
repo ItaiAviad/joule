@@ -15,7 +15,7 @@ interface BottomSheetProps {
   size?: 'auto' | 'medium' | 'tall';
 }
 
-const EXIT_MS = 75;
+const EXIT_MS = 140;
 
 type SheetStackEntry = {
   id: number;
@@ -97,18 +97,25 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const [rendered, setRendered] = useState(open);
   const [closing, setClosing] = useState(false);
-  const [dragY, setDragY] = useState(0);
-  const dragState = useRef<{ startY: number; lastY: number; lastT: number; vy: number } | null>(
-    null
-  );
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const dismissedByDrag = useRef(false);
+  const dragState = useRef<{
+    startY: number;
+    lastY: number;
+    lastT: number;
+    vy: number;
+    active: boolean;
+  } | null>(null);
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
 
   useEffect(() => {
     if (open) {
+      dismissedByDrag.current = false;
       setRendered(true);
       setClosing(false);
-      setDragY(0);
       return;
     }
     if (!rendered) return;
@@ -116,7 +123,7 @@ export function BottomSheet({
     const t = window.setTimeout(() => {
       setRendered(false);
       setClosing(false);
-      setDragY(0);
+      dismissedByDrag.current = false;
     }, EXIT_MS);
     return () => window.clearTimeout(t);
   }, [open, rendered]);
@@ -151,11 +158,60 @@ export function BottomSheet({
         ? 'h-[76dvh]'
         : 'max-h-[84dvh]';
 
+  const applyDragTransform = (dy: number) => {
+    const sheet = sheetRef.current;
+    if (sheet) {
+      sheet.style.animation = 'none';
+      sheet.style.transition = 'none';
+      sheet.style.transform = `translate3d(0, ${dy}px, 0)`;
+    }
+    const backdrop = backdropRef.current;
+    if (backdrop) {
+      backdrop.style.animation = 'none';
+      backdrop.style.transition = 'none';
+      const ratio = Math.max(0, 1 - dy / 320);
+      backdrop.style.opacity = String(ratio);
+    }
+  };
+
+  const finishDrag = () => {
+    const s = dragState.current;
+    dragState.current = null;
+    if (!s || !s.active) return;
+
+    const dy = Math.max(0, s.lastY - s.startY);
+    const sheet = sheetRef.current;
+    const backdrop = backdropRef.current;
+
+    if (dy > 64 || s.vy > 0.4) {
+      dismissedByDrag.current = true;
+      haptics.tap();
+      if (sheet) {
+        sheet.style.transition = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+        sheet.style.transform = 'translate3d(0, 100%, 0)';
+      }
+      if (backdrop) {
+        backdrop.style.transition = `opacity ${EXIT_MS}ms ease-out`;
+        backdrop.style.opacity = '0';
+      }
+      onClose();
+    } else {
+      if (sheet) {
+        sheet.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sheet.style.transform = 'translate3d(0, 0, 0)';
+      }
+      if (backdrop) {
+        backdrop.style.transition = 'opacity 180ms ease-out';
+        backdrop.style.opacity = '1';
+      }
+    }
+  };
+
   const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const now = performance.now();
-    dragState.current = { startY: e.clientY, lastY: e.clientY, lastT: now, vy: 0 };
+    dragState.current = { startY: e.clientY, lastY: e.clientY, lastT: now, vy: 0, active: true };
   };
 
   const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -167,23 +223,49 @@ export function BottomSheet({
     s.lastY = e.clientY;
     s.lastT = now;
     const dy = Math.max(0, e.clientY - s.startY);
-    setDragY(dy);
+    applyDragTransform(dy);
   };
 
-  const onHandlePointerEnd = () => {
+  // Allow natural pull-down-to-dismiss from the scroll body when already at scrollTop === 0
+  const onBodyTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el || el.scrollTop > 0) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    const now = performance.now();
+    dragState.current = {
+      startY: touch.clientY,
+      lastY: touch.clientY,
+      lastT: now,
+      vy: 0,
+      active: false,
+    };
+  };
+
+  const onBodyTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     const s = dragState.current;
-    dragState.current = null;
     if (!s) return;
-    const dy = Math.max(0, s.lastY - s.startY);
-    if (dy > 64 || s.vy > 0.45) {
-      haptics.tap();
-      onClose();
-    } else {
-      setDragY(0);
+    const touch = e.touches[0];
+    if (!touch) return;
+    const dy = touch.clientY - s.startY;
+    if (!s.active) {
+      if (dy > 8 && (scrollRef.current?.scrollTop ?? 0) <= 0) {
+        s.active = true;
+        s.startY = touch.clientY;
+      } else if (dy < -4) {
+        dragState.current = null;
+        return;
+      } else {
+        return;
+      }
     }
+    const now = performance.now();
+    const dt = Math.max(1, now - s.lastT);
+    s.vy = (touch.clientY - s.lastY) / dt;
+    s.lastY = touch.clientY;
+    s.lastT = now;
+    applyDragTransform(Math.max(0, touch.clientY - s.startY));
   };
-
-  const isDragging = dragY > 0;
 
   return (
     <div
@@ -191,25 +273,27 @@ export function BottomSheet({
       className="fixed inset-0 z-50 m-0! flex items-end justify-center pt-6"
     >
       <div
+        ref={backdropRef}
         onClick={onClose}
         style={{
-          animation: closing
-            ? `backdropOut ${EXIT_MS}ms ease-in forwards`
-            : 'backdropIn 80ms ease-out forwards',
+          animation: dismissedByDrag.current
+            ? undefined
+            : closing
+              ? `backdropOut ${EXIT_MS}ms ease-in forwards`
+              : 'backdropIn 140ms ease-out forwards',
         }}
         className="fixed inset-0 bg-black/72"
       />
 
       <div
+        ref={sheetRef}
         style={{
           willChange: 'transform, opacity',
-          transform: isDragging ? `translate3d(0, ${dragY}px, 0)` : undefined,
-          transition: !isDragging && !closing ? 'transform 90ms ease-out' : undefined,
-          animation: isDragging
-            ? 'none'
+          animation: dismissedByDrag.current
+            ? undefined
             : closing
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
-              : 'sheetIn 90ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards',
+              : 'sheetIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         }}
         className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.55)] ${heightCls}`}
       >
@@ -217,8 +301,8 @@ export function BottomSheet({
         <div
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
-          onPointerUp={onHandlePointerEnd}
-          onPointerCancel={onHandlePointerEnd}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
           style={{ touchAction: 'none' }}
           className="cursor-grab select-none active:cursor-grabbing"
         >
@@ -270,7 +354,16 @@ export function BottomSheet({
           )}
         </div>
 
-        <div className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1 pb-4">{children}</div>
+        <div
+          ref={scrollRef}
+          onTouchStart={onBodyTouchStart}
+          onTouchMove={onBodyTouchMove}
+          onTouchEnd={finishDrag}
+          onTouchCancel={finishDrag}
+          className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1 pb-4"
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

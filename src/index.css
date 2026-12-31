@@ -10,6 +10,10 @@
     --border-strong: rgba(255, 255, 255, 0.14);
   }
 
+  html {
+    font-size: 17px;
+  }
+
   html,
   body,
   #root {
@@ -49,28 +53,16 @@
     filter: brightness(0.92);
   }
 
-  /* Sleek dark-mode scrollbars everywhere (no clunky native grey bars) */
+  /* Hide scrollbars cleanly everywhere (mobile-first app feel) */
   * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   *::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  *::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: 9999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.28);
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   /* Sleek dark-mode range sliders */
@@ -231,7 +223,7 @@
 @keyframes sheetIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 20px, 0);
+    transform: translate3d(0, 48px, 0);
   }
   to {
     opacity: 1;
@@ -246,7 +238,7 @@
   }
   to {
     opacity: 0;
-    transform: translate3d(0, 20px, 0);
+    transform: translate3d(0, 48px, 0);
   }
 }
 
