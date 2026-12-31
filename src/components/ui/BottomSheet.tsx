@@ -510,10 +510,15 @@ export function BottomSheet({
           onTouchMove={onBodyTouchMove}
           onTouchEnd={finishDrag}
           onTouchCancel={finishDrag}
-          style={{ overscrollBehaviorY: 'contain', WebkitOverflowScrolling: 'touch' }}
-          className={`no-scrollbar flex-1 overflow-y-auto px-4 pt-1 ${
-            expandable && !expanded ? 'pb-[calc(18dvh+1.5rem)]' : 'pb-6'
-          }`}
+          style={{
+            overscrollBehaviorY: 'contain',
+            WebkitOverflowScrolling: 'touch',
+            paddingBottom:
+              expandable && !expanded
+                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px))`
+                : 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
+          }}
+          className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1"
         >
           {children}
         </div>
