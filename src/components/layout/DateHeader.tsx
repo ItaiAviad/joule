@@ -305,7 +305,7 @@ export function DateHeader({
               weekSwipe.current = null;
               setWeekDragX(0);
             }}
-            className={`mt-1.5 h-[62px] overflow-hidden select-none transition-opacity duration-100 ${
+            className={`mt-1.5 overflow-x-clip pb-1 select-none transition-opacity duration-100 ${
               isEditingDashboard ? 'pointer-events-none opacity-25' : 'opacity-100'
             }`}
           >
@@ -315,7 +315,7 @@ export function DateHeader({
                 transition:
                   weekDragX === 0 ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
               }}
-              className="grid h-full grid-cols-7 items-center"
+              className="grid grid-cols-7 items-center"
             >
               {weekDays.map((d) => {
                 const selected = d.key === selectedDate;
@@ -355,7 +355,7 @@ export function DateHeader({
                       {d.dayNum}
                     </span>
                     <span
-                      className={`h-1 w-1 rounded-full ${
+                      className={`h-1.5 w-1.5 rounded-full ${
                         hasLogs ? (selected ? 'bg-white' : 'bg-[#FF8A3D]') : 'bg-transparent'
                       }`}
                     />
