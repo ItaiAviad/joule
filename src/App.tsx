@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
+import { handleBackStack } from '@/core/backStack';
 import { DEFAULT_PINNED_TABS } from '@/types/dashboard';
 import { lookupBarcodeUnified } from '@/providers/registry';
 import { DateHeader } from '@/components/layout/DateHeader';
@@ -28,6 +29,7 @@ import type { FoodItem } from '@/types/nutrition';
 export function App() {
   const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const tabHistoryRef = useRef<AppTab[]>([]);
   const [editingGrid, setEditingGrid] = useState(false);
   const [editingNav, setEditingNav] = useState(false);
 
@@ -87,7 +89,14 @@ export function App() {
     }
   }, [hydrated, profile.onboardingDismissed]);
 
-  const navigateTab = (tab: AppTab) => {
+  const navigateTab = (tab: AppTab, recordHistory = true) => {
+    if (recordHistory && tab !== activeTab) {
+      const hist = tabHistoryRef.current;
+      if (hist[hist.length - 1] !== activeTab) {
+        hist.push(activeTab);
+        if (hist.length > 20) hist.shift();
+      }
+    }
     setEditingGrid(false);
     setEditingNav(false);
     setSettingsSection('root');
@@ -95,6 +104,34 @@ export function App() {
     if (tab !== 'nutrients') setFocusNutrient(null);
     setActiveTab(tab);
   };
+
+  useEffect(() => {
+    const win = window as Window & { __jouleHandleBack?: () => boolean };
+    win.__jouleHandleBack = () => {
+      if (handleBackStack()) return true;
+      if (editingGrid) {
+        setEditingGrid(false);
+        return true;
+      }
+      if (editingNav) {
+        setEditingNav(false);
+        return true;
+      }
+      if (tabHistoryRef.current.length > 0) {
+        const prev = tabHistoryRef.current.pop()!;
+        navigateTab(prev, false);
+        return true;
+      }
+      if (activeTab !== 'dashboard') {
+        navigateTab('dashboard', false);
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete win.__jouleHandleBack;
+    };
+  });
 
   const anySheetOpen =
     searchOpen ||

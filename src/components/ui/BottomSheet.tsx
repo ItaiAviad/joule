@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { renderMiddotText } from './MiddotText';
 
 interface BottomSheetProps {
@@ -110,6 +111,8 @@ export function BottomSheet({
   } | null>(null);
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
+
+  useBackHandler(open, () => onBackOrCloseRef.current());
 
   useEffect(() => {
     if (open) {

@@ -36,7 +36,24 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
     deleteFoodLog,
     copyFoodLogsToDate,
   } = useAppStore();
-  const [showAllHours, setShowAllHours] = useState(false);
+  const [showAllHours, setShowAllHoursState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('joule:logShowAllHours') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setShowAllHours = (next: boolean | ((prev: boolean) => boolean)) => {
+    setShowAllHoursState((prev) => {
+      const val = typeof next === 'function' ? next(prev) : next;
+      try {
+        localStorage.setItem('joule:logShowAllHours', val ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return val;
+    });
+  };
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
 
