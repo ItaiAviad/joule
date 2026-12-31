@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
+import { flingExit, smoothVelocity } from '@/core/motion';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { renderMiddotText } from './MiddotText';
 
@@ -33,6 +34,13 @@ type SheetStackEntry = {
 
 let nextSheetId = 1;
 const sheetStack: SheetStackEntry[] = [];
+
+// Sheets are portaled as siblings, so DOM order (mount order) used to decide
+// which one painted on top: a pre-mounted sheet opened later could appear
+// *behind* the sheet that launched it. Each sheet now takes the next layer when
+// it opens, so the most recently opened sheet is always on top.
+const BASE_Z = 50;
+let openLayers = 0;
 let listenersAttached = false;
 
 function ensureGlobalListeners() {
@@ -72,6 +80,7 @@ export function BottomSheet({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const footerRef = useRef<HTMLDivElement | null>(null);
   const dismissedByDrag = useRef(false);
+  const exitMs = useRef(EXIT_MS);
   const handleDragged = useRef(false);
 
   // Pre-warm offscreen right after initial paint without slowing cold startup
@@ -285,6 +294,7 @@ export function BottomSheet({
     dismissFocusAndKeyboard();
 
     if (!dismissedByDrag.current) {
+      exitMs.current = EXIT_MS;
       sheet.style.transition = EXIT_TRANSITION;
       sheet.style.transform = 'translate3d(0, 100%, 0)';
       backdrop.style.transition = `opacity ${EXIT_MS}ms ease-out`;
@@ -299,7 +309,7 @@ export function BottomSheet({
         container.style.visibility = 'hidden';
         container.style.pointerEvents = 'none';
       }
-    }, EXIT_MS);
+    }, exitMs.current);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, isMounted]);
@@ -314,6 +324,16 @@ export function BottomSheet({
     sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
+
+  // Stack above every sheet that is already open (see BASE_Z note)
+  useLayoutEffect(() => {
+    if (!open) return;
+    const layer = ++openLayers;
+    if (containerRef.current) containerRef.current.style.zIndex = String(BASE_Z + layer);
+    return () => {
+      openLayers = Math.max(0, openLayers - 1);
+    };
+  }, [open]);
 
   // Register in shared sheet stack for Escape key
   useEffect(() => {
@@ -371,17 +391,21 @@ export function BottomSheet({
     // 1. Dismiss if pulled well below resting position or flicked down fast
     if (overRest > 68 || (overRest > 16 && s.vy > 0.45) || (!expandable && s.vy > 0.45 && rawDy > 20)) {
       dismissedByDrag.current = true;
-      dismissFocusAndKeyboard();
       haptics.tap();
+      // A finger that paused before lifting has no fling speed left
+      const velocity = performance.now() - s.lastT > 80 ? 0 : s.vy;
+      const { ms, easing } = flingExit((sheet?.offsetHeight ?? 600) - currentY, velocity);
+      exitMs.current = ms;
       if (sheet) {
-        sheet.style.transition = EXIT_TRANSITION;
+        sheet.style.transition = `transform ${ms}ms ${easing}`;
         sheet.style.transform = 'translate3d(0, 100%, 0)';
       }
       if (backdrop) {
-        backdrop.style.transition = `opacity ${EXIT_MS}ms ease-out`;
+        backdrop.style.transition = `opacity ${ms}ms linear`;
         backdrop.style.opacity = '0';
       }
-      onClose();
+      // Let the compositor start the exit before React re-renders the app
+      requestAnimationFrame(() => requestAnimationFrame(() => onClose()));
       return;
     }
 
@@ -441,7 +465,7 @@ export function BottomSheet({
     if (!s) return;
     const now = performance.now();
     const dt = Math.max(1, now - s.lastT);
-    s.vy = (e.clientY - s.lastY) / dt;
+    s.vy = smoothVelocity(s.vy, e.clientY - s.lastY, dt);
     s.lastY = e.clientY;
     s.lastT = now;
 
@@ -491,7 +515,7 @@ export function BottomSheet({
     }
     const now = performance.now();
     const dt = Math.max(1, now - s.lastT);
-    s.vy = (touch.clientY - s.lastY) / dt;
+    s.vy = smoothVelocity(s.vy, touch.clientY - s.lastY, dt);
     s.lastY = touch.clientY;
     s.lastT = now;
 

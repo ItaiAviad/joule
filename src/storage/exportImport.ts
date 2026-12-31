@@ -23,6 +23,7 @@ export function parseImportPayload(raw: string): JouleExportPayload {
     customFoods: parsed.customFoods ?? [],
     recipes: parsed.recipes ?? [],
     cachedFoods: parsed.cachedFoods ?? [],
+    lastPortions: parsed.lastPortions ?? {},
   };
 }
 

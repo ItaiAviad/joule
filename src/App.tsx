@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import { handleBackStack } from '@/core/backStack';
+import { currentTimeSlot } from '@/core/dates';
+import { buildLogEntry } from '@/core/portions';
 import { DEFAULT_PINNED_TABS } from '@/types/dashboard';
 import { DateHeader } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
@@ -10,7 +12,7 @@ import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
 import type { SettingsSection } from '@/components/settings/SettingsView';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { PlusButtonAction } from '@/types/biometric';
-import type { FoodItem } from '@/types/nutrition';
+import type { FoodItem, LastPortion } from '@/types/nutrition';
 
 const loadNutrientsView = () =>
   import('@/components/dashboard/NutrientsView').then((m) => ({ default: m.NutrientsView }));
@@ -73,8 +75,20 @@ function prewarmLazyChunks() {
 }
 
 export function App() {
-  const { hydrated, bootCached, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } =
-    useAppStore();
+  const {
+    hydrated,
+    bootCached,
+    hydrate,
+    profile,
+    selectedDate,
+    customFoods,
+    recipes,
+    cachedFoods,
+    cacheFood,
+    addFoodLog,
+    deleteFoodLog,
+    rememberPortion,
+  } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
   const tabHistoryRef = useRef<AppTab[]>([]);
@@ -114,6 +128,10 @@ export function App() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [customFoodOpen, setCustomFoodOpen] = useState(false);
   const [customFoodBarcode, setCustomFoodBarcode] = useState('');
+  const [customFoodPrefill, setCustomFoodPrefill] =
+    useState<Pick<FoodItem, 'name' | 'nameHe' | 'brand'> | null>(null);
+  const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
+  const barcodeBusyRef = useRef<string | null>(null);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [portionReturnToSearch, setPortionReturnToSearch] = useState(false);
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
@@ -126,6 +144,7 @@ export function App() {
   const [settingsResetTick, setSettingsResetTick] = useState(0);
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastAction, setToastAction] = useState<{ label: string; run: () => void } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [prewarmReady, setPrewarmReady] = useState(false);
 
@@ -455,10 +474,43 @@ export function App() {
     };
   }, [hydrated]);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, action?: { label: string; run: () => void }) => {
     setToast(msg);
+    setToastAction(action ?? null);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
+    // Actionable toasts (Undo) stay up a little longer
+    toastTimerRef.current = window.setTimeout(() => setToast(null), action ? 4200 : 2200);
+  };
+
+  const openNewFood = (barcode = '', prefill: typeof customFoodPrefill = null) => {
+    setEditingFood(null);
+    setCustomFoodBarcode(barcode);
+    setCustomFoodPrefill(prefill);
+    setCustomFoodOpen(true);
+  };
+
+  const openEditFood = (food: FoodItem) => {
+    setCustomFoodBarcode('');
+    setCustomFoodPrefill(null);
+    setEditingFood(food);
+    setCustomFoodOpen(true);
+  };
+
+  /** Swipe-right quick log: last/default portion at the hour being logged, with Undo */
+  const quickLogFood = async (food: FoodItem, portion: LastPortion) => {
+    const slot = currentTimeSlot();
+    const entry = buildLogEntry(food, portion, {
+      date: selectedDate,
+      hour: logHour ?? slot.hour,
+      minute: logHour !== undefined && logHour !== slot.hour ? 0 : slot.minute,
+    });
+    await addFoodLog(entry);
+    await cacheFood(food);
+    await rememberPortion(food.id, portion);
+    showToast('Logged', {
+      label: 'Undo',
+      run: () => void deleteFoodLog(entry.id),
+    });
   };
 
   const handlePlusAction = (action: PlusButtonAction) => {
@@ -478,19 +530,38 @@ export function App() {
   };
 
   const handleBarcodeDetected = async (code: string) => {
+    // Scanners can report the same code several times before the sheet closes
+    if (barcodeBusyRef.current === code) return;
+    barcodeBusyRef.current = code;
     setBarcodeOpen(false);
-    showToast(`Looking up ${code}...`);
-    const { lookupBarcodeUnified } = await import('@/providers/registry');
-    const found = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
-    if (found) {
-      await cacheFood(found);
-      setPortionReturnToSearch(searchOpen);
-      setSelectedFood(found);
+    showToast('Searching…');
+    try {
+      const { lookupBarcodeUnified } = await import('@/providers/registry');
+      const result = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
       setToast(null);
-    } else {
-      setCustomFoodBarcode(code);
-      setCustomFoodOpen(true);
-      showToast(`Barcode ${code} not found`);
+      if (result.status === 'found' && result.food) {
+        // Persist remote hits so the next scan of this product is instant and offline
+        await cacheFood(result.food);
+        setPortionReturnToSearch(searchOpen);
+        setSelectedFood(result.food);
+        setToast(null);
+      } else if (result.status === 'invalid') {
+        showToast('Barcode not valid');
+      } else {
+        // Unknown or partial product: create it once (label scan pre-fills the values)
+        // and it stays bound to this barcode locally.
+        openNewFood(
+          result.barcode,
+          result.food
+            ? { name: result.food.name, nameHe: result.food.nameHe, brand: result.food.brand }
+            : null
+        );
+        // "Not found" needs no toast: the New Food form that opens says so
+        if (result.status === 'offline') showToast('Offline');
+        else if (result.status === 'incomplete') showToast('No nutrition data');
+      }
+    } finally {
+      barcodeBusyRef.current = null;
     }
   };
 
@@ -509,10 +580,7 @@ export function App() {
               setLogHour(undefined);
               setQuickAddOpen(true);
             },
-            onOpenCustomFood: () => {
-              setCustomFoodBarcode('');
-              setCustomFoodOpen(true);
-            },
+            onOpenCustomFood: () => openNewFood(),
             onOpenWeighIn: () => setQuickWeighInOpen(true),
             onOpenNutrients: (key) => {
               setFocusNutrient(key ?? null);
@@ -638,11 +706,17 @@ export function App() {
             type="button"
             onClick={() => {
               haptics.tap();
+              toastAction?.run();
               setToast(null);
             }}
-            className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium text-zinc-100 active:scale-95"
+            className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-[80] flex w-max max-w-[88vw] -translate-x-1/2 items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium text-zinc-100 active:scale-95"
           >
-            {toast}
+            <span dir="auto" className="truncate">
+              {toast}
+            </span>
+            {toastAction && (
+              <span className="shrink-0 font-semibold text-[#C4B5FD]">{toastAction.label}</span>
+            )}
           </button>
         )}
 
@@ -667,10 +741,9 @@ export function App() {
             onOpenQuickAdd={() => {
               setQuickAddOpen(true);
             }}
-            onOpenCustomFood={() => {
-              setCustomFoodBarcode('');
-              setCustomFoodOpen(true);
-            }}
+            onOpenCustomFood={() => openNewFood()}
+            onQuickLog={(food, portion) => void quickLogFood(food, portion)}
+            onEditFood={openEditFood}
           />
         )}
 
@@ -705,6 +778,7 @@ export function App() {
               setSearchResetKey((k) => k + 1);
               showToast('Logged');
             }}
+            onEditFood={openEditFood}
           />
         )}
 
@@ -726,15 +800,26 @@ export function App() {
           <CustomFoodSheet
             open={customFoodOpen}
             initialBarcode={customFoodBarcode}
-            onClose={() => setCustomFoodOpen(false)}
+            initialFood={editingFood}
+            prefill={customFoodPrefill}
+            onClose={() => {
+              setCustomFoodOpen(false);
+              setEditingFood(null);
+            }}
             onSaved={(food) => {
               setCustomFoodOpen(false);
-              setSearchOpen(false);
-              setSearchResetKey((k) => k + 1);
-              showToast(`Saved ${food.name}`);
+              if (editingFood) {
+                // Editing in place: stay where the user was, with the corrected food
+                setEditingFood(null);
+                if (selectedFood?.id === food.id) setSelectedFood(food);
+              } else {
+                setSearchOpen(false);
+                setSearchResetKey((k) => k + 1);
+              }
             }}
             onSaveAndLog={(food) => {
               setCustomFoodOpen(false);
+              setEditingFood(null);
               setPortionReturnToSearch(searchOpen);
               setSelectedFood(food);
             }}

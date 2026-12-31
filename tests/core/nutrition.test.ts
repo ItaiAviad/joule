@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { displayAmount,
   computeRecipeNutrition,
   estimateCaloriesFromMacros,
   scaleNutrients,
@@ -62,5 +62,11 @@ describe('nutrition math', () => {
     expect(total.calories).toBe(550);
     expect(total.protein).toBe(50);
     expect(estimateCaloriesFromMacros(30, 40, 10)).toBe(370);
+  });
+});
+
+describe('displayAmount', () => {
+  it('shows whole numbers but keeps one decimal below 1', () => {
+    expect([25.2, 3.5, 1.04, 0.44, 0.97, 0].map(displayAmount)).toEqual([25, 4, 1, 0.4, 1, 0]);
   });
 });

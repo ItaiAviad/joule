@@ -30,3 +30,10 @@ coverage/
 # Mobile / Capacitor (future)
 android/
 ios/
+
+# On-device OCR runtime (synced from node_modules by scripts/sync-ocr-assets.mjs)
+public/ocr/
+
+# Cloudflare Worker local state
+worker/.wrangler/
+worker/node_modules/

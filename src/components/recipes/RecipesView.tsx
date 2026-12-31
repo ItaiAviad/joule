@@ -122,12 +122,13 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
 
   const handleIngBarcodeDetected = async (code: string) => {
     setIngBarcodeOpen(false);
-    const found = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
-    if (found) {
-      openPickIngredient(found, false);
+    const result = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
+    if (result.status === 'found' && result.food) {
+      openPickIngredient(result.food, false);
       return;
     }
-    setIngCustomBarcode(code);
+    if (result.status === 'invalid') return;
+    setIngCustomBarcode(result.barcode);
     setIngCustomOpen(true);
   };
 

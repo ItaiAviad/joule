@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { DEFAULT_PROFILE, DEFAULT_TARGETS, type StorageAdapter } from '@/storage/adapter';
 import { DEFAULT_DASHBOARD_LAYOUT, type WidgetLayoutItem } from '@/types/dashboard';
 import { toDateKey } from '@/core/dates';
-import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
+import { barcodeKey, cleanBarcode } from '@/core/barcode';
+import { foodKey, selectCacheEvictions } from '@/core/foodDb';
+import { APP_CONFIG } from '@/config/app';
+import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
 
@@ -27,6 +30,8 @@ interface AppState {
   customFoods: FoodItem[];
   recipes: Recipe[];
   cachedFoods: FoodItem[];
+  /** Last logged portion (amount + unit) per food id */
+  lastPortions: Record<string, LastPortion>;
 
   hydrate: () => Promise<void>;
   setSelectedDate: (date: string) => void;
@@ -49,6 +54,9 @@ interface AppState {
   deleteRecipe: (id: string) => Promise<void>;
 
   cacheFood: (food: FoodItem) => Promise<void>;
+  /** Merge foods from a foods database file into the local cache; returns how many were added */
+  importFoods: (foods: FoodItem[]) => Promise<number>;
+  rememberPortion: (foodId: string, portion: LastPortion) => Promise<void>;
 
   exportBackup: () => Promise<JouleExportPayload>;
   importBackup: (payload: JouleExportPayload) => Promise<void>;
@@ -125,6 +133,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   customFoods: [],
   recipes: [],
   cachedFoods: [],
+  lastPortions: {},
 
   async hydrate() {
     if (get().hydrated) return;
@@ -209,10 +218,34 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   async upsertCustomFood(food) {
-    set((s) => ({
-      customFoods: [food, ...s.customFoods.filter((f) => f.id !== food.id)],
-    }));
-    await (await getStorageAdapter()).putCustomFood(food);
+    const clean: FoodItem = { ...food, barcode: cleanBarcode(food.barcode) || undefined };
+    const bc = barcodeKey(clean.barcode);
+    const prev = get();
+    // A barcode identifies exactly one food: the saved record takes it over from
+    // any other custom food, and replaces cached copies with the same id/barcode.
+    const rebound = bc
+      ? prev.customFoods
+          .filter((f) => f.id !== clean.id && barcodeKey(f.barcode) === bc)
+          .map((f) => ({ ...f, barcode: undefined }))
+      : [];
+    const reboundIds = new Set(rebound.map((f) => f.id));
+    const shadowed = prev.cachedFoods.filter(
+      (f) => f.id === clean.id || (bc !== '' && barcodeKey(f.barcode) === bc)
+    );
+    const shadowedIds = new Set(shadowed.map((f) => f.id));
+    set({
+      customFoods: [
+        clean,
+        ...prev.customFoods
+          .filter((f) => f.id !== clean.id)
+          .map((f) => (reboundIds.has(f.id) ? { ...f, barcode: undefined } : f)),
+      ],
+      cachedFoods: prev.cachedFoods.filter((f) => !shadowedIds.has(f.id)),
+    });
+    const adapter = await getStorageAdapter();
+    await adapter.putCustomFood(clean);
+    await Promise.all(rebound.map((f) => adapter.putCustomFood(f)));
+    await adapter.deleteCachedFoods([...shadowedIds]);
   },
 
   async deleteCustomFood(id) {
@@ -233,11 +266,78 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   async cacheFood(food) {
-    if (food.isCustom || food.isRecipe) return;
-    set((s) => ({
-      cachedFoods: [food, ...s.cachedFoods.filter((f) => f.id !== food.id)].slice(0, 200),
-    }));
-    await (await getStorageAdapter()).putCachedFood(food);
+    // Custom foods and recipes have their own tables; untouched bundled seed
+    // foods are always available, so caching a copy would only go stale.
+    if (food.isCustom || food.isRecipe || food.source === 'recipe' || food.incomplete) return;
+    if (food.id.startsWith('seed:') && !food.userEdited) return;
+    const prev = get();
+    const key = foodKey(food);
+    // The user's own record for this id/barcode always wins over a remote copy
+    if (prev.customFoods.some((f) => f.id === food.id || foodKey(f) === key)) return;
+
+    const existing = prev.cachedFoods.find((f) => f.id === food.id || foodKey(f) === key);
+    if (existing?.userEdited && !food.userEdited) return;
+    const record: FoodItem = {
+      ...food,
+      barcode: cleanBarcode(food.barcode) || undefined,
+      origin: food.origin ?? existing?.origin,
+    };
+    const replacedIds = prev.cachedFoods
+      .filter((f) => f.id !== record.id && foodKey(f) === key)
+      .map((f) => f.id);
+    const next = [record, ...prev.cachedFoods.filter((f) => f.id !== record.id && foodKey(f) !== key)];
+
+    const loggedIds = new Set(prev.foodLogs.map((l) => l.foodId));
+    const evicted = selectCacheEvictions(next, APP_CONFIG.defaults.cachedFoodsCap, (f) =>
+      loggedIds.has(f.id)
+    );
+    const evictedIds = new Set(evicted.map((f) => f.id));
+    set({ cachedFoods: evictedIds.size ? next.filter((f) => !evictedIds.has(f.id)) : next });
+
+    const adapter = await getStorageAdapter();
+    await adapter.putCachedFood(record);
+    await adapter.deleteCachedFoods([...replacedIds, ...evictedIds]);
+  },
+
+  async importFoods(foods) {
+    const prev = get();
+    const taken = new Set<string>();
+    for (const f of prev.customFoods) {
+      taken.add(`id:${f.id}`);
+      taken.add(foodKey(f));
+    }
+    for (const f of prev.cachedFoods) {
+      if (!f.userEdited) continue;
+      taken.add(`id:${f.id}`);
+      taken.add(foodKey(f));
+    }
+    const incoming: FoodItem[] = [];
+    for (const f of foods) {
+      if (taken.has(`id:${f.id}`) || taken.has(foodKey(f))) continue;
+      taken.add(`id:${f.id}`);
+      taken.add(foodKey(f));
+      incoming.push({ ...f, isCustom: undefined, origin: f.origin ?? 'import' });
+    }
+    if (incoming.length === 0) return 0;
+    const incomingIds = new Set(incoming.map((f) => f.id));
+    const incomingKeys = new Set(incoming.map(foodKey));
+    const replaced = prev.cachedFoods.filter(
+      (f) => incomingIds.has(f.id) || incomingKeys.has(foodKey(f))
+    );
+    const replacedIds = new Set(replaced.map((f) => f.id));
+    set({
+      cachedFoods: [...incoming, ...prev.cachedFoods.filter((f) => !replacedIds.has(f.id))],
+    });
+    const adapter = await getStorageAdapter();
+    await adapter.deleteCachedFoods([...replacedIds].filter((id) => !incomingIds.has(id)));
+    await adapter.putCachedFoods(incoming);
+    return incoming.length;
+  },
+
+  async rememberPortion(foodId, portion) {
+    const next = { ...get().lastPortions, [foodId]: portion };
+    set({ lastPortions: next });
+    await (await getStorageAdapter()).saveLastPortions(next);
   },
 
   async exportBackup() {
@@ -263,6 +363,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       customFoods: [],
       recipes: [],
       cachedFoods: [],
+      lastPortions: {},
     });
     writeBootCache(get());
   },

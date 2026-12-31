@@ -1,4 +1,4 @@
-import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from './nutrition';
+import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, Recipe } from './nutrition';
 import type { UserProfile, WeightEntry } from './biometric';
 import type { WidgetLayoutItem } from './dashboard';
 
@@ -14,4 +14,6 @@ export interface JouleExportPayload {
   customFoods: FoodItem[];
   recipes: Recipe[];
   cachedFoods: FoodItem[];
+  /** Last logged portion per food id (optional for backups made before it existed) */
+  lastPortions?: Record<string, LastPortion>;
 }

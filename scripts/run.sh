@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Quiet dev tasks: one line per step, full output only for a step that fails.
+# Usage: scripts/run.sh check | apk | phone | pr <number>
+set -uo pipefail
+cd "$(dirname "$0")/.."
+export JAVA_HOME="${JOULE_JAVA_HOME:-$HOME/Android/jdk}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
+ADB="$ANDROID_HOME/platform-tools/adb"
+APK=android/app/build/outputs/apk/release/app-release.apk
+APP_ID=app.joule.tracker
+LOGS="$(mktemp -d)"
+trap 'rm -rf "$LOGS"' EXIT
+
+step() { # step <name> <command...>
+  local name=$1 start=$SECONDS; shift
+  if "$@" >"$LOGS/$name" 2>&1; then
+    echo "ok   $name ($((SECONDS - start))s)"
+  else
+    echo "FAIL $name"; tail -n 40 "$LOGS/$name"; return 1
+  fi
+}
+
+check() { # typecheck, tests and web build, in parallel
+  local pids=() failed=0 pid
+  step typecheck npm run -s typecheck & pids+=($!)
+  step test npm test -s & pids+=($!)
+  step build npm run -s build & pids+=($!)
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  return "$failed"
+}
+
+apk() {
+  check && step sync npx cap sync android &&
+    step gradle ./android/gradlew -p android --parallel --build-cache assembleRelease
+}
+
+phone() {
+  [ "$("$ADB" get-state 2>/dev/null)" = device ] ||
+    { echo "FAIL no single authorized phone on adb (USB debugging on?)"; return 1; }
+  # -r keeps the app's data
+  apk && step install "$ADB" install -r "$APK" &&
+    step launch launch
+}
+
+launch() { # the service worker serves the old bundle on the first start, so start twice
+  "$ADB" shell am start -W -n "$APP_ID/.MainActivity" && sleep 6 &&
+    "$ADB" shell am force-stop "$APP_ID" &&
+    "$ADB" shell am start -W -n "$APP_ID/.MainActivity"
+}
+
+pr() { # check out a PR and test it; never merges. Runs the PR's code.
+  [ -n "${1:-}" ] || { echo "usage: npm run pr -- <number>"; return 1; }
+  [ -z "$(git status --porcelain)" ] || { echo "FAIL working tree not clean"; return 1; }
+  gh pr view "$1" --json title,author,mergeStateStatus,reviewDecision,additions,deletions \
+    --jq '"\(.title) by \(.author.login) +\(.additions) -\(.deletions) \(.mergeStateStatus) \(.reviewDecision)"' &&
+    step checkout gh pr checkout "$1" &&
+    step deps npm ci --ignore-scripts && check
+}
+
+case "${1:-}" in
+  check | apk | phone | pr) "$@" ;;
+  *) echo "usage: scripts/run.sh check | apk | phone | pr <number>"; exit 1 ;;
+esac

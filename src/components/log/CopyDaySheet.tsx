@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
-import { sumLogEntries } from '@/core/nutrition';
+import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -192,7 +192,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                           >
                             P
                           </span>
-                          {entry.nutrients.protein}
+                          {displayAmount(entry.nutrients.protein)}
                         </span>
                         <span className="text-zinc-300">
                           <span
@@ -201,7 +201,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                           >
                             C
                           </span>
-                          {entry.nutrients.carbs}
+                          {displayAmount(entry.nutrients.carbs)}
                         </span>
                         <span className="text-zinc-300">
                           <span
@@ -210,7 +210,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                           >
                             F
                           </span>
-                          {entry.nutrients.fat}
+                          {displayAmount(entry.nutrients.fat)}
                         </span>
                       </div>
                     </div>

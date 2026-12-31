@@ -16,7 +16,7 @@ interface ActivityControlsProps {
   workouts: number;
   onChangeSteps: (steps: number) => void;
   onChangeWorkouts: (workouts: number) => void;
-  accent?: 'orange' | 'violet';
+  accent?: 'energy' | 'violet';
 }
 
 export function ActivityControls({
@@ -41,10 +41,10 @@ export function ActivityControls({
   }, [presetsOpen]);
 
   const activePresetCls =
-    accent === 'orange' ? 'bg-[#FF8A3D] text-black' : 'bg-[#7C6CF6] text-white';
+    accent === 'energy' ? 'bg-[#FB7299] text-black' : 'bg-[#7C6CF6] text-white';
   const focusRingCls =
-    accent === 'orange'
-      ? 'focus-within:ring-[#FF8A3D]/50'
+    accent === 'energy'
+      ? 'focus-within:ring-[#FB7299]/50'
       : 'focus-within:ring-[#7C6CF6]/60';
 
   return (

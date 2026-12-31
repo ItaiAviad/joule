@@ -10,9 +10,9 @@ interface TargetsSheetProps {
 }
 
 const MACRO_FIELDS = [
-  { key: 'protein', label: 'Protein', unit: 'g', color: 'text-[#38BDF8]' },
-  { key: 'carbs', label: 'Carbs', unit: 'g', color: 'text-[#10E5A5]' },
-  { key: 'fat', label: 'Fat', unit: 'g', color: 'text-[#FFB82E]' },
+  { key: 'protein', label: 'Protein', unit: 'g', color: 'text-[#FF7D6E]' },
+  { key: 'carbs', label: 'Carbs', unit: 'g', color: 'text-[#3DDC97]' },
+  { key: 'fat', label: 'Fat', unit: 'g', color: 'text-[#FFC53D]' },
 ] as const;
 
 function calcMacroCalories(protein: number, carbs: number, fat: number): number {
@@ -51,7 +51,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
           {/* Calories: auto-calculated from P/C/F (still manually overridable) */}
           <div className="col-span-2">
             <div className="flex items-center justify-between">
-              <label className="text-[0.7rem] font-semibold tracking-wider text-[#FF8A3D] uppercase">
+              <label className="text-[0.7rem] font-semibold tracking-wider text-[#5EA2FF] uppercase">
                 Calories
               </label>
               <button
@@ -63,7 +63,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                   haptics.tap();
                   void updateTargets({ ...targets, calories: autoKcal });
                 }}
-                className={`tabular rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold text-[#FF8A3D] transition-opacity hover:bg-[#FF8A3D]/15 ${
+                className={`tabular rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold text-[#5EA2FF] transition-opacity hover:bg-[#5EA2FF]/15 ${
                   isManualKcal ? 'opacity-100' : 'pointer-events-none opacity-0'
                 }`}
               >

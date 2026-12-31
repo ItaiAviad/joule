@@ -1,53 +1,47 @@
+import { ProgressTrack } from './ProgressTrack';
+
 interface MacroBarProps {
   label: string;
   value: number;
   target?: number;
   unit?: string;
   color: string;
-  compact?: boolean;
+  /** Column layout for narrow side-by-side bars: colored label above a larger value */
+  stacked?: boolean;
 }
 
-export function MacroBar({
-  label,
-  value,
-  target,
-  unit = 'g',
-  color,
-  compact = false,
-}: MacroBarProps) {
+export function MacroBar({ label, value, target, unit = 'g', color, stacked = false }: MacroBarProps) {
   const hasTarget = target != null && target > 0;
-  const safeTarget = hasTarget ? target : 1;
-  const pct = hasTarget ? Math.min(100, Math.round((value / safeTarget) * 100)) : 0;
-  const over = hasTarget && value > safeTarget;
+  const excess = hasTarget ? Math.round(value) - Math.round(target) : 0;
+
+  const amount = (
+    <span
+      className={`tabular font-semibold whitespace-nowrap text-zinc-100 ${stacked ? 'block text-[0.94rem] leading-none tracking-tight' : 'text-xs'}`}
+    >
+      {Math.round(value)}
+      <span className={`font-normal text-zinc-400 ${stacked ? 'ml-px text-[0.66rem]' : ''}`}>
+        {hasTarget ? `${stacked ? '/' : ' / '}${Math.round(target)}${unit}` : ` ${unit}`}
+      </span>
+    </span>
+  );
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className={`${compact ? 'text-[0.76rem]' : 'text-xs'} font-medium text-zinc-400`}>
-          {label}
-        </span>
-        <span className={`tabular ${compact ? 'text-xs' : 'text-xs'} font-medium text-zinc-200`}>
-          {Math.round(value)}
-          {hasTarget ? (
-            <span className="font-normal text-zinc-500">
-              {' '}
-              / {Math.round(target)}
-              {unit}
+    <div className={`min-w-0 ${stacked ? 'space-y-2' : 'space-y-1.5'}`}>
+      <div className={stacked ? 'space-y-2' : 'flex items-baseline justify-between gap-2'}>
+        <span
+          className={`flex min-w-0 items-baseline gap-1 ${stacked ? 'text-[0.74rem] leading-none font-semibold' : 'text-[0.76rem] font-medium text-zinc-400'}`}
+          style={stacked ? { color } : undefined}
+        >
+          <span className={stacked ? 'whitespace-nowrap' : 'truncate'}>{label}</span>
+          {excess > 0 && (
+            <span className="tabular shrink-0 font-semibold text-zinc-200">
+              +{excess}
             </span>
-          ) : (
-            <span className="ml-0.5 font-normal text-zinc-500">{unit}</span>
           )}
         </span>
+        {amount}
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-        <div
-          className="h-full rounded-full transition-[width] duration-150 ease-out"
-          style={{
-            width: `${pct}%`,
-            backgroundColor: over ? '#FB7185' : color,
-          }}
-        />
-      </div>
+      <ProgressTrack value={value} target={target} color={color} />
     </div>
   );
 }

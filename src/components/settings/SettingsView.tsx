@@ -27,6 +27,8 @@ import {
   parseImportPayload,
 } from '@/storage/exportImport';
 import { toDateKey } from '@/core/dates';
+import { buildFoodsDatabase, isFoodsDatabaseFile, parseFoodsDatabase } from '@/core/foodDb';
+import { COLLECTED_FOODS } from '@/data/collectedFoods';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
@@ -68,6 +70,7 @@ export function SettingsView({
     updateProfile,
     exportBackup,
     importBackup,
+    importFoods,
     resetAllData,
   } = useAppStore();
 
@@ -132,7 +135,7 @@ export function SettingsView({
       JSON.stringify(data, null, 2),
       'application/json'
     );
-    flash('Exported full JSON backup');
+    flash('Exported');
   };
 
   const handleExportMarkdown = async () => {
@@ -143,14 +146,29 @@ export function SettingsView({
       buildLlmMarkdownExport(data),
       'text/markdown'
     );
-    flash('Exported LLM / human Markdown report');
+    flash('Exported');
   };
 
   const handleExportCsv = async () => {
     haptics.tap();
     const data = await exportBackup();
     downloadTextFile(`joule-food-logs-${toDateKey()}.csv`, buildFoodLogsCsv(data), 'text/csv');
-    flash('Exported CSV');
+    flash('Exported');
+  };
+
+  // Foods-only export: custom foods + collected lookups merged over the foods already
+  // bundled in this build, ready to replace src/data/collectedFoods.json in the repo.
+  const handleExportFoods = async () => {
+    haptics.tap();
+    const { customFoods, cachedFoods } = useAppStore.getState();
+    const file = buildFoodsDatabase({
+      appName: APP_CONFIG.name,
+      customFoods,
+      cachedFoods,
+      bundledFoods: COLLECTED_FOODS,
+    });
+    downloadTextFile('collectedFoods.json', JSON.stringify(file, null, 2) + '\n', 'application/json');
+    flash(`Exported ${file.foods.length} foods`);
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,11 +176,19 @@ export function SettingsView({
     if (!file) return;
     try {
       const text = await file.text();
+      const parsed = JSON.parse(text) as unknown;
+      if (isFoodsDatabaseFile(parsed)) {
+        // A foods database merges into the local foods; nothing else is touched
+        const added = await importFoods(parseFoodsDatabase(parsed));
+        haptics.success();
+        flash(added > 0 ? `Added ${added} foods` : 'No new foods');
+        return;
+      }
       await importBackup(parseImportPayload(text));
       haptics.success();
       flash('Backup restored');
-    } catch (err) {
-      flash(`Import failed: ${err instanceof Error ? err.message : 'Invalid file'}`);
+    } catch {
+      flash('Import failed');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -263,6 +289,22 @@ export function SettingsView({
             </span>
             <Download className="h-4 w-4 text-zinc-500" />
           </button>
+          <button
+            type="button"
+            onClick={() => void handleExportFoods()}
+            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/[0.02]"
+          >
+            <span className="flex items-center gap-2.5">
+              <Database className="h-4 w-4 text-amber-300" />
+              <span>
+                Export Foods Database (JSON)
+                <span className="mt-0.5 block text-[0.7rem] font-normal text-zinc-500">
+                  Foods only · no logs, weight or profile
+                </span>
+              </span>
+            </span>
+            <Download className="h-4 w-4 text-zinc-500" />
+          </button>
           <input
             ref={fileInputRef}
             type="file"
@@ -277,7 +319,7 @@ export function SettingsView({
           >
             <span className="flex items-center gap-2.5">
               <Upload className="h-4 w-4 text-sky-400" />
-              Import JSON Backup
+              Import Backup or Foods Database
             </span>
             <ChevronRight className="h-4 w-4 text-zinc-500" />
           </button>
@@ -289,7 +331,7 @@ export function SettingsView({
             if (window.confirm('Delete all local data? Export a JSON backup first.')) {
               haptics.delete();
               void resetAllData();
-              flash('All local data cleared');
+              flash('Data cleared');
             }
           }}
           className="glass-btn-rose flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-medium text-rose-300 active:scale-[0.99]"

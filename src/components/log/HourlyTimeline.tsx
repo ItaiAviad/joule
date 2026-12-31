@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock, Copy, Plus } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
-import { sumLogEntries } from '@/core/nutrition';
+import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import { showsAllLogHours } from './logPrefs';
 import { CopyDaySheet } from './CopyDaySheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
@@ -31,29 +32,11 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
     selectedDate,
     targets,
     profile,
-    updateProfile,
     addFoodLog,
     deleteFoodLog,
     copyFoodLogsToDate,
   } = useAppStore();
-  const [showAllHours, setShowAllHoursState] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('joule:logShowAllHours') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const setShowAllHours = (next: boolean | ((prev: boolean) => boolean)) => {
-    setShowAllHoursState((prev) => {
-      const val = typeof next === 'function' ? next(prev) : next;
-      try {
-        localStorage.setItem('joule:logShowAllHours', val ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      return val;
-    });
-  };
+  const showAllHours = showsAllLogHours(profile);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
 
@@ -175,11 +158,13 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
   const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
   const pinnedExtras = profile.pinnedLogNutrients ?? [];
+  const showHourTotals = profile.showHourTotals !== false;
+  const rowSwipeActions = profile.logRowSwipeActions !== false;
 
   return (
     <div className="space-y-4">
       {/* MacroFactor-style Macro Ribbon: crisp white numbers, tinted squircle tiles + inset progress bars */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-[1.28fr_1fr_1fr_1fr] gap-2">
         {[
           {
             key: 'calories' as const,
@@ -191,7 +176,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'kcal',
             pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
             color: accents.calories,
-            tileCls: 'glass-tile-coral',
+            tileCls: 'glass-tile-sky',
           },
           {
             key: 'protein' as const,
@@ -203,7 +188,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'g',
             pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
             color: accents.protein,
-            tileCls: 'glass-tile-sky',
+            tileCls: 'glass-tile-coral',
           },
           {
             key: 'carbs' as const,
@@ -237,14 +222,15 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               haptics.tap();
               onOpenNutrients();
             }}
-            className={`${tile.tileCls} flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left active:scale-95`}
+            className={`${tile.tileCls} flex min-w-0 flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left active:scale-95`}
           >
             <div className="truncate text-[0.7rem] font-semibold tracking-wide text-zinc-400">
               {tile.short}
             </div>
-            <div className="tabular mt-1 truncate text-[0.95rem] leading-none font-semibold text-white">
-              {tile.value}
-              <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">{tile.unit}</span>
+            {/* Value never truncates: the unit is kept whole next to the number */}
+            <div className="tabular mt-1 flex items-baseline gap-0.5 text-[0.95rem] leading-none font-semibold whitespace-nowrap text-white">
+              <span>{tile.value}</span>
+              <span className="text-[0.68rem] font-normal text-zinc-400">{tile.unit}</span>
             </div>
             <div className="tabular mt-1 truncate text-[0.7rem] font-medium text-zinc-400">
               {tile.sub}
@@ -264,7 +250,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
         <div className="flex flex-wrap gap-2">
           {pinnedExtras.map((key) => {
             const meta = EXTRA_NUTRIENT_META[key];
-            const val = totals[key] ?? 0;
+            const val = displayAmount(totals[key] ?? 0);
             const isFiber = key === 'fiber';
             return (
               <button
@@ -299,57 +285,27 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
           <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
             Timeline
           </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setCopyOpen(true);
-              }}
-              aria-label="Copy from another day"
-              title="Copy from another day"
-              className="glass-btn flex h-7 w-7 items-center justify-center rounded-lg text-zinc-300 active:scale-95 hover:text-white"
-            >
-              <Copy className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                void updateProfile({ showExactLogTime: !profile.showExactLogTime });
-              }}
-              aria-label="Toggle exact timestamps"
-              title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
-              className={`flex h-7 w-7 items-center justify-center rounded-lg active:scale-95 ${
-                profile.showExactLogTime
-                  ? 'glass-pill-violet'
-                  : 'glass-btn text-zinc-300 hover:text-white'
-              }`}
-            >
-              <Clock className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setShowAllHours((v) => !v);
-              }}
-              className={`h-7 rounded-lg px-2 text-[0.76rem] font-medium active:scale-95 ${
-                showAllHours
-                  ? 'glass-pill-violet'
-                  : 'glass-btn text-zinc-300 hover:text-white'
-              }`}
-            >
-              24h
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setCopyOpen(true);
+            }}
+            aria-label="Copy from another day"
+            title="Copy from another day"
+            className="glass-btn flex h-7 w-7 items-center justify-center rounded-lg text-zinc-300 active:scale-95 hover:text-white"
+          >
+            <Copy className="h-3 w-3" />
+          </button>
         </div>
 
         {/* Unified Hourly Rail */}
-        <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
+        <div className="surface-card divide-y divide-white/[0.11] rounded-2xl">
           {hoursToRender.map((h) => {
             const entries = byHour.get(h) ?? [];
             const isDropTarget = movingEntry !== null && hoverHour === h;
+            const hourTotals =
+              showHourTotals && entries.length > 0 ? sumLogEntries(entries) : null;
 
             return (
               <div
@@ -371,6 +327,35 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   >
                     {formatHour(h)}
                   </span>
+                  {hourTotals && (
+                    <span
+                      aria-label={`Hour total ${hourTotals.calories} kcal`}
+                      className="tabular ml-auto flex items-center gap-1.5 text-[0.72rem] text-zinc-400"
+                    >
+                      {/* Fixed-width cells keep every hour aligned, whatever the values */}
+                      <span className="w-[4rem] text-right font-semibold whitespace-nowrap text-zinc-200">
+                        {hourTotals.calories}
+                        <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-500">kcal</span>
+                      </span>
+                      {(
+                        [
+                          ['P', hourTotals.protein, accents.protein],
+                          ['C', hourTotals.carbs, accents.carbs],
+                          ['F', hourTotals.fat, accents.fat],
+                        ] as const
+                      ).map(([letter, value, color]) => (
+                        <span key={letter} className="w-[2.35rem] pl-1 whitespace-nowrap">
+                          <span
+                            style={{ color: `${color}b3` }}
+                            className="inline-block w-[0.7rem] font-medium"
+                          >
+                            {letter}
+                          </span>
+                          {displayAmount(value)}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -395,7 +380,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                       return (
                         <SwipeRow
                           key={entry.id}
-                          disabled={movingEntry !== null}
+                          disabled={movingEntry !== null || !rowSwipeActions}
                           onDelete={() => void deleteFoodLog(entry.id)}
                           onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
                         >
@@ -447,7 +432,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   >
                                     P
                                   </span>
-                                  {entry.nutrients.protein}
+                                  {displayAmount(entry.nutrients.protein)}
                                 </span>
                                 <span className="text-zinc-300">
                                   <span
@@ -456,7 +441,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   >
                                     C
                                   </span>
-                                  {entry.nutrients.carbs}
+                                  {displayAmount(entry.nutrients.carbs)}
                                 </span>
                                 <span className="text-zinc-300">
                                   <span
@@ -465,7 +450,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   >
                                     F
                                   </span>
-                                  {entry.nutrients.fat}
+                                  {displayAmount(entry.nutrients.fat)}
                                 </span>
                               </div>
                             </button>

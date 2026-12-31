@@ -1,7 +1,9 @@
 import { Check } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { ToggleRow } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { showsAllLogHours } from './logPrefs';
 
 interface LogNutrientsPickerSheetProps {
   open: boolean;
@@ -32,10 +34,15 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Log Bar Nutrients">
+    <BottomSheet open={open} onClose={onClose} title="Log Preferences">
       <div className="space-y-4 pb-2">
-        <div className="text-xs font-medium text-zinc-400">
-          {current.length} / 3 pinned
+        <div className="flex items-center justify-between px-0.5">
+          <span className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+            Summary bar nutrients
+          </span>
+          <span className="tabular text-xs font-medium text-zinc-400">
+            {current.length} / 3 pinned
+          </span>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -63,6 +70,38 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
               </button>
             );
           })}
+        </div>
+
+        <div className="space-y-2">
+          <div className="px-0.5 text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+            Timeline
+          </div>
+          <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
+            <ToggleRow
+              label="Hour totals"
+              hint="Show kcal and macros for each hour"
+              checked={profile.showHourTotals !== false}
+              onChange={(v) => void updateProfile({ showHourTotals: v })}
+            />
+            <ToggleRow
+              label="Swipe actions"
+              hint="Swipe to copy or delete"
+              checked={profile.logRowSwipeActions !== false}
+              onChange={(v) => void updateProfile({ logRowSwipeActions: v })}
+            />
+            <ToggleRow
+              label="Exact times"
+              hint="Show the time of each item"
+              checked={Boolean(profile.showExactLogTime)}
+              onChange={(v) => void updateProfile({ showExactLogTime: v })}
+            />
+            <ToggleRow
+              label="All 24 hours"
+              hint="Show empty hours"
+              checked={showsAllLogHours(profile)}
+              onChange={(v) => void updateProfile({ showAllLogHours: v })}
+            />
+          </div>
         </div>
 
         <button

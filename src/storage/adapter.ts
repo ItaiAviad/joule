@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
+import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { WidgetLayoutItem } from '@/types/dashboard';
 import type { JouleExportPayload } from '@/types/export';
@@ -25,6 +25,8 @@ export interface AppSnapshot {
   customFoods: FoodItem[];
   recipes: Recipe[];
   cachedFoods: FoodItem[];
+  /** Last logged portion (amount + unit) per food id */
+  lastPortions: Record<string, LastPortion>;
 }
 
 /**
@@ -51,6 +53,10 @@ export interface StorageAdapter {
   deleteRecipe(id: string): Promise<void>;
 
   putCachedFood(food: FoodItem): Promise<void>;
+  putCachedFoods(foods: FoodItem[]): Promise<void>;
+  deleteCachedFoods(ids: string[]): Promise<void>;
+
+  saveLastPortions(portions: Record<string, LastPortion>): Promise<void>;
 
   exportData(): Promise<JouleExportPayload>;
   importData(payload: JouleExportPayload): Promise<void>;

@@ -1,24 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Clock,
   Loader2,
+  Pencil,
   Plus,
   PlusCircle,
   ScanBarcode,
   Search,
   SlidersHorizontal,
+  Utensils,
   Zap,
 } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { SwipeRow } from '@/components/ui/SwipeRow';
 import {
+  getOwnFoods,
   getRecentAndFrequentFoods,
-  searchLocalInstant,
+  getStapleFoods,
+  rankSearchResults,
   searchRemoteFoods,
 } from '@/providers/registry';
 import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
+import { scaleNutrients } from '@/core/nutrition';
+import { resolveQuickPortion } from '@/core/portions';
 import { useAppStore } from '@/store/useAppStore';
-import type { FoodItem } from '@/types/nutrition';
+import type { FoodItem, LastPortion } from '@/types/nutrition';
 
 interface FoodSearchSheetProps {
   open: boolean;
@@ -30,7 +38,20 @@ interface FoodSearchSheetProps {
   onOpenBarcode: () => void;
   onOpenQuickAdd?: () => void;
   onOpenCustomFood: () => void;
+  /**
+   * Swipe a row right to log it immediately with its last/default portion.
+   * Omit to disable quick-logging (e.g. when picking recipe ingredients).
+   */
+  onQuickLog?: (food: FoodItem, portion: LastPortion) => void;
+  /** Swipe a row left to edit the food. Omit to disable. */
+  onEditFood?: (food: FoodItem) => void;
 }
+
+type Pane = 'suggested' | 'mine';
+const PANES: { id: Pane; label: string }[] = [
+  { id: 'suggested', label: 'Suggested' },
+  { id: 'mine', label: 'My Foods' },
+];
 
 type SearchSection = 'recent' | 'frequent' | 'staples';
 const DEFAULT_SEARCH_SECTIONS: SearchSection[] = ['recent', 'frequent', 'staples'];
@@ -50,13 +71,27 @@ export function FoodSearchSheet({
   onOpenBarcode,
   onOpenQuickAdd,
   onOpenCustomFood,
+  onQuickLog,
+  onEditFood,
 }: FoodSearchSheetProps) {
-  const { customFoods, recipes, cachedFoods, foodLogs, profile, updateProfile } = useAppStore();
+  const { customFoods, recipes, cachedFoods, foodLogs, lastPortions, profile, updateProfile } =
+    useAppStore();
   const [query, setQuery] = useState('');
   const [remoteResults, setRemoteResults] = useState<FoodItem[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [showSectionPicker, setShowSectionPicker] = useState(false);
+  const [pane, setPane] = useState<Pane>('suggested');
+  const [paneDir, setPaneDir] = useState<'left' | 'right'>('left');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const actionRowRef = useRef<HTMLDivElement | null>(null);
+  const paneSwipe = useRef<{ x: number; y: number } | null>(null);
+
+  // The search + actions row scrolls sideways; always present it from its leftmost
+  // position when the sheet opens or closes instead of wherever it was left.
+  useEffect(() => {
+    const el = actionRowRef.current;
+    if (el) el.scrollLeft = 0;
+  }, [open, resetKey]);
 
   useEffect(() => {
     if (!open) {
@@ -88,6 +123,7 @@ export function FoodSearchSheet({
     setRemoteResults([]);
     setLoadingRemote(false);
     setShowSectionPicker(false);
+    setPane('suggested');
   }, [resetKey]);
 
   const visibleSections: SearchSection[] =
@@ -108,10 +144,9 @@ export function FoodSearchSheet({
     [customFoods, recipes, cachedFoods]
   );
 
-  const localResults = useMemo(
-    () => searchLocalInstant(query, localCtx),
-    [query, localCtx]
-  );
+  const staples = useMemo(() => getStapleFoods(localCtx), [localCtx]);
+  const ownFoods = useMemo(() => getOwnFoods(localCtx), [localCtx]);
+  const loggedIds = useMemo(() => new Set(foodLogs.map((l) => l.foodId)), [foodLogs]);
 
   const { recent, frequent } = useMemo(
     () =>
@@ -151,18 +186,19 @@ export function FoodSearchSheet({
     };
   }, [query, open]);
 
-  const combinedResults = useMemo(() => {
-    const seen = new Set(localResults.map((f) => (f.barcode ? `bc:${f.barcode}` : f.id)));
-    const merged = [...localResults];
-    for (const r of remoteResults) {
-      const k = r.barcode ? `bc:${r.barcode}` : r.id;
-      if (!seen.has(k)) {
-        seen.add(k);
-        merged.push(r);
-      }
-    }
-    return merged;
-  }, [localResults, remoteResults]);
+  // One ranked list: local and remote results compete on match quality + ranking
+  // signals, so strong generic/global matches are not buried under local ones.
+  const combinedResults = useMemo(
+    () => rankSearchResults(query, localCtx, remoteResults, loggedIds),
+    [query, localCtx, remoteResults, loggedIds]
+  );
+
+  const switchPane = (next: Pane) => {
+    if (next === pane) return;
+    haptics.tap();
+    setPaneDir(next === 'mine' ? 'left' : 'right');
+    setPane(next);
+  };
 
   const dismissSearchKeyboard = () => {
     searchInputRef.current?.blur();
@@ -173,64 +209,117 @@ export function FoodSearchSheet({
     (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
   };
 
-  const renderFoodRow = (food: FoodItem) => (
-    <button
-      key={food.id}
-      type="button"
-      onClick={() => {
-        dismissSearchKeyboard();
-        haptics.tap();
-        onSelectFood(food);
-      }}
-      className="glass-tile flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left active:scale-[0.99]"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span dir="auto" className="truncate text-sm font-medium text-white">
-            {food.name}
-          </span>
-          {food.source === 'recipe' && (
-            <span className="shrink-0 rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-violet-300 uppercase">
-              Recipe
-            </span>
-          )}
-          {food.source === 'custom' && (
-            <span className="shrink-0 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-emerald-300 uppercase">
-              Custom
-            </span>
-          )}
-        </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-zinc-500">
-          {food.nameHe && (
-            <span dir="rtl" className="truncate">
-              {food.nameHe}
-            </span>
-          )}
-          {food.brand && <span className="truncate">· {food.brand}</span>}
-        </div>
-      </div>
+  const renderFoodRow = (food: FoodItem) => {
+    // Foods logged before show the portion they were last logged with
+    const last = lastPortions[food.id];
+    const shown = last ? resolveQuickPortion(food, last) : null;
+    const n = shown ? scaleNutrients(food.per100g, shown.grams) : food.per100g;
+    const canEdit = Boolean(onEditFood) && !food.isRecipe && food.source !== 'recipe';
 
-      <div className="shrink-0 text-right">
-        <div className="tabular text-sm font-semibold text-white">
-          {food.per100g.calories}
-          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
+    const row = (
+      <button
+        type="button"
+        onClick={() => {
+          dismissSearchKeyboard();
+          haptics.tap();
+          onSelectFood(food);
+        }}
+        className="glass-tile flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left active:scale-[0.99]"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span dir="auto" className="truncate text-sm font-medium text-white">
+              {food.name}
+            </span>
+            {food.source === 'recipe' && (
+              <span className="shrink-0 rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-violet-300 uppercase">
+                Recipe
+              </span>
+            )}
+            {food.source === 'custom' && (
+              <span className="shrink-0 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[0.65rem] font-medium text-emerald-300 uppercase">
+                Custom
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-zinc-500">
+            <span dir="auto" className={`tabular shrink-0 ${shown ? 'text-zinc-300' : ''}`}>
+              {shown ? shown.label : '100g'}
+            </span>
+            {food.nameHe && (
+              <span dir="rtl" className="truncate">
+                · {food.nameHe}
+              </span>
+            )}
+            {food.brand && <span className="truncate">· {food.brand}</span>}
+          </div>
         </div>
-        <div className="tabular flex items-center justify-end gap-1.5 text-[0.7rem] text-zinc-400">
-          <span>
-            <span className="font-medium text-[#38BDF8]/80">P</span>
-            {food.per100g.protein}
-          </span>
-          <span>
-            <span className="font-medium text-[#10E5A5]/80">C</span>
-            {food.per100g.carbs}
-          </span>
-          <span>
-            <span className="font-medium text-[#FFB82E]/80">F</span>
-            {food.per100g.fat}
-          </span>
+
+        <div className="shrink-0 text-right">
+          <div className="tabular text-sm font-semibold text-white">
+            {n.calories}
+            <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
+          </div>
+          <div className="tabular flex items-center justify-end gap-1.5 text-[0.7rem] text-zinc-400">
+            <span>
+              <span className="font-medium text-[#FF7D6E]/80">P</span>
+              {n.protein}
+            </span>
+            <span>
+              <span className="font-medium text-[#3DDC97]/80">C</span>
+              {n.carbs}
+            </span>
+            <span>
+              <span className="font-medium text-[#FFC53D]/80">F</span>
+              {n.fat}
+            </span>
+          </div>
         </div>
-      </div>
-    </button>
+      </button>
+    );
+
+    if (!onQuickLog && !canEdit) return <div key={food.id}>{row}</div>;
+    return (
+      <SwipeRow
+        key={food.id}
+        mode="commit"
+        start={
+          onQuickLog
+            ? {
+                icon: <Zap className="h-4 w-4" />,
+                label: 'Log',
+                tone: 'emerald',
+                onAction: () => {
+                  dismissSearchKeyboard();
+                  onQuickLog(food, resolveQuickPortion(food, last));
+                },
+              }
+            : undefined
+        }
+        end={
+          canEdit
+            ? {
+                icon: <Pencil className="h-4 w-4" />,
+                label: 'Edit',
+                tone: 'violet',
+                onAction: () => {
+                  dismissSearchKeyboard();
+                  onEditFood?.(food);
+                },
+              }
+            : undefined
+        }
+      >
+        {row}
+      </SwipeRow>
+    );
+  };
+
+  const sectionHeader = (label: string, dotCls: string) => (
+    <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
+      <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} />
+      <span>{label}</span>
+    </div>
   );
 
   return (
@@ -262,7 +351,10 @@ export function FoodSearchSheet({
     >
       <div className="space-y-3.5">
         {/* Horizontally scrollable search + action row (Scan visible + Quick Macros / Custom Food peeking) */}
-        <div className="no-scrollbar flex snap-x snap-proximity items-center gap-2 overflow-x-auto touch-pan-x">
+        <div
+          ref={actionRowRef}
+          className="no-scrollbar flex snap-x snap-proximity items-center gap-2 overflow-x-auto touch-pan-x"
+        >
           <div className="relative w-[calc(100%-86px)] shrink-0 snap-start">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
@@ -367,38 +459,120 @@ export function FoodSearchSheet({
           </div>
         )}
 
-        {/* When search is empty: unified consistent food rows across Recent / Frequent / Staples */}
+        {/* When search is empty: two swipeable tabs, Suggested (Recent / Frequent / Staples) and My Foods */}
         {query.trim() === '' ? (
-          <div className="space-y-4">
-            {visibleSections.includes('recent') && recent.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]/80" />
-                  <span>Recent</span>
-                </div>
-                <div className="space-y-1.5">{recent.slice(0, 6).map(renderFoodRow)}</div>
-              </div>
-            )}
+          <div
+            className="space-y-3"
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              // Food rows own horizontal swipes (quick-log / edit); everything else switches tabs
+              const onRow = (e.target as HTMLElement).closest('[data-no-tab-swipe="true"]');
+              paneSwipe.current = t && !onRow ? { x: t.clientX, y: t.clientY } : null;
+            }}
+            onTouchEnd={(e) => {
+              const startPt = paneSwipe.current;
+              paneSwipe.current = null;
+              const t = e.changedTouches[0];
+              if (!startPt || !t) return;
+              const dx = t.clientX - startPt.x;
+              const dy = t.clientY - startPt.y;
+              if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+              switchPane(dx < 0 ? 'mine' : 'suggested');
+            }}
+          >
+            <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.04] p-1">
+              {PANES.map((p) => {
+                const active = pane === p.id;
+                const count =
+                  p.id === 'mine' ? ownFoods.recipes.length + ownFoods.custom.length : 0;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => switchPane(p.id)}
+                    className={`flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors duration-100 ${
+                      active ? 'bg-white/15 text-white' : 'text-zinc-400'
+                    }`}
+                  >
+                    <span>{p.label}</span>
+                    {count > 0 && (
+                      <span className={`tabular text-[0.7rem] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-            {visibleSections.includes('frequent') && frequent.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]/80" />
-                  <span>Frequent</span>
-                </div>
-                <div className="space-y-1.5">{frequent.map(renderFoodRow)}</div>
-              </div>
-            )}
+            <div
+              key={pane}
+              role="tabpanel"
+              className={`min-h-[40dvh] space-y-4 ${
+                paneDir === 'left' ? 'animate-pane-in-left' : 'animate-pane-in-right'
+              }`}
+            >
+              {pane === 'suggested' ? (
+                <>
+                  {visibleSections.includes('recent') && recent.length > 0 && (
+                    <div className="space-y-2">
+                      {sectionHeader('Recent', 'bg-[#38BDF8]/80')}
+                      <div className="space-y-1.5">{recent.slice(0, 6).map(renderFoodRow)}</div>
+                    </div>
+                  )}
 
-            {visibleSections.includes('staples') && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FFB82E]/80" />
-                  <span>Staples</span>
+                  {visibleSections.includes('frequent') && frequent.length > 0 && (
+                    <div className="space-y-2">
+                      {sectionHeader('Frequent', 'bg-[#A78BFA]/80')}
+                      <div className="space-y-1.5">{frequent.map(renderFoodRow)}</div>
+                    </div>
+                  )}
+
+                  {visibleSections.includes('staples') && (
+                    <div className="space-y-2">
+                      {sectionHeader('Staples', 'bg-[#FFB82E]/80')}
+                      <div className="space-y-1.5">{staples.map(renderFoodRow)}</div>
+                    </div>
+                  )}
+                </>
+              ) : ownFoods.recipes.length + ownFoods.custom.length === 0 ? (
+                <div className="rounded-2xl bg-white/[0.03] p-6 text-center text-xs text-zinc-400">
+                  <Utensils className="mx-auto h-6 w-6 text-zinc-600" />
+                  <p className="mt-2">Your recipes and custom foods appear here</p>
+                  <button
+                    type="button"
+                    onClick={onOpenCustomFood}
+                    className="mt-3 inline-flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-medium text-white"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create Custom Food</span>
+                  </button>
                 </div>
-                <div className="space-y-1.5">{localResults.map(renderFoodRow)}</div>
-              </div>
-            )}
+              ) : (
+                <>
+                  {ownFoods.recipes.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
+                        <BookOpen className="h-3 w-3 text-[#A78BFA]" />
+                        <span>Recipes</span>
+                      </div>
+                      <div className="space-y-1.5">{ownFoods.recipes.map(renderFoodRow)}</div>
+                    </div>
+                  )}
+                  {ownFoods.custom.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
+                        <Utensils className="h-3 w-3 text-emerald-300" />
+                        <span>Custom Foods</span>
+                      </div>
+                      <div className="space-y-1.5">{ownFoods.custom.map(renderFoodRow)}</div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-2">

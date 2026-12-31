@@ -5,18 +5,24 @@
   "description": "Lightweight, offline-first, open-source calorie, macro & adaptive TDEE tracker",
   "type": "module",
   "scripts": {
+    "ocr:sync": "node scripts/sync-ocr-assets.mjs",
+    "predev": "npm run ocr:sync",
     "dev": "vite",
+    "prebuild": "npm run ocr:sync",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "android:sync": "npm run build && npx cap sync android",
-    "android:build": "npm run android:sync && JAVA_HOME=$HOME/Android/jdk ANDROID_HOME=$HOME/Android/Sdk ./android/gradlew -p android assembleRelease",
-    "android:install": "npm run android:build && $HOME/Android/Sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk"
+    "check": "scripts/run.sh check",
+    "apk": "scripts/run.sh apk",
+    "phone": "scripts/run.sh phone",
+    "pr": "scripts/run.sh pr"
   },
   "dependencies": {
     "@capacitor/core": "^7.6.11",
+    "@fontsource-variable/heebo": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.2",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "dexie": "^4.0.11",
@@ -24,12 +30,15 @@
     "lucide-react": "^0.487.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "tesseract.js": "^7.0.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
     "@tailwindcss/vite": "^4.1.3",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/heb": "^1.0.0",
     "@types/react": "^19.0.12",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",

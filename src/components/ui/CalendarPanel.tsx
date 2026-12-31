@@ -287,7 +287,7 @@ export function CalendarPanel({
                           isSelected
                             ? 'bg-white'
                             : isMarked
-                              ? 'bg-[#FF8A3D]'
+                              ? 'bg-[#FB7299]'
                               : 'bg-[#A78BFA]'
                         }`}
                       />

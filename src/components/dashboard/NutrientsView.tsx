@@ -6,7 +6,7 @@ import { haptics } from '@/core/haptics';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroBar } from '@/components/ui/MacroBar';
-import { RingGauge } from '@/components/ui/RingGauge';
+import { CalorieSummary } from '@/components/ui/CalorieSummary';
 import {
   NutrientBreakdownSheet,
   type SelectedNutrientInfo,
@@ -121,7 +121,6 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
-  const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
 
   const toggleSection = (id: string) => {
@@ -175,37 +174,9 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
               target: targets.calories,
             });
           }}
-          className="flex w-full items-center gap-4 text-left active:scale-[0.99]"
+          className="block w-full text-left active:scale-[0.99]"
         >
-          <RingGauge
-            value={totals.calories}
-            max={targets.calories}
-            size={88}
-            strokeWidth={7}
-            color={accents.calories}
-            centerTop={totals.calories.toLocaleString()}
-            centerBottom="kcal"
-          />
-          <div className="flex-1 space-y-2">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs text-zinc-400">Target</span>
-              <span className="tabular text-sm font-semibold text-white">
-                {targets.calories.toLocaleString()} kcal
-              </span>
-            </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs text-zinc-400">
-                {remaining >= 0 ? 'Remaining' : 'Over'}
-              </span>
-              <span
-                className={`tabular text-sm font-semibold ${
-                  remaining >= 0 ? 'text-zinc-200' : 'text-rose-400'
-                }`}
-              >
-                {Math.abs(remaining).toLocaleString()} kcal
-              </span>
-            </div>
-          </div>
+          <CalorieSummary value={totals.calories} target={targets.calories} color={accents.calories} />
         </button>
 
         <div className="grid grid-cols-2 gap-2">
@@ -232,7 +203,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
               }}
               className="glass-tile rounded-xl p-2.5 text-left active:scale-[0.98]"
             >
-              <MacroBar label={m.label} value={m.value} target={m.target} color={m.color} />
+              <MacroBar label={m.label} value={m.value} target={m.target} color={m.color} stacked />
             </button>
           ))}
         </div>

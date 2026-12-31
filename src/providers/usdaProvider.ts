@@ -1,5 +1,13 @@
+import { APP_CONFIG } from '@/config/app';
+import { barcodeKey, cleanBarcode } from '@/core/barcode';
+import { hasNutrition } from '@/core/foodDb';
+import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import type { FoodItem } from '@/types/nutrition';
+import { fetchJson } from './net';
 import type { FoodProvider } from './types';
+
+const USDA_SEARCH_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
+const usdaKey = () => encodeURIComponent(import.meta.env.VITE_USDA_API_KEY || 'DEMO_KEY');
 
 interface UsdaNutrient {
   nutrientId?: number;
@@ -50,17 +58,28 @@ function mapUsdaFood(f: UsdaFood): FoodItem | null {
     servings[0]!.isDefault = true;
   }
 
+  // Foundation foods often omit Energy and report fat/carbs under alternate ids
+  // (1085 "Total fat (NLEA)", 1050 "Carbohydrate, by summation"); without these
+  // fallbacks staples like olive oil came back as 0 kcal.
+  const protein = getNutrient(n, [1003]);
+  const carbs = getNutrient(n, [1005]) || getNutrient(n, [1050]);
+  const fat = getNutrient(n, [1004]) || getNutrient(n, [1085]);
+  const energy =
+    getNutrient(n, [1008]) || getNutrient(n, [2047]) || getNutrient(n, [2048]) ||
+    estimateCaloriesFromMacros(protein, carbs, fat);
+
   return {
     id: `usda:${f.fdcId ?? name.toLowerCase()}`,
     name,
     brand: f.brandName || f.brandOwner || 'USDA',
-    barcode: f.gtinUpc || undefined,
+    barcode: cleanBarcode(f.gtinUpc) || undefined,
     source: 'usda',
+    origin: 'usda',
     per100g: {
-      calories: Math.round(getNutrient(n, [1008, 2047, 2048])),
-      protein: Math.round(getNutrient(n, [1003]) * 10) / 10,
-      carbs: Math.round(getNutrient(n, [1005]) * 10) / 10,
-      fat: Math.round(getNutrient(n, [1004]) * 10) / 10,
+      calories: Math.round(energy),
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
       fiber: Math.round(getNutrient(n, [1079]) * 10) / 10,
       sugar: getNutrientOpt(n, [2000, 1063]),
       addedSugar: getNutrientOpt(n, [1235]),
@@ -97,20 +116,36 @@ export const usdaProvider: FoodProvider = {
     // Skip USDA for pure Hebrew queries to avoid unnecessary calls
     if (q.length < 2 || /[\u0590-\u05FF]/.test(q)) return [];
 
-    const apiKey = import.meta.env.VITE_USDA_API_KEY || 'DEMO_KEY';
     try {
       // Prioritize USDA Foundation & SR Legacy whole foods so generic items aren't drowned out by branded products
-      const url = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(
-        apiKey
-      )}&query=${encodeURIComponent(q)}&pageSize=12&dataType=Foundation,SR%20Legacy`;
-      const res = await fetch(url, { signal });
-      if (!res.ok) return [];
-      const data = (await res.json()) as { foods?: UsdaFood[] };
-      return (data.foods ?? [])
+      const data = await fetchJson<{ foods?: UsdaFood[] }>(
+        `${USDA_SEARCH_URL}?api_key=${usdaKey()}&query=${encodeURIComponent(
+          q
+        )}&pageSize=12&dataType=Foundation,SR%20Legacy`,
+        { signal, timeoutMs: APP_CONFIG.api.searchTimeoutMs }
+      );
+      return (data?.foods ?? [])
         .map(mapUsdaFood)
         .filter((x): x is FoodItem => x !== null);
     } catch {
       return [];
     }
+  },
+
+  /** Branded-food GTIN lookup: a second chance for US/global barcodes Open Food Facts lacks. */
+  async lookupBarcode(barcode: string, signal?: AbortSignal): Promise<FoodItem | null> {
+    const key = barcodeKey(barcode);
+    if (!key) return null;
+    const data = await fetchJson<{ foods?: UsdaFood[] }>(
+      `${USDA_SEARCH_URL}?api_key=${usdaKey()}&query=${encodeURIComponent(
+        cleanBarcode(barcode)
+      )}&pageSize=5&dataType=Branded`,
+      { signal, timeoutMs: APP_CONFIG.api.lookupTimeoutMs }
+    );
+    const hit = (data?.foods ?? []).find((f) => barcodeKey(f.gtinUpc) === key);
+    const mapped = hit ? mapUsdaFood(hit) : null;
+    return mapped && hasNutrition(mapped.per100g)
+      ? { ...mapped, barcode: cleanBarcode(barcode) }
+      : null;
   },
 };

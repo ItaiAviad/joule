@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { scaleNutrients } from '@/core/nutrition';
+import { displayAmount, scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -193,11 +193,11 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {/* Live macro breakdown */}
         <div className="grid grid-cols-5 gap-1.5 text-center">
           {[
-            { val: `${preview.calories}`, label: 'kcal', cls: 'glass-tile-coral', bar: accents.calories },
-            { val: `${preview.protein}g`, label: 'P', cls: 'glass-tile-sky', bar: accents.protein },
-            { val: `${preview.carbs}g`, label: 'C', cls: 'glass-tile-emerald', bar: accents.carbs },
-            { val: `${preview.fat}g`, label: 'F', cls: 'glass-tile-amber', bar: accents.fat },
-            { val: `${preview.fiber}g`, label: 'Fib', cls: 'glass-tile-violet', bar: accents.fiber },
+            { val: `${preview.calories}`, label: 'kcal', cls: 'glass-tile-sky', bar: accents.calories },
+            { val: `${displayAmount(preview.protein)}g`, label: 'P', cls: 'glass-tile-coral', bar: accents.protein },
+            { val: `${displayAmount(preview.carbs)}g`, label: 'C', cls: 'glass-tile-emerald', bar: accents.carbs },
+            { val: `${displayAmount(preview.fat)}g`, label: 'F', cls: 'glass-tile-amber', bar: accents.fat },
+            { val: `${displayAmount(preview.fiber)}g`, label: 'Fib', cls: 'glass-tile-violet', bar: accents.fiber },
           ].map((m) => (
             <div
               key={m.label}
