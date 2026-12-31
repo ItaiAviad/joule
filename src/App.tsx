@@ -11,6 +11,7 @@ import { hideToast, showToast, showUndo } from '@/store/useToast';
 import { Toast } from '@/components/ui/Toast';
 import type { RecipeDraft } from '@/components/recipes/RecipeEditorSheet';
 import { resolveNavTabs, startTab } from '@/types/dashboard';
+import { pageScroller } from '@/hooks/pageScroller';
 import { DateHeader, type HeaderAction } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
 import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
@@ -307,7 +308,7 @@ export function App() {
       trackRef.current.style.removeProperty('--neighbor-top');
     }
     // Every tab opens at its top; keeping the old offset can land past the end of a shorter page
-    window.scrollTo(0, 0);
+    pageScroller().scrollTop = 0;
     settlingRef.current = false;
   }, [activeTab]);
 
@@ -326,7 +327,7 @@ export function App() {
     const track = trackRef.current;
     if (!track) return;
     const shared = (tab: AppTab | null) => tab === 'log' || tab === 'nutrients';
-    const pinned = x !== 0 && shared(activeTab) && shared(toward) && window.scrollY < 4;
+    const pinned = x !== 0 && shared(activeTab) && shared(toward) && pageScroller().scrollTop < 4;
     track.querySelectorAll<HTMLElement>('[data-day-tiles]').forEach((el) => {
       const current = el.closest('[data-page]')?.getAttribute('data-page') === activeTab;
       el.style.transition = transition;
@@ -398,7 +399,7 @@ export function App() {
       const target = e.target as HTMLElement | null;
       const ignored = Boolean(
         target?.closest(
-          'input, textarea, select, [data-no-tab-swipe="true"], .no-scrollbar, [role="slider"]'
+          'input, textarea, select, [data-no-tab-swipe="true"], .no-scrollbar:not(#joule-page-scroller), [role="slider"]'
         )
       );
       const touch = e.touches[0];
@@ -447,7 +448,7 @@ export function App() {
           s.step = trackWidth + 48;
           s.locked = 'horizontal';
           // The neighbor opens at its top, so slide it in from there even when this page is scrolled
-          trackRef.current?.style.setProperty('--neighbor-top', `${window.scrollY}px`);
+          trackRef.current?.style.setProperty('--neighbor-top', `${pageScroller().scrollTop}px`);
           s.startX = touch.clientX;
           s.lastX = touch.clientX;
           s.lastT = performance.now();
