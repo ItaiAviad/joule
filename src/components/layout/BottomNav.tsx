@@ -330,7 +330,7 @@ export function BottomNav({
                     setSelectedId(null);
                     void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS, showNavLabels: true });
                   }}
-                  className="flex h-8 items-center gap-1 rounded-xl bg-[#262B3C] px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
+                  className="glass-btn flex h-8 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>Reset</span>
@@ -342,7 +342,7 @@ export function BottomNav({
                     setSelectedId(null);
                     onDoneEditing?.();
                   }}
-                  className="h-8 rounded-xl bg-[#7C6CF6] px-3 text-[0.76rem] font-semibold text-white active:scale-95"
+                  className="glass-accent-violet h-8 rounded-xl px-3 text-[0.76rem] font-semibold text-white active:scale-95"
                 >
                   Done
                 </button>
@@ -392,7 +392,7 @@ export function BottomNav({
                   onDoneEditing?.();
                 }}
                 aria-label="Done editing navigation"
-                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.55)] ring-4 ring-[#161A25] active:scale-92"
+                className="glass-accent-violet -mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full text-white ring-4 ring-[#161A25] active:scale-92"
               >
                 <Check className="h-6 w-6 stroke-[2.5]" />
               </button>
@@ -409,7 +409,7 @@ export function BottomNav({
                   transform: plusLift > 0 ? `translate3d(0, -${plusLift}px, 0) scale(1.04)` : undefined,
                 }}
                 aria-label="Quick action"
-                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#161A25] shadow-[0_10px_24px_rgba(0,0,0,0.55)] ring-4 ring-[#161A25] transition-transform duration-100 active:scale-92"
+                className="glass-fab -mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full text-[#161A25] ring-4 ring-[#161A25] transition-transform duration-100 active:scale-92"
               >
                 <Plus className="h-6 w-6 stroke-[2.5]" />
               </button>

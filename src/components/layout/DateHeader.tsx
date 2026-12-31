@@ -26,16 +26,27 @@ function JouleMark() {
     <svg
       viewBox="112 96 288 320"
       aria-hidden="true"
-      className="h-[18px] w-[18px] shrink-0"
+      className="h-[19px] w-[19px] shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
     >
+      <defs>
+        <linearGradient id="joule-j-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#D4DCF0" />
+        </linearGradient>
+        <radialGradient id="joule-dot-grad" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#FFB882" />
+          <stop offset="55%" stopColor="#FF7A2F" />
+          <stop offset="100%" stopColor="#DC5812" />
+        </radialGradient>
+      </defs>
       <path
         d="M 334 138 L 334 298 A 78 78 0 0 1 178 298"
         fill="none"
-        stroke="#FFFFFF"
+        stroke="url(#joule-j-grad)"
         strokeWidth="62"
         strokeLinecap="round"
       />
-      <circle cx="178" cy="156" r="36" fill="#FF7A2F" />
+      <circle cx="178" cy="156" r="36" fill="url(#joule-dot-grad)" />
     </svg>
   );
 }
@@ -142,7 +153,7 @@ export function DateHeader({
                     haptics.tap();
                     onToggleEditGrid();
                   }}
-                  className="flex h-9 items-center gap-1 rounded-xl bg-[#7C6CF6] px-3.5 text-xs font-semibold text-white active:scale-95"
+                  className="glass-accent-violet flex h-9 items-center gap-1 rounded-xl px-3.5 text-xs font-semibold text-white active:scale-95"
                 >
                   <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                   <span>Done</span>
@@ -185,7 +196,7 @@ export function DateHeader({
                     }}
                     aria-label="Edit dashboard"
                     title="Edit Dashboard"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#292F42] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                    className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 active:scale-95 hover:text-white"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -200,7 +211,7 @@ export function DateHeader({
                     }}
                     aria-label="Edit log bar nutrients"
                     title="Log Bar Nutrients"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#292F42] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                    className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 active:scale-95 hover:text-white"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -220,7 +231,7 @@ export function DateHeader({
                       haptics.tap();
                       setSelectedDate(today);
                     }}
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#292F42] text-[#9D7BFF] shadow-md shadow-black/25 active:scale-95 hover:bg-[#292F42] hover:text-white ${
+                    className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-[#9D7BFF] active:scale-95 hover:text-white ${
                       isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
                     }`}
                   >
@@ -228,7 +239,7 @@ export function DateHeader({
                   </button>
                 )}
                 {showCalendar && (
-                  <div className="flex h-9 items-center rounded-xl bg-[#292F42] p-0.5 shadow-md shadow-black/25">
+                  <div className="glass-btn flex h-9 items-center rounded-xl p-0.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -355,9 +366,9 @@ export function DateHeader({
                       <span
                         className={`tabular flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
                           selected
-                            ? 'bg-[#7C6CF6] text-white shadow-sm shadow-[#7C6CF6]/30'
+                            ? 'glass-accent-violet text-white'
                             : isCurrentDay
-                              ? 'text-[#9D7BFF] ring-1 ring-[#9D7BFF]/60'
+                              ? 'glass-tile-violet text-[#C4B5FD]'
                               : 'text-zinc-300 hover:bg-white/[0.07]'
                         }`}
                       >

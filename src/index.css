@@ -234,8 +234,38 @@
 .glass-tile-sky:hover,
 .glass-tile-emerald:hover,
 .glass-tile-amber:hover,
-.glass-tile-violet:hover {
+.glass-tile-violet:hover,
+.glass-btn:hover,
+.glass-accent-violet:hover {
   filter: brightness(1.07);
+}
+
+/* Apple iOS glossy secondary button / pill / stepper */
+.glass-btn {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 55%),
+    #2a3145;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 16px rgba(0, 0, 0, 0.28);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease;
+}
+
+/* Apple iOS glossy luminous violet accent (selected date, Done, primary CTAs) */
+.glass-accent-violet {
+  background: linear-gradient(180deg, #9384ff 0%, #7c6cf6 52%, #6857e6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 18px rgba(124, 108, 246, 0.42);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease;
+}
+
+/* Apple iOS pearl-glass floating action button */
+.glass-fab {
+  background: linear-gradient(180deg, #ffffff 0%, #e5e9f4 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    0 10px 26px rgba(0, 0, 0, 0.58);
 }
 
 /* Apple-style continuous curvature corners (smooth ease-in from straight edge) */
