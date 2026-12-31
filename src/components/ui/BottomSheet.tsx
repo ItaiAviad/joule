@@ -14,6 +14,7 @@ interface BottomSheetProps {
   children: ReactNode;
   tall?: boolean;
   size?: 'auto' | 'medium' | 'tall';
+  expandable?: boolean;
 }
 
 const EXIT_MS = 140;
@@ -51,9 +52,11 @@ export function BottomSheet({
   children,
   tall = false,
   size,
+  expandable = false,
 }: BottomSheetProps) {
   const [rendered, setRendered] = useState(open);
   const [closing, setClosing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -64,6 +67,9 @@ export function BottomSheet({
     lastT: number;
     vy: number;
     active: boolean;
+    fromHandle: boolean;
+    startHeight: number;
+    baseHeight: number;
   } | null>(null);
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
@@ -73,6 +79,7 @@ export function BottomSheet({
   useEffect(() => {
     if (open) {
       dismissedByDrag.current = false;
+      setExpanded(false);
       setRendered(true);
       setClosing(false);
       return;
@@ -82,6 +89,7 @@ export function BottomSheet({
     const t = window.setTimeout(() => {
       setRendered(false);
       setClosing(false);
+      setExpanded(false);
       dismissedByDrag.current = false;
     }, EXIT_MS);
     return () => window.clearTimeout(t);
@@ -108,8 +116,10 @@ export function BottomSheet({
   if (!rendered) return null;
 
   const resolvedSize = size ?? (tall ? 'tall' : 'auto');
-  const heightCls =
-    resolvedSize === 'tall'
+  const baseHeightRatio = resolvedSize === 'tall' ? 0.85 : resolvedSize === 'medium' ? 0.76 : 0.84;
+  const heightCls = expanded
+    ? 'h-[100dvh]'
+    : resolvedSize === 'tall'
       ? 'h-[85dvh]'
       : resolvedSize === 'medium'
         ? 'h-[76dvh]'
@@ -136,10 +146,68 @@ export function BottomSheet({
     dragState.current = null;
     if (!s || !s.active) return;
 
-    const dy = Math.max(0, s.lastY - s.startY);
+    const rawDy = s.lastY - s.startY;
     const sheet = sheetRef.current;
     const backdrop = backdropRef.current;
 
+    if (expandable && s.fromHandle && !expanded && rawDy < 0) {
+      if (sheet) {
+        sheet.style.transition =
+          'height 220ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sheet.style.height = '';
+        sheet.style.transform = 'translate3d(0, 0, 0)';
+      }
+      if (rawDy < -48 || s.vy < -0.35) {
+        haptics.tap();
+        setExpanded(true);
+      }
+      return;
+    }
+
+    if (expandable && expanded && rawDy > 0) {
+      const shrinkSpan = Math.max(0, s.startHeight - s.baseHeight);
+      const overflowDy = Math.max(0, rawDy - shrinkSpan);
+      if (overflowDy > 72 || s.vy > 1.1) {
+        dismissedByDrag.current = true;
+        haptics.tap();
+        if (sheet) {
+          sheet.style.transition = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+          sheet.style.transform = 'translate3d(0, 100%, 0)';
+        }
+        if (backdrop) {
+          backdrop.style.transition = `opacity ${EXIT_MS}ms ease-out`;
+          backdrop.style.opacity = '0';
+        }
+        onClose();
+      } else if (rawDy > 48 || s.vy > 0.35) {
+        haptics.tap();
+        if (sheet) {
+          sheet.style.transition =
+            'height 220ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+          sheet.style.height = '';
+          sheet.style.transform = 'translate3d(0, 0, 0)';
+        }
+        if (backdrop) {
+          backdrop.style.transition = 'opacity 180ms ease-out';
+          backdrop.style.opacity = '1';
+        }
+        setExpanded(false);
+      } else {
+        if (sheet) {
+          sheet.style.transition =
+            'height 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+          sheet.style.height = '';
+          sheet.style.transform = 'translate3d(0, 0, 0)';
+        }
+        if (backdrop) {
+          backdrop.style.transition = 'opacity 180ms ease-out';
+          backdrop.style.opacity = '1';
+        }
+      }
+      return;
+    }
+
+    const dy = Math.max(0, rawDy);
     if (dy > 64 || s.vy > 0.4) {
       dismissedByDrag.current = true;
       haptics.tap();
@@ -155,6 +223,7 @@ export function BottomSheet({
     } else {
       if (sheet) {
         sheet.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sheet.style.height = '';
         sheet.style.transform = 'translate3d(0, 0, 0)';
       }
       if (backdrop) {
@@ -168,7 +237,18 @@ export function BottomSheet({
     if ((e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const now = performance.now();
-    dragState.current = { startY: e.clientY, lastY: e.clientY, lastT: now, vy: 0, active: true };
+    const startHeight = sheetRef.current?.getBoundingClientRect().height ?? 0;
+    const baseHeight = Math.round(window.innerHeight * baseHeightRatio);
+    dragState.current = {
+      startY: e.clientY,
+      lastY: e.clientY,
+      lastT: now,
+      vy: 0,
+      active: true,
+      fromHandle: true,
+      startHeight,
+      baseHeight,
+    };
   };
 
   const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -179,8 +259,40 @@ export function BottomSheet({
     s.vy = (e.clientY - s.lastY) / dt;
     s.lastY = e.clientY;
     s.lastT = now;
-    const dy = Math.max(0, e.clientY - s.startY);
-    applyDragTransform(dy);
+    const rawDy = e.clientY - s.startY;
+    const sheet = sheetRef.current;
+
+    if (expandable) {
+      if (!expanded && rawDy < 0) {
+        const nextH = Math.min(window.innerHeight, s.startHeight - rawDy);
+        if (sheet) {
+          sheet.style.animation = 'none';
+          sheet.style.transition = 'none';
+          sheet.style.height = `${nextH}px`;
+          sheet.style.transform = 'translate3d(0, 0, 0)';
+        }
+        return;
+      }
+      if (expanded && rawDy > 0) {
+        const shrinkSpan = Math.max(0, s.startHeight - s.baseHeight);
+        if (rawDy <= shrinkSpan) {
+          if (sheet) {
+            sheet.style.animation = 'none';
+            sheet.style.transition = 'none';
+            sheet.style.height = `${s.startHeight - rawDy}px`;
+            sheet.style.transform = 'translate3d(0, 0, 0)';
+          }
+        } else {
+          if (sheet) sheet.style.height = `${s.baseHeight}px`;
+          applyDragTransform(rawDy - shrinkSpan);
+        }
+        return;
+      }
+      if (expanded && rawDy <= 0) return;
+    }
+
+    if (sheet && sheet.style.height) sheet.style.height = '';
+    applyDragTransform(Math.max(0, rawDy));
   };
 
   // Allow natural pull-down-to-dismiss from the scroll body when already at scrollTop === 0
@@ -190,12 +302,17 @@ export function BottomSheet({
     const touch = e.touches[0];
     if (!touch) return;
     const now = performance.now();
+    const startHeight = sheetRef.current?.getBoundingClientRect().height ?? 0;
+    const baseHeight = Math.round(window.innerHeight * baseHeightRatio);
     dragState.current = {
       startY: touch.clientY,
       lastY: touch.clientY,
       lastT: now,
       vy: 0,
       active: false,
+      fromHandle: false,
+      startHeight,
+      baseHeight,
     };
   };
 
@@ -227,7 +344,7 @@ export function BottomSheet({
   return (
     <div
       style={{ margin: 0 }}
-      className="fixed inset-0 z-50 m-0! flex items-end justify-center pt-6"
+      className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expanded ? 'pt-0' : 'pt-6'}`}
     >
       <div
         ref={backdropRef}
@@ -252,7 +369,7 @@ export function BottomSheet({
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
               : 'sheetIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         }}
-        className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#262B3B] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.4)] ${heightCls}`}
+        className={`relative z-10 flex w-full max-w-lg flex-col bg-[#262B3B] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.4)] ${expanded ? 'rounded-t-none' : 'rounded-t-3xl'} ${heightCls}`}
       >
         {/* Swipe-down handle + header zone with clear top breathing room */}
         <div

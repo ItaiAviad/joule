@@ -94,6 +94,7 @@ export function NutrientBreakdownSheet({
       open={Boolean(nutrient)}
       onClose={onClose}
       size="medium"
+      expandable
       title={activeNutrient?.label}
       subtitle={`${dateLabel} · ${dayLogs.length} logged`}
     >

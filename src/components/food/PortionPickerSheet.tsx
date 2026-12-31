@@ -214,6 +214,7 @@ export function PortionPickerSheet({
       onClose={onClose}
       onBack={onBack}
       size="medium"
+      expandable
       title={activeFood.name}
       subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
       headerRight={

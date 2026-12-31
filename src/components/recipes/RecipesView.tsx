@@ -373,6 +373,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
       <BottomSheet
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
+        expandable
         title={editingId ? 'Edit Recipe' : 'New Recipe'}
         headerRight={
           editingId ? (

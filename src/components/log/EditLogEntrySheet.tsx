@@ -162,6 +162,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       open={Boolean(entry)}
       onClose={onClose}
       size="medium"
+      expandable
       title={activeEntry.foodName}
       subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
       headerRight={

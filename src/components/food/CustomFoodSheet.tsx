@@ -205,6 +205,7 @@ export function CustomFoodSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
+      expandable
       title={initialFood ? 'Edit Food' : 'New Food'}
       headerRight={
         initialFood ? (
