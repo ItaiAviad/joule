@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { addDays, currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
+import {
+  addDays,
+  currentTimeSlot,
+  formatCompactDateLabel,
+  formatHour,
+  formatTime,
+  toDateKey,
+} from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -134,10 +141,13 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
     [foodLogs, selectedDate]
   );
 
-  const yesterdayLogs = useMemo(() => {
-    const prevDate = addDays(selectedDate, -1);
-    return foodLogs.filter((l) => l.date === prevDate);
-  }, [foodLogs, selectedDate]);
+  const prevDate = useMemo(() => addDays(selectedDate, -1), [selectedDate]);
+  const prevDateLabel = useMemo(() => formatCompactDateLabel(prevDate), [prevDate]);
+
+  const prevDayLogs = useMemo(
+    () => foodLogs.filter((l) => l.date === prevDate),
+    [foodLogs, prevDate]
+  );
 
   const byHour = useMemo(() => {
     const map = new Map<number, FoodLogEntry[]>();
@@ -162,10 +172,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
   const accents = APP_CONFIG.theme.accents;
   const pinnedExtras = profile.pinnedLogNutrients ?? [];
 
-  const handleCopyYesterday = async () => {
-    if (yesterdayLogs.length === 0) return;
+  const handleCopyPrevDay = async () => {
+    if (prevDayLogs.length === 0) return;
     haptics.success();
-    await copyFoodLogsToDate(yesterdayLogs, selectedDate);
+    await copyFoodLogsToDate(prevDayLogs, selectedDate);
   };
 
   return (
@@ -281,19 +291,21 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
 
       {/* Consistent section header + actions */}
       <div className="space-y-2">
-        <div className="flex h-9 items-center justify-between px-1">
+        <div className="flex h-7 items-center justify-between px-1">
           <span className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
             Timeline
           </span>
           <div className="flex items-center gap-1.5">
-            {yesterdayLogs.length > 0 && (
+            {prevDayLogs.length > 0 && (
               <button
                 type="button"
-                onClick={() => void handleCopyYesterday()}
-                className="flex h-9 items-center gap-1.5 rounded-xl bg-[#1C202C] px-3 text-xs font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95"
+                onClick={() => void handleCopyPrevDay()}
+                aria-label={`Copy ${prevDateLabel}`}
+                title={`Copy ${prevDateLabel}`}
+                className="flex h-7 items-center gap-1 rounded-lg bg-[#1C202C] px-2 text-[11px] font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838]"
               >
                 <Copy className="h-3 w-3 text-[#5B8DEF]" />
-                <span>Copy Yesterday</span>
+                <span>{prevDateLabel}</span>
               </button>
             )}
             <button
@@ -304,13 +316,13 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               aria-label="Toggle exact timestamps"
               title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
-              className={`flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium shadow-sm shadow-black/25 active:scale-95 ${
+              className={`flex h-7 items-center justify-center rounded-lg px-2 text-[11px] font-medium shadow-sm shadow-black/25 active:scale-95 ${
                 profile.showExactLogTime
                   ? 'bg-[#7C6CF6] text-white'
                   : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Clock className="h-3.5 w-3.5" />
+              <Clock className="h-3 w-3" />
             </button>
             <button
               type="button"
@@ -318,7 +330,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                 haptics.tap();
                 setShowAllHours((v) => !v);
               }}
-              className={`h-9 rounded-xl px-3 text-xs font-medium shadow-sm shadow-black/25 active:scale-95 ${
+              className={`h-7 rounded-lg px-2 text-[11px] font-medium shadow-sm shadow-black/25 active:scale-95 ${
                 showAllHours
                   ? 'bg-[#7C6CF6] text-white'
                   : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'

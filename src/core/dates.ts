@@ -38,6 +38,17 @@ export function formatDateLabel(dateKey: string, todayKey: string = toDateKey())
   });
 }
 
+/** Compact date label like "Today", "Yesterday", or "Dec 29" */
+export function formatCompactDateLabel(dateKey: string, todayKey: string = toDateKey()): string {
+  if (dateKey === todayKey) return 'Today';
+  if (dateKey === addDays(todayKey, -1)) return 'Yesterday';
+  if (dateKey === addDays(todayKey, 1)) return 'Tomorrow';
+  return fromDateKey(dateKey).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 /** Format hour 0..23 as "08:00" */
 export function formatHour(hour: number): string {
   return `${String(Math.max(0, Math.min(23, Math.floor(hour)))).padStart(2, '0')}:00`;
