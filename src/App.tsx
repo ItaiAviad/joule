@@ -373,7 +373,7 @@ export function App() {
     const found = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
     if (found) {
       await cacheFood(found);
-      setPortionReturnToSearch(false);
+      setPortionReturnToSearch(searchOpen);
       setSelectedFood(found);
       setToast(null);
     } else {
@@ -547,16 +547,13 @@ export function App() {
             setSearchResetKey((k) => k + 1);
           }}
           onSelectFood={(food) => {
-            setSearchOpen(false);
             setPortionReturnToSearch(true);
             setSelectedFood(food);
           }}
           onOpenBarcode={() => {
-            setSearchOpen(false);
             setBarcodeOpen(true);
           }}
           onOpenQuickAdd={() => {
-            setSearchOpen(false);
             setQuickAddOpen(true);
           }}
           onOpenCustomFood={() => {
@@ -578,17 +575,17 @@ export function App() {
             portionReturnToSearch
               ? () => {
                   setSelectedFood(null);
-                  setSearchOpen(true);
+                  setPortionReturnToSearch(false);
                 }
               : undefined
           }
           onClose={() => {
             setSelectedFood(null);
             setPortionReturnToSearch(false);
-            setSearchResetKey((k) => k + 1);
           }}
           onLogged={() => {
             setSelectedFood(null);
+            setSearchOpen(false);
             setPortionReturnToSearch(false);
             setSearchResetKey((k) => k + 1);
             showToast('Logged');
@@ -599,6 +596,12 @@ export function App() {
           open={quickAddOpen}
           defaultHour={logHour}
           onClose={() => setQuickAddOpen(false)}
+          onLogged={() => {
+            setQuickAddOpen(false);
+            setSearchOpen(false);
+            setSearchResetKey((k) => k + 1);
+            showToast('Logged');
+          }}
         />
 
         <CustomFoodSheet
@@ -608,11 +611,12 @@ export function App() {
           onSaved={(food) => {
             setCustomFoodOpen(false);
             setSearchOpen(false);
+            setSearchResetKey((k) => k + 1);
             showToast(`Saved ${food.name}`);
           }}
           onSaveAndLog={(food) => {
             setCustomFoodOpen(false);
-            setPortionReturnToSearch(false);
+            setPortionReturnToSearch(searchOpen);
             setSelectedFood(food);
           }}
         />

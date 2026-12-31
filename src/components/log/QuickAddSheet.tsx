@@ -11,9 +11,10 @@ interface QuickAddSheetProps {
   open: boolean;
   defaultHour?: number;
   onClose: () => void;
+  onLogged?: () => void;
 }
 
-export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps) {
+export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAddSheetProps) {
   const { selectedDate, addFoodLog } = useAppStore();
   const [label, setLabel] = useState('');
   const [calories, setCalories] = useState('');
@@ -69,7 +70,11 @@ export function QuickAddSheet({ open, defaultHour, onClose }: QuickAddSheetProps
     setCarbs('');
     setFat('');
     setFiber('');
-    onClose();
+    if (onLogged) {
+      onLogged();
+    } else {
+      onClose();
+    }
   };
 
   const inputCls =
