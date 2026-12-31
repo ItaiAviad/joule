@@ -460,7 +460,7 @@ export function App() {
 
   if (!hydrated) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-[#1B1F2B] text-xs text-zinc-400">
+      <div className="flex h-dvh items-center justify-center bg-[#181C27] text-xs text-zinc-400">
         Loading Joule...
       </div>
     );
@@ -468,7 +468,7 @@ export function App() {
 
   return (
     <MobilePreviewFrame>
-      <div className="min-h-dvh bg-[#1B1F2B] text-zinc-100">
+      <div className="min-h-dvh bg-[#181C27] text-zinc-100">
         <DateHeader
           activeTab={activeTab}
           editingGrid={editingGrid}

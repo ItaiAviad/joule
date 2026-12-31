@@ -3,11 +3,11 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-canvas: #1b1f2b;
-    --surface: #262b3b;
-    --surface-elevated: #31374b;
-    --border-hairline: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.18);
+    --bg-canvas: #181c27;
+    --surface: #272d3f;
+    --surface-elevated: #32394f;
+    --border-hairline: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.2);
   }
 
   html {
@@ -111,29 +111,43 @@
 }
 
 .surface-card {
-  background-color: #262b3b;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  background-color: #272d3f;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card-nutrition {
-  background: linear-gradient(155deg, #263c4d 0%, #1f3040 100%);
-  border: 1px solid rgba(125, 211, 252, 0.14);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(155deg, #274054 0%, #203344 100%);
+  border: 1px solid rgba(125, 211, 252, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card-weight {
-  background-color: #2e2944;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(155deg, #322c4c 0%, #28233e 100%);
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card-expenditure {
-  background-color: #362b27;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(155deg, #3b2e29 0%, #302521 100%);
+  border: 1px solid rgba(255, 138, 61, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .surface-elevated {
-  background-color: #31374b;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  background-color: #32394f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 12px rgba(0, 0, 0, 0.22);
 }
 
 /* Apple-style continuous curvature corners (smooth ease-in from straight edge) */

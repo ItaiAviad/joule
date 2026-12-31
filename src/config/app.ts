@@ -5,9 +5,9 @@ export const APP_CONFIG = {
   exportSchemaVersion: 1,
 
   theme: {
-    bg: '#1B1F2B',
-    surface: '#262B3B',
-    surfaceElevated: '#31374B',
+    bg: '#181C27',
+    surface: '#272D3F',
+    surfaceElevated: '#32394F',
     border: 'rgba(255, 255, 255, 0.11)',
     borderStrong: 'rgba(255, 255, 255, 0.2)',
     accents: {
