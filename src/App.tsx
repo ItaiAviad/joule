@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Copy, Eye, EyeOff, SlidersHorizontal, User } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import { handleBackStack } from '@/core/backStack';
 import { currentTimeSlot } from '@/core/dates';
 import { buildLogEntry } from '@/core/portions';
-import { DEFAULT_PINNED_TABS } from '@/types/dashboard';
-import { DateHeader } from '@/components/layout/DateHeader';
+import { resolveNavTabs, startTab } from '@/types/dashboard';
+import { DateHeader, type HeaderAction } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
 import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
@@ -18,6 +19,8 @@ const loadNutrientsView = () =>
   import('@/components/dashboard/NutrientsView').then((m) => ({ default: m.NutrientsView }));
 const loadHourlyTimeline = () =>
   import('@/components/log/HourlyTimeline').then((m) => ({ default: m.HourlyTimeline }));
+const loadCopyDaySheet = () =>
+  import('@/components/log/CopyDaySheet').then((m) => ({ default: m.CopyDaySheet }));
 const loadLogNutrientsPickerSheet = () =>
   import('@/components/log/LogNutrientsPickerSheet').then((m) => ({ default: m.LogNutrientsPickerSheet }));
 const loadFoodSearchSheet = () =>
@@ -45,6 +48,7 @@ const loadOnboardingModal = () =>
 
 const NutrientsView = lazy(loadNutrientsView);
 const HourlyTimeline = lazy(loadHourlyTimeline);
+const CopyDaySheet = lazy(loadCopyDaySheet);
 const LogNutrientsPickerSheet = lazy(loadLogNutrientsPickerSheet);
 const FoodSearchSheet = lazy(loadFoodSearchSheet);
 const BarcodeScannerSheet = lazy(loadBarcodeScannerSheet);
@@ -72,6 +76,7 @@ function prewarmLazyChunks() {
   void loadRecipesView();
   void loadTargetsSheet();
   void loadLogNutrientsPickerSheet();
+  void loadCopyDaySheet();
 }
 
 export function App() {
@@ -88,8 +93,11 @@ export function App() {
     addFoodLog,
     deleteFoodLog,
     rememberPortion,
+    updateProfile,
   } = useAppStore();
-  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    startTab(resolveNavTabs(useAppStore.getState().profile.pinnedNavTabs))
+  );
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
   const tabHistoryRef = useRef<AppTab[]>([]);
   const [editingGrid, setEditingGrid] = useState(false);
@@ -114,12 +122,7 @@ export function App() {
     canRight: boolean;
   } | null>(null);
 
-  const orderedTabs = useMemo<AppTab[]>(() => {
-    const base = profile.pinnedNavTabs?.length ? [...profile.pinnedNavTabs] : [...DEFAULT_PINNED_TABS];
-    if (!base.includes('dashboard')) base.unshift('dashboard');
-    if (!base.includes('settings')) base.push('settings');
-    return Array.from(new Set<AppTab>(base));
-  }, [profile.pinnedNavTabs]);
+  const orderedTabs = useMemo<AppTab[]>(() => resolveNavTabs(profile.pinnedNavTabs), [profile.pinnedNavTabs]);
 
   // Sheets state
   const [searchOpen, setSearchOpen] = useState(false);
@@ -138,6 +141,7 @@ export function App() {
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [logNutrientsOpen, setLogNutrientsOpen] = useState(false);
+  const [copyDayOpen, setCopyDayOpen] = useState(false);
   const [quickWeighInOpen, setQuickWeighInOpen] = useState(false);
   const [weighInResetKey, setWeighInResetKey] = useState(0);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
@@ -232,6 +236,24 @@ export function App() {
     };
   }, []);
 
+  const hideZeroNutrients = profile.hideZeroNutrients !== false;
+  const headerActions: Partial<Record<AppTab, HeaderAction[]>> = {
+    log: [
+      { icon: SlidersHorizontal, label: 'Log preferences', onPress: () => setLogNutrientsOpen(true) },
+      { icon: Copy, label: 'Copy from another day', onPress: () => setCopyDayOpen(true) },
+    ],
+    body: [{ icon: User, label: 'Profile', onPress: () => setOnboardingOpen(true) }],
+    nutrients: [
+      { icon: SlidersHorizontal, label: 'Edit targets', onPress: () => setTargetsOpen(true) },
+      {
+        icon: hideZeroNutrients ? EyeOff : Eye,
+        label: 'Hide 0 values',
+        active: hideZeroNutrients,
+        onPress: () => void updateProfile({ hideZeroNutrients: !hideZeroNutrients }),
+      },
+    ],
+  };
+
   const backHandlerRef = useRef<() => boolean>(() => false);
   backHandlerRef.current = () => {
     if (handleBackStack()) return true;
@@ -243,7 +265,8 @@ export function App() {
       setEditingNav(false);
       return true;
     }
-    if (activeTab === 'dashboard') {
+    const home = startTab(orderedTabs);
+    if (activeTab === home) {
       return false;
     }
     if (tabHistoryRef.current.length > 0) {
@@ -251,7 +274,7 @@ export function App() {
       navigateTab(prev, false);
       return true;
     }
-    navigateTab('dashboard', false);
+    navigateTab(home, false);
     return true;
   };
 
@@ -272,6 +295,7 @@ export function App() {
     onboardingOpen ||
     targetsOpen ||
     logNutrientsOpen ||
+    copyDayOpen ||
     quickWeighInOpen;
 
   // Synchronously reset track transform in the same paint frame when activeTab commits
@@ -279,7 +303,10 @@ export function App() {
     if (trackRef.current) {
       trackRef.current.style.transition = 'none';
       trackRef.current.style.transform = '';
+      trackRef.current.style.removeProperty('--neighbor-top');
     }
+    // Every tab opens at its top; keeping the old offset can land past the end of a shorter page
+    window.scrollTo(0, 0);
     settlingRef.current = false;
   }, [activeTab]);
 
@@ -322,6 +349,7 @@ export function App() {
       if (trackRef.current) {
         trackRef.current.style.transition = '';
         trackRef.current.style.transform = '';
+        trackRef.current.style.removeProperty('--neighbor-top');
       }
     };
 
@@ -383,6 +411,8 @@ export function App() {
           s.width = trackWidth;
           s.step = trackWidth + 48;
           s.locked = 'horizontal';
+          // The neighbor opens at its top, so slide it in from there even when this page is scrolled
+          trackRef.current?.style.setProperty('--neighbor-top', `${window.scrollY}px`);
           s.startX = touch.clientX;
           s.lastX = touch.clientX;
           s.lastT = performance.now();
@@ -496,7 +526,7 @@ export function App() {
     setCustomFoodOpen(true);
   };
 
-  /** Swipe-right quick log: last/default portion at the hour being logged, with Undo */
+  /** Swipe-right quick log. It has no confirm step, so it is the only log action with a toast and Undo. */
   const quickLogFood = async (food: FoodItem, portion: LastPortion) => {
     const slot = currentTimeSlot();
     const entry = buildLogEntry(food, portion, {
@@ -592,13 +622,7 @@ export function App() {
       );
     }
     if (tab === 'nutrients') {
-      return (
-        <NutrientsView
-          focusNutrient={focusNutrient}
-          onBack={() => navigateTab('dashboard')}
-          onEditTargets={() => setTargetsOpen(true)}
-        />
-      );
+      return <NutrientsView focusNutrient={focusNutrient} />;
     }
     if (tab === 'log') {
       return (
@@ -606,10 +630,6 @@ export function App() {
           onAddAtHour={(h) => {
             setLogHour(h);
             setSearchOpen(true);
-          }}
-          onOpenNutrients={(key) => {
-            setFocusNutrient(key ?? null);
-            navigateTab('nutrients');
           }}
         />
       );
@@ -630,10 +650,9 @@ export function App() {
     }
     return (
       <SettingsView
+        active={activeTab === 'settings'}
         initialSection={settingsSection}
         resetKey={settingsResetTick}
-        onOpenOnboarding={() => setOnboardingOpen(true)}
-        onOpenTargets={() => setTargetsOpen(true)}
         onNavigateTab={navigateTab}
         onStartEditNav={() => {
           setEditingGrid(false);
@@ -656,7 +675,7 @@ export function App() {
           activeTab={pendingTab ?? activeTab}
           editingGrid={editingGrid}
           onToggleEditGrid={() => setEditingGrid((v) => !v)}
-          onEditLogNutrients={() => setLogNutrientsOpen(true)}
+          actions={headerActions[pendingTab ?? activeTab]}
         />
 
         <main
@@ -668,7 +687,7 @@ export function App() {
               <div
                 key={prevTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-[calc(100%+48px)] w-full overflow-x-clip"
+                className="pointer-events-none absolute top-[var(--neighbor-top,0px)] right-[calc(100%+48px)] w-full overflow-x-clip"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 <Suspense fallback={null}>{renderTab(prevTab)}</Suspense>
@@ -683,7 +702,7 @@ export function App() {
               <div
                 key={nextTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-[calc(100%+48px)] w-full overflow-x-clip"
+                className="pointer-events-none absolute top-[var(--neighbor-top,0px)] left-[calc(100%+48px)] w-full overflow-x-clip"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 <Suspense fallback={null}>{renderTab(nextTab)}</Suspense>
@@ -700,24 +719,33 @@ export function App() {
           onPlusAction={handlePlusAction}
         />
 
-        {/* Click-to-dismiss Global Toast */}
+        {/* Global toast: a tap on the message dismisses it, only the action button runs the action */}
         {toast && (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              toastAction?.run();
-              setToast(null);
-            }}
-            className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-[80] flex w-max max-w-[88vw] -translate-x-1/2 items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium text-zinc-100 active:scale-95"
-          >
-            <span dir="auto" className="truncate">
+          <div className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-[80] grid h-11 w-max max-w-[88vw] -translate-x-1/2 auto-cols-fr grid-flow-col overflow-hidden rounded-full text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setToast(null);
+              }}
+              className="truncate px-4 text-zinc-100"
+            >
               {toast}
-            </span>
+            </button>
             {toastAction && (
-              <span className="shrink-0 font-semibold text-[#C4B5FD]">{toastAction.label}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.delete();
+                  toastAction.run();
+                  setToast(null);
+                }}
+                className="border-l border-white/10 px-4 font-semibold text-accent-pale active:bg-white/[0.08]"
+              >
+                {toastAction.label}
+              </button>
             )}
-          </button>
+          </div>
         )}
 
         {/* Bottom Sheets (code-split & deferred until after first Home paint, unless already open e.g. via shortcut) */}
@@ -743,7 +771,6 @@ export function App() {
             }}
             onOpenCustomFood={() => openNewFood()}
             onQuickLog={(food, portion) => void quickLogFood(food, portion)}
-            onEditFood={openEditFood}
           />
         )}
 
@@ -776,7 +803,6 @@ export function App() {
               setSearchOpen(false);
               setPortionReturnToSearch(false);
               setSearchResetKey((k) => k + 1);
-              showToast('Logged');
             }}
             onEditFood={openEditFood}
           />
@@ -791,7 +817,6 @@ export function App() {
               setQuickAddOpen(false);
               setSearchOpen(false);
               setSearchResetKey((k) => k + 1);
-              showToast('Logged');
             }}
           />
         )}
@@ -835,6 +860,14 @@ export function App() {
 
         {(prewarmReady || targetsOpen) && (
           <TargetsSheet open={targetsOpen} onClose={() => setTargetsOpen(false)} />
+        )}
+
+        {(prewarmReady || copyDayOpen) && (
+          <CopyDaySheet
+            open={copyDayOpen}
+            targetDate={selectedDate}
+            onClose={() => setCopyDayOpen(false)}
+          />
         )}
 
         {(prewarmReady || logNutrientsOpen) && (

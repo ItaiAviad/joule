@@ -1,19 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw, type LucideIcon } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { IconButton } from '@/components/ui/IconButton';
 import { CalendarPanel } from '@/components/ui/CalendarPanel';
 import { DEFAULT_DASHBOARD_LAYOUT, type NavTabId } from '@/types/dashboard';
+
+export interface HeaderAction {
+  icon: LucideIcon;
+  label: string;
+  /** Set for on/off actions: violet when on */
+  active?: boolean;
+  onPress: () => void;
+}
 
 interface DateHeaderProps {
   activeTab: NavTabId;
   editingGrid: boolean;
   onToggleEditGrid: () => void;
-  onEditLogNutrients?: () => void;
+  /** Page actions beside the month; two or more share one grouped button */
+  actions?: HeaderAction[];
 }
 
 const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+/** Same width for every month and short page title, so the buttons beside it stay in place on all pages */
+const TITLE_WIDTH = 'min-w-[2.4rem]';
 
 const TAB_TITLES: Partial<Record<NavTabId, string>> = {
   body: 'Body',
@@ -55,7 +68,7 @@ export function DateHeader({
   activeTab,
   editingGrid,
   onToggleEditGrid,
-  onEditLogNutrients,
+  actions = [],
 }: DateHeaderProps) {
   const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useAppStore();
   const today = toDateKey();
@@ -105,11 +118,14 @@ export function DateHeader({
     [foodLogs]
   );
 
-  const monthLabel = useMemo(() => {
-    return fromDateKey(selectedDate).toLocaleDateString('en-US', {
-      month: 'short',
-      year: 'numeric',
-    });
+  // The year shows only when it is not this year
+  const { month, year } = useMemo(() => {
+    const date = fromDateKey(selectedDate);
+    const y = date.getFullYear();
+    return {
+      month: date.toLocaleDateString('en-US', { month: 'short' }),
+      year: y === new Date().getFullYear() ? null : y,
+    };
   }, [selectedDate]);
 
   const showCalendar =
@@ -130,7 +146,7 @@ export function DateHeader({
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center">
                   <Pencil className="h-4 w-4 text-[#9D7BFF]" />
                 </span>
-                <span className="truncate text-[0.95rem] leading-none font-semibold tracking-tight text-white">
+                <span className="truncate text-[0.95rem] leading-none font-semibold text-white">
                   Edit Dashboard
                 </span>
               </div>
@@ -142,7 +158,7 @@ export function DateHeader({
                     haptics.tap();
                     void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
                   }}
-                  className="flex h-9 items-center gap-1.5 rounded-xl bg-[#292F42] px-3 text-xs font-medium text-zinc-300 active:scale-95 hover:bg-[#242938] hover:text-white"
+                  className="flex h-9 items-center gap-1.5 glass-btn rounded-xl px-3 text-xs font-medium text-zinc-300 active:scale-95"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
@@ -175,46 +191,59 @@ export function DateHeader({
                     }}
                     aria-expanded={calendarOpen}
                     aria-label="Jump to date"
-                    className={`truncate rounded-xl px-2 py-1.5 -ml-1.5 text-[0.95rem] leading-none font-semibold tracking-tight text-white transition-colors active:scale-[0.98] ${
+                    className={`shrink-0 rounded-xl px-2 py-2 -ml-1.5 text-[0.95rem] leading-none font-semibold text-white transition-colors active:scale-[0.98] ${
                       calendarOpen ? 'bg-white/[0.1]' : 'hover:bg-white/[0.06]'
                     }`}
                   >
-                    {monthLabel}
+                    {/* The year goes below the month, so it needs no width */}
+                    <span className={`relative block whitespace-nowrap ${TITLE_WIDTH}`}>
+                      {month}
+                      {year && (
+                        <span className="absolute top-full left-0 text-[0.6rem] leading-none font-medium text-zinc-500">
+                          {year}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 ) : (
-                  <span className="text-[0.95rem] leading-none font-semibold tracking-tight text-white">
-                    {TAB_TITLES[activeTab] ?? ''}
+                  <span className="-ml-1.5 px-2 text-[0.95rem] leading-none font-semibold whitespace-nowrap text-white">
+                    <span className={`block ${TITLE_WIDTH}`}>{TAB_TITLES[activeTab] ?? ''}</span>
                   </span>
                 )}
 
                 {activeTab === 'dashboard' && (
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Pencil className="h-3.5 w-3.5" />}
+                    label="Edit dashboard"
+                    size="md"
                     onClick={() => {
                       haptics.tap();
                       onToggleEditGrid();
                     }}
-                    aria-label="Edit dashboard"
-                    title="Edit Dashboard"
-                    className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 active:scale-95 hover:text-white"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
+                  />
                 )}
 
-                {activeTab === 'log' && onEditLogNutrients && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      onEditLogNutrients();
-                    }}
-                    aria-label="Log preferences"
-                    title="Log Preferences"
-                    className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 active:scale-95 hover:text-white"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                  </button>
+                {actions.length > 0 && (
+                  <div className="glass-btn flex h-9 shrink-0 items-center overflow-hidden rounded-xl">
+                    {actions.map(({ icon: Icon, label, active, onPress }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          haptics.tap();
+                          onPress();
+                        }}
+                        aria-label={label}
+                        aria-pressed={active}
+                        title={label}
+                        className={`flex h-full w-9 items-center justify-center active:bg-white/[0.08] ${
+                          active ? 'text-accent-soft' : 'text-zinc-300'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
 
@@ -369,7 +398,7 @@ export function DateHeader({
                           selected
                             ? 'glass-accent-violet text-white'
                             : isCurrentDay
-                              ? 'glass-tile-violet text-[#C4B5FD]'
+                              ? 'glass-tile-violet text-accent-pale'
                               : 'text-zinc-300 hover:bg-white/[0.07]'
                         }`}
                       >

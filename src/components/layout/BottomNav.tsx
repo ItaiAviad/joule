@@ -11,10 +11,11 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { Switch } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
-import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
+import { resolveNavTabs, type NavTabId } from '@/types/dashboard';
 
 export type AppTab = NavTabId;
 
@@ -29,9 +30,9 @@ interface BottomNavProps {
 const ALL_TAB_IDS: NavTabId[] = ['dashboard', 'log', 'nutrients', 'body', 'recipes', 'settings'];
 
 const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard; locked?: boolean }> = {
-  dashboard: { label: 'Home', icon: LayoutDashboard, locked: true },
+  dashboard: { label: 'Home', icon: LayoutDashboard },
   log: { label: 'Log', icon: Clock },
-  nutrients: { label: 'Nutrients', icon: PieChart },
+  nutrients: { label: 'Nutrition', icon: PieChart },
   body: { label: 'Body', icon: Activity },
   recipes: { label: 'Recipes', icon: BookOpen },
   settings: { label: 'More', icon: Menu, locked: true },
@@ -129,11 +130,7 @@ export function BottomNav({
     if (g?.timer) window.clearTimeout(g.timer);
   };
 
-  // Respect user's exact pinned tab order (ensuring dashboard & settings remain present)
-  const base = profile.pinnedNavTabs?.length ? [...profile.pinnedNavTabs] : [...DEFAULT_PINNED_TABS];
-  if (!base.includes('dashboard')) base.unshift('dashboard');
-  if (!base.includes('settings')) base.push('settings');
-  const pinned: NavTabId[] = Array.from(new Set<NavTabId>(base));
+  const pinned = resolveNavTabs(profile.pinnedNavTabs);
   const hidden = ALL_TAB_IDS.filter((id) => !pinned.includes(id));
   const showLabels = profile.showNavLabels !== false;
 
@@ -235,7 +232,7 @@ export function BottomNav({
           onPointerMove={handlePointerMove}
           onPointerUp={() => handlePointerEnd(id)}
           onPointerCancel={() => setDraggingId(null)}
-          className={`relative flex h-11 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] leading-none font-medium ${
+          className={`relative flex h-11 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[0.64rem] leading-none font-medium ${
             isDragging
               ? 'glass-tile-violet scale-105 text-white'
               : isSelected
@@ -258,9 +255,9 @@ export function BottomNav({
             </button>
           )}
           <Icon
-            className={`${showLabels ? 'h-[19px] w-[19px]' : 'h-[21px] w-[21px]'} text-[#A78BFA]`}
+            className={`${showLabels ? 'h-[19px] w-[19px]' : 'h-[21px] w-[21px]'} text-accent-soft`}
           />
-          {showLabels && <span className="truncate">{meta.label}</span>}
+          {showLabels && <span className="whitespace-nowrap">{meta.label}</span>}
         </div>
       );
     }
@@ -283,7 +280,7 @@ export function BottomNav({
             onSelectTab(id);
           }
         }}
-        className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] leading-none font-medium active:scale-95 ${
+        className={`flex h-11 flex-col items-center justify-center gap-0.5 text-[0.64rem] leading-none font-medium active:scale-95 ${
           active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
         }`}
       >
@@ -292,7 +289,7 @@ export function BottomNav({
             active ? 'text-[#9D7BFF]' : ''
           }`}
         />
-        {showLabels && <span>{meta.label}</span>}
+        {showLabels && <span className="whitespace-nowrap">{meta.label}</span>}
       </button>
     );
   };
@@ -310,16 +307,12 @@ export function BottomNav({
                   haptics.tap();
                   void updateProfile({ showNavLabels: !showLabels });
                 }}
-                className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[0.76rem] leading-none font-semibold active:scale-95 ${
-                  showLabels
-                    ? 'glass-pill-violet'
-                    : 'glass-btn text-zinc-300 hover:text-white'
-                }`}
+                role="switch"
+                aria-checked={showLabels}
+                className="flex h-8 items-center gap-2 text-[0.76rem] leading-none font-semibold text-zinc-200"
               >
                 <span>Labels</span>
-                <span className="inline-block w-5 text-center opacity-75">
-                  {showLabels ? 'On' : 'Off'}
-                </span>
+                <Switch checked={showLabels} />
               </button>
 
               <div className="flex shrink-0 items-center gap-1.5">
@@ -328,7 +321,7 @@ export function BottomNav({
                   onClick={() => {
                     haptics.tap();
                     setSelectedId(null);
-                    void updateProfile({ pinnedNavTabs: DEFAULT_PINNED_TABS, showNavLabels: true });
+                    void updateProfile({ pinnedNavTabs: undefined, showNavLabels: true });
                   }}
                   className="glass-btn flex h-8 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
                 >
@@ -351,7 +344,7 @@ export function BottomNav({
 
             {hidden.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+                <span className="section-label">
                   Hidden
                 </span>
                 {hidden.map((id) => {
@@ -364,7 +357,7 @@ export function BottomNav({
                       onClick={() => addTab(id)}
                       className="glass-btn flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
                     >
-                      <Plus className="h-3 w-3 text-[#A78BFA]" />
+                      <Plus className="h-3 w-3 text-accent-soft" />
                       <Icon className="h-3.5 w-3.5 text-zinc-400" />
                       <span>{meta.label}</span>
                     </button>
@@ -376,13 +369,13 @@ export function BottomNav({
         )}
 
         {/* Slim Borderless Floating iOS Glass Dock with slightly overflowing center + FAB */}
-        <div className="glass-floating pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] px-2 py-1">
-          <div className="flex items-center justify-around gap-1.5">
+        <div className="glass-floating pointer-events-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-[24px] px-2 py-1">
+          <div className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col items-center gap-1">
             {leftTabs.map(renderBtn)}
           </div>
 
           {/* Elevated center + action (Tap / Swipe Up / Long Press) */}
-          <div className="px-2">
+          <div className="px-2.5">
             {editing ? (
               <button
                 type="button"
@@ -416,7 +409,7 @@ export function BottomNav({
             )}
           </div>
 
-          <div className="flex items-center justify-around gap-1.5">
+          <div className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col items-center gap-1">
             {rightTabs.map(renderBtn)}
           </div>
         </div>
