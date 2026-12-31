@@ -16,6 +16,73 @@ interface BottomSheetProps {
 
 const EXIT_MS = 75;
 
+type SheetStackEntry = {
+  id: number;
+  onBackOrClose: () => void;
+};
+
+let nextSheetId = 1;
+const sheetStack: SheetStackEntry[] = [];
+let hasHistoryEntry = false;
+let ignoredPopstates = 0;
+let syncScheduled = false;
+let listenersAttached = false;
+
+function syncSheetHistory() {
+  syncScheduled = false;
+  if (typeof window === 'undefined' || !window.history?.pushState) return;
+
+  if (sheetStack.length > 0 && !hasHistoryEntry) {
+    // Wait for any in-flight programmatic history.back() to settle first
+    if (ignoredPopstates > 0) return;
+    window.history.pushState({ jouleSheet: true }, '');
+    hasHistoryEntry = true;
+  } else if (sheetStack.length === 0 && hasHistoryEntry) {
+    hasHistoryEntry = false;
+    ignoredPopstates += 1;
+    window.history.back();
+  }
+}
+
+function scheduleHistorySync() {
+  if (syncScheduled) return;
+  syncScheduled = true;
+  queueMicrotask(syncSheetHistory);
+}
+
+function ensureGlobalListeners() {
+  if (listenersAttached || typeof window === 'undefined') return;
+  listenersAttached = true;
+
+  window.addEventListener('popstate', () => {
+    if (ignoredPopstates > 0) {
+      ignoredPopstates -= 1;
+      if (ignoredPopstates === 0 && sheetStack.length > 0 && !hasHistoryEntry) {
+        scheduleHistorySync();
+      }
+      return;
+    }
+    if (!hasHistoryEntry) return;
+    hasHistoryEntry = false;
+    const top = sheetStack.pop();
+    if (top) {
+      top.onBackOrClose();
+      if (sheetStack.length > 0) {
+        scheduleHistorySync();
+      }
+    }
+  });
+
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    const top = sheetStack[sheetStack.length - 1];
+    if (top) {
+      e.preventDefault();
+      top.onBackOrClose();
+    }
+  });
+}
+
 export function BottomSheet({
   open,
   onClose,
@@ -33,7 +100,6 @@ export function BottomSheet({
   const dragState = useRef<{ startY: number; lastY: number; lastT: number; vy: number } | null>(
     null
   );
-  const pushedHistoryRef = useRef(false);
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
 
@@ -54,33 +120,23 @@ export function BottomSheet({
     return () => window.clearTimeout(t);
   }, [open, rendered]);
 
-  // Support Escape key and browser/Android hardware back gesture
+  // Register in shared sheet stack for Escape key & browser/Android hardware back gesture
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBackOrCloseRef.current();
+    ensureGlobalListeners();
+    const entry: SheetStackEntry = {
+      id: nextSheetId++,
+      onBackOrClose: () => onBackOrCloseRef.current(),
     };
-    window.addEventListener('keydown', onKey);
-
-    if (typeof window !== 'undefined' && window.history?.pushState) {
-      window.history.pushState({ jouleSheet: true }, '');
-      pushedHistoryRef.current = true;
-    }
-    const onPop = () => {
-      if (pushedHistoryRef.current) {
-        pushedHistoryRef.current = false;
-        onBackOrCloseRef.current();
-      }
-    };
-    window.addEventListener('popstate', onPop);
+    sheetStack.push(entry);
+    scheduleHistorySync();
 
     return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('popstate', onPop);
-      if (pushedHistoryRef.current) {
-        pushedHistoryRef.current = false;
-        window.history.back();
+      const idx = sheetStack.findIndex((s) => s.id === entry.id);
+      if (idx !== -1) {
+        sheetStack.splice(idx, 1);
       }
+      scheduleHistorySync();
     };
   }, [open]);
 
