@@ -303,7 +303,9 @@ export function FoodSearchSheet({
             >
               <span className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-[#A78BFA]" />
-                <span>Smart time-of-day ranking</span>
+                <span>
+                  Time-of-day ranking <span className="text-zinc-500">· Frequent</span>
+                </span>
               </span>
               <span
                 className={`text-[0.76rem] font-semibold ${
