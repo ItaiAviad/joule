@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @import "./fonts.css";
 
+/* Capital labels need room between letters: one value for both utility names */
+@theme {
+  --color-accent: #7c6cf6;
+  --color-accent-soft: #a78bfa;
+  --color-accent-pale: #c4b5fd;
+  --color-accent-light: #d4ccff;
+  --tracking-wide: 0.05em;
+  --tracking-wider: 0.05em;
+}
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -40,7 +50,7 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
     touch-action: manipulation;
   }
 
@@ -59,6 +69,24 @@
   [role="button"]:focus,
   [role="button"]:focus-visible {
     outline: none;
+  }
+
+  /*
+   * Letter spacing by size, like Apple's type: about 0 at 12px, -0.01em at 17px, -0.02em at 32px.
+   * It is set on every element because an inherited value would keep the parent's size.
+   */
+  *,
+  ::placeholder {
+    letter-spacing: calc(0.38px - 0.032em);
+  }
+
+  .uppercase,
+  .uppercase * {
+    letter-spacing: 0.05em;
+  }
+
+  [class*='tracking-wide'] * {
+    letter-spacing: inherit;
   }
 
   /* Hide scrollbars cleanly everywhere (mobile-first app feel) */
@@ -143,17 +171,6 @@ a:focus-visible,
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.11),
     0 12px 32px rgba(0, 0, 0, 0.38);
-}
-
-.card-nutrition {
-  background:
-    radial-gradient(120% 85% at 12% 0%, rgba(56, 189, 248, 0.26) 0%, transparent 60%),
-    radial-gradient(90% 60% at 88% 100%, rgba(125, 211, 252, 0.08) 0%, transparent 55%),
-    linear-gradient(155deg, #2b4860 0%, #20364a 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(186, 230, 253, 0.22),
-    0 12px 34px rgba(0, 0, 0, 0.42),
-    0 0 24px rgba(56, 189, 248, 0.07);
 }
 
 .card-weight {
@@ -261,6 +278,14 @@ a:focus-visible,
 .glass-btn:hover,
 .glass-accent-violet:hover {
   filter: brightness(1.07);
+}
+
+/* Small capital heading above a group. Spacing comes from the `.uppercase` rule. */
+@layer components {
+  .section-label {
+    @apply text-[0.76rem] font-semibold text-zinc-500 uppercase;
+    letter-spacing: 0.05em;
+  }
 }
 
 /* Apple iOS glossy secondary button / pill / stepper */
@@ -382,7 +407,6 @@ a:focus-visible,
 @supports (corner-shape: squircle) {
   .squircle,
   .surface-card,
-  .card-nutrition,
   .card-weight,
   .card-expenditure,
   .surface-elevated,
@@ -419,7 +443,6 @@ a:focus-visible,
 @supports (corner-shape: superellipse(1.65)) {
   .squircle,
   .surface-card,
-  .card-nutrition,
   .card-weight,
   .card-expenditure,
   .surface-elevated,

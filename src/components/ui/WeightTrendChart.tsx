@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { Segmented } from '@/components/ui/Segmented';
 import { APP_CONFIG } from '@/config/app';
-import { haptics } from '@/core/haptics';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { useAppStore } from '@/store/useAppStore';
 import type { TrendWeightPoint } from '@/types/biometric';
@@ -59,28 +59,7 @@ export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps
         <ChartSvg points={sliced} height={height} unit={unit} />
       )}
 
-      <div className="grid grid-cols-5 gap-1 rounded-2xl bg-black/25 p-1">
-        {RANGES.map((r) => {
-          const active = range === r.id;
-          return (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setRange(r.id);
-              }}
-              className={`flex h-9 items-center justify-center rounded-xl text-xs font-semibold active:scale-95 ${
-                active
-                  ? 'bg-white/[0.14] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {r.label}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented label="Chart range" options={RANGES} value={range} onChange={setRange} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ export function MacroBar({ label, value, target, unit = 'g', color, stacked = fa
 
   const amount = (
     <span
-      className={`tabular font-semibold whitespace-nowrap text-zinc-100 ${stacked ? 'block text-[0.94rem] leading-none tracking-tight' : 'text-xs'}`}
+      className={`tabular font-semibold whitespace-nowrap text-zinc-100 ${stacked ? 'block text-[0.94rem] leading-none' : 'text-xs'}`}
     >
       {Math.round(value)}
       <span className={`font-normal text-zinc-400 ${stacked ? 'ml-px text-[0.66rem]' : ''}`}>

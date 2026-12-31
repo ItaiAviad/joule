@@ -7,6 +7,24 @@ interface ToggleRowProps {
   onChange: (next: boolean) => void;
 }
 
+/** The switch itself; the button around it owns the press and `role="switch"`. */
+export function Switch({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${
+        checked ? 'bg-accent' : 'bg-white/[0.12]'
+      }`}
+    >
+      <span
+        className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 ${
+          checked ? 'translate-x-4' : 'translate-x-0'
+        }`}
+      />
+    </span>
+  );
+}
+
 /** Full-width preference row with an accessible switch. */
 export function ToggleRow({ label, hint, checked, onChange }: ToggleRowProps) {
   return (
@@ -24,18 +42,7 @@ export function ToggleRow({ label, hint, checked, onChange }: ToggleRowProps) {
         <span className="block text-[0.84rem] font-medium text-white">{label}</span>
         {hint && <span className="mt-0.5 block text-[0.72rem] leading-snug text-zinc-500">{hint}</span>}
       </span>
-      <span
-        aria-hidden="true"
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${
-          checked ? 'bg-[#7C6CF6]' : 'bg-white/[0.12]'
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 ${
-            checked ? 'translate-x-4' : 'translate-x-0'
-          }`}
-        />
-      </span>
+      <Switch checked={checked} />
     </button>
   );
 }

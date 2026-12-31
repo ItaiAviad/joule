@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { flingExit, smoothVelocity } from '@/core/motion';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -9,6 +8,7 @@ import { renderMiddotText } from './MiddotText';
 interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
+  /** System back / Escape target when it differs from closing; shows no button */
   onBack?: () => void;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -90,6 +90,7 @@ export function BottomSheet({
     return () => window.clearTimeout(t);
   }, [keepMounted, warmed]);
   const dragState = useRef<{
+    startX: number;
     startY: number;
     lastY: number;
     lastT: number;
@@ -102,6 +103,8 @@ export function BottomSheet({
 
   const onBackOrCloseRef = useRef(onBack ?? onClose);
   onBackOrCloseRef.current = onBack ?? onClose;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const openRef = useRef(open);
   openRef.current = open;
 
@@ -192,9 +195,8 @@ export function BottomSheet({
       window.setTimeout(() => {
         const rect = active.getBoundingClientRect();
         const footerEl = footerRef.current;
-        const visibleBottom = footerEl
-          ? Math.min(window.innerHeight - kbPx, footerEl.getBoundingClientRect().top) - 16
-          : window.innerHeight - kbPx - 20;
+        // Use where the footer will rest: it is still sliding up when the keyboard has just opened
+        const visibleBottom = window.innerHeight - kbPx - (footerEl?.offsetHeight ?? 0) - 24;
         if (rect.bottom > visibleBottom) {
           scrollEl.scrollBy({ top: rect.bottom - visibleBottom, behavior: 'smooth' });
         }
@@ -350,6 +352,30 @@ export function BottomSheet({
     };
   }, [open]);
 
+  // React touch listeners are passive and cannot claim a touch, so bind these directly
+  const bodyTouchRef = useRef<{
+    start: (e: TouchEvent) => void;
+    move: (e: TouchEvent) => void;
+    end: (e: TouchEvent) => void;
+  } | null>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!isMounted || !el) return;
+    const start = (e: TouchEvent) => bodyTouchRef.current?.start(e);
+    const move = (e: TouchEvent) => bodyTouchRef.current?.move(e);
+    const end = (e: TouchEvent) => bodyTouchRef.current?.end(e);
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end, { passive: true });
+    el.addEventListener('touchcancel', end, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [isMounted]);
+
   if (!isMounted) return null;
 
   const heightCls = expandable
@@ -361,6 +387,12 @@ export function BottomSheet({
         : resolvedSize === 'medium'
           ? 'h-[76dvh]'
           : 'min-h-[62dvh] max-h-[84dvh]';
+
+  /** Where the sheet is right now, so grabbing it mid-animation never makes it jump */
+  const currentOffset = (fallback: number) => {
+    const t = sheetRef.current && getComputedStyle(sheetRef.current).transform;
+    return t && t !== 'none' ? new DOMMatrix(t).m42 : fallback;
+  };
 
   const applyDragY = (y: number, restOffset: number) => {
     const sheet = sheetRef.current;
@@ -376,7 +408,8 @@ export function BottomSheet({
     }
   };
 
-  const finishDrag = () => {
+  /** `releasedAt` is the event's own time: handlers can run late and in bursts */
+  const finishDrag = (releasedAt: number) => {
     const s = dragState.current;
     dragState.current = null;
     if (!s || !s.active) return;
@@ -393,9 +426,8 @@ export function BottomSheet({
       dismissedByDrag.current = true;
       haptics.tap();
       // A finger that paused before lifting has no fling speed left
-      const velocity = performance.now() - s.lastT > 80 ? 0 : s.vy;
+      const velocity = releasedAt - s.lastT > 80 ? 0 : s.vy;
       const { ms, easing } = flingExit((sheet?.offsetHeight ?? 600) - currentY, velocity);
-      exitMs.current = ms;
       if (sheet) {
         sheet.style.transition = `transform ${ms}ms ${easing}`;
         sheet.style.transform = 'translate3d(0, 100%, 0)';
@@ -404,8 +436,12 @@ export function BottomSheet({
         backdrop.style.transition = `opacity ${ms}ms linear`;
         backdrop.style.opacity = '0';
       }
-      // Let the compositor start the exit before React re-renders the app
-      requestAnimationFrame(() => requestAnimationFrame(() => onClose()));
+      // Closing re-renders the app, which can block for many frames: finish the slide first
+      requestAnimationFrame(() => dismissFocusAndKeyboard());
+      window.setTimeout(() => {
+        exitMs.current = 0;
+        onCloseRef.current();
+      }, ms);
       return;
     }
 
@@ -443,15 +479,16 @@ export function BottomSheet({
   };
 
   const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    if (dismissedByDrag.current || (e.target as HTMLElement).closest('button')) return;
     handleDragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     const restOffset = getRestOffset();
-    const originOffset = expandable && !expanded ? restOffset : 0;
+    const originOffset = currentOffset(expandable && !expanded ? restOffset : 0);
     dragState.current = {
+      startX: e.clientX,
       startY: e.clientY,
       lastY: e.clientY,
-      lastT: performance.now(),
+      lastT: e.timeStamp,
       vy: 0,
       active: true,
       fromHandle: true,
@@ -463,7 +500,7 @@ export function BottomSheet({
   const onHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = dragState.current;
     if (!s) return;
-    const now = performance.now();
+    const now = e.timeStamp;
     const dt = Math.max(1, now - s.lastT);
     s.vy = smoothVelocity(s.vy, e.clientY - s.lastY, dt);
     s.lastY = e.clientY;
@@ -476,52 +513,56 @@ export function BottomSheet({
     applyDragY(nextY, s.restOffset);
   };
 
-  // Smooth pull-down handoff from scroll body when already at scrollTop === 0
-  const onBodyTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+  // Pull-down from anywhere in the body, only when the list is already at its top
+  const onBodyTouchStart = (e: TouchEvent) => {
+    dragState.current = null;
     const el = scrollRef.current;
-    if (!el || el.scrollTop > 0) return;
     const touch = e.touches[0];
-    if (!touch) return;
+    if (dismissedByDrag.current || !el || !touch || e.touches.length > 1 || el.scrollTop > 0) return;
+    // Lists inside the body (dropdowns, calendar years) keep their own scrolling
+    for (let n = e.target as HTMLElement | null; n && n !== el; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+    }
     const restOffset = getRestOffset();
-    const originOffset = expandable && !expanded ? restOffset : 0;
     dragState.current = {
+      startX: touch.clientX,
       startY: touch.clientY,
       lastY: touch.clientY,
-      lastT: performance.now(),
+      lastT: e.timeStamp,
       vy: 0,
       active: false,
       fromHandle: false,
-      originOffset,
+      originOffset: currentOffset(expandable && !expanded ? restOffset : 0),
       restOffset,
     };
   };
 
-  const onBodyTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+  const onBodyTouchMove = (e: TouchEvent) => {
     const s = dragState.current;
-    if (!s) return;
     const touch = e.touches[0];
-    if (!touch) return;
-    const dy = touch.clientY - s.startY;
+    if (!s || s.fromHandle || !touch) return;
     if (!s.active) {
-      if (dy > 8 && (scrollRef.current?.scrollTop ?? 0) <= 0) {
-        s.active = true;
-        s.startY = touch.clientY;
-      } else if (dy < -4) {
+      const dx = Math.abs(touch.clientX - s.startX);
+      const dy = touch.clientY - s.startY;
+      if (dx < 3 && Math.abs(dy) < 3) return;
+      // Upward or sideways: a normal scroll or row swipe owns this touch
+      if (dy <= dx || !e.cancelable) {
         dragState.current = null;
         return;
-      } else {
-        return;
       }
+      s.active = true;
+      s.startY = touch.clientY;
+      s.originOffset = currentOffset(s.originOffset);
     }
-    const now = performance.now();
-    const dt = Math.max(1, now - s.lastT);
-    s.vy = smoothVelocity(s.vy, touch.clientY - s.lastY, dt);
+    // Claim the touch, or the browser starts its own scroll and slows these events down
+    if (e.cancelable) e.preventDefault();
+    const now = e.timeStamp;
+    s.vy = smoothVelocity(s.vy, touch.clientY - s.lastY, Math.max(1, now - s.lastT));
     s.lastY = touch.clientY;
     s.lastT = now;
-
-    const nextY = Math.max(0, s.originOffset + (touch.clientY - s.startY));
-    applyDragY(nextY, s.restOffset);
+    applyDragY(Math.max(0, s.originOffset + (touch.clientY - s.startY)), s.restOffset);
   };
+  bodyTouchRef.current = { start: onBodyTouchStart, move: onBodyTouchMove, end: (e) => finishDrag(e.timeStamp) };
 
   const content = (
     <div
@@ -558,8 +599,8 @@ export function BottomSheet({
         <div
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
-          onPointerUp={finishDrag}
-          onPointerCancel={finishDrag}
+          onPointerUp={(e) => finishDrag(e.timeStamp)}
+          onPointerCancel={(e) => finishDrag(e.timeStamp)}
           style={{ touchAction: 'none' }}
           className="shrink-0 cursor-grab select-none active:cursor-grabbing"
         >
@@ -582,56 +623,28 @@ export function BottomSheet({
             />
           </div>
 
-          {(title || headerRight || onBack) && (
+          {(title || headerRight) && (
             <div className="flex items-center justify-between gap-2 px-4 pt-0.5 pb-3">
-              <div className="flex min-w-0 items-center gap-2">
-                {onBack && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      onBack();
-                    }}
-                    aria-label="Back"
-                    className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                  </button>
+              {/* Title and subtitle share one line; a long subtitle wraps below */}
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                {title && (
+                  <h2 className="max-w-full truncate text-[0.95rem] font-semibold text-white">
+                    {renderMiddotText(title)}
+                  </h2>
                 )}
-                <div className="min-w-0">
-                  {title && (
-                    <h2 className="truncate text-[0.95rem] font-semibold tracking-tight text-white">
-                      {renderMiddotText(title)}
-                    </h2>
-                  )}
-                  {subtitle && (
-                    <p className="truncate text-[0.76rem] text-zinc-400">
-                      {renderMiddotText(subtitle, 'text-zinc-600')}
-                    </p>
-                  )}
-                </div>
+                {subtitle && (
+                  <p className="max-w-full truncate text-[0.76rem] text-zinc-400">
+                    {renderMiddotText(subtitle, 'text-zinc-600')}
+                  </p>
+                )}
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {headerRight}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close"
-                  className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              {headerRight && <div className="flex shrink-0 items-center gap-1.5">{headerRight}</div>}
             </div>
           )}
         </div>
 
         <div
           ref={scrollRef}
-          onTouchStart={onBodyTouchStart}
-          onTouchMove={onBodyTouchMove}
-          onTouchEnd={finishDrag}
-          onTouchCancel={finishDrag}
           style={{
             overscrollBehaviorY: 'contain',
             WebkitOverflowScrolling: 'touch',

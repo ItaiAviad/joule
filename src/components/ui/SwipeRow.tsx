@@ -40,7 +40,7 @@ const SPRING = { type: 'spring' as const, stiffness: 520, damping: 40, mass: 0.5
 const TONE: Record<SwipeTone, { wash: string; solid: string; text: string }> = {
   emerald: { wash: 'bg-emerald-500/20', solid: 'bg-emerald-500/30', text: 'text-emerald-300' },
   rose: { wash: 'bg-rose-500/20', solid: 'bg-rose-500/30', text: 'text-rose-300' },
-  violet: { wash: 'bg-[#7C6CF6]/22', solid: 'bg-[#7C6CF6]/36', text: 'text-[#D4CCFF]' },
+  violet: { wash: 'bg-accent/22', solid: 'bg-accent/36', text: 'text-accent-light' },
   sky: { wash: 'bg-sky-500/20', solid: 'bg-sky-500/30', text: 'text-sky-300' },
 };
 
@@ -240,7 +240,7 @@ export function SwipeRow({
         onDragStart={handleDragStart}
         onDrag={handleDrag}
         onDragEnd={handleDragEnd}
-        className="relative z-10 will-change-transform"
+        className="relative z-10 active:will-change-transform"
       >
         {children}
       </motion.div>

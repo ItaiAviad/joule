@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 import { fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -81,14 +82,11 @@ export function CalendarPanel({
   return (
     <div>
       <div className="mb-2.5 flex items-center justify-between gap-1">
-        <button
-          type="button"
+        <IconButton
+          icon={<ChevronLeft className="h-4 w-4" />}
+          label="Previous month"
           onClick={() => shiftMonth(-1)}
-          aria-label="Previous month"
-          className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
+        />
 
         {/* Pressable Month and Year buttons */}
         <div className="flex items-center gap-1">
@@ -100,7 +98,7 @@ export function CalendarPanel({
             }}
             className={`rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
               pickerView === 'months'
-                ? 'bg-[#7C6CF6]/25 text-white'
+                ? 'bg-accent/25 text-white'
                 : 'text-white hover:bg-white/[0.08]'
             }`}
           >
@@ -114,7 +112,7 @@ export function CalendarPanel({
             }}
             className={`tabular rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
               pickerView === 'years'
-                ? 'bg-[#7C6CF6]/25 text-white'
+                ? 'bg-accent/25 text-white'
                 : 'text-zinc-200 hover:bg-white/[0.08] hover:text-white'
             }`}
           >
@@ -127,21 +125,18 @@ export function CalendarPanel({
                 haptics.tap();
                 onSelect(today);
               }}
-              className="ml-0.5 rounded-lg bg-[#7C6CF6]/20 px-2 py-0.5 text-[0.7rem] font-semibold text-[#C4B5FD] hover:bg-[#7C6CF6]/30"
+              className="ml-0.5 rounded-lg bg-accent/20 px-2 py-0.5 text-[0.7rem] font-semibold text-accent-pale hover:bg-accent/30"
             >
               Today
             </button>
           )}
         </div>
 
-        <button
-          type="button"
+        <IconButton
+          icon={<ChevronRight className="h-4 w-4" />}
+          label="Next month"
           onClick={() => shiftMonth(1)}
-          aria-label="Next month"
-          className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+        />
       </div>
 
       {pickerView === 'months' ? (
@@ -159,7 +154,7 @@ export function CalendarPanel({
                 }}
                 className={`rounded-xl py-2.5 text-xs font-semibold active:scale-95 ${
                   active
-                    ? 'bg-[#7C6CF6] text-white'
+                    ? 'bg-accent text-white'
                     : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
                 }`}
               >
@@ -183,7 +178,7 @@ export function CalendarPanel({
                 }}
                 className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
                   active
-                    ? 'bg-[#7C6CF6] text-white'
+                    ? 'bg-accent text-white'
                     : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
                 }`}
               >
@@ -274,7 +269,7 @@ export function CalendarPanel({
                     }}
                     className={`tabular relative flex h-8 items-center justify-center rounded-xl text-xs font-medium active:scale-95 ${
                       isSelected
-                        ? 'bg-[#7C6CF6] font-semibold text-white'
+                        ? 'bg-accent font-semibold text-white'
                         : isToday
                           ? 'bg-white/[0.1] font-semibold text-white'
                           : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
@@ -288,7 +283,7 @@ export function CalendarPanel({
                             ? 'bg-white'
                             : isMarked
                               ? 'bg-[#FB7299]'
-                              : 'bg-[#A78BFA]'
+                              : 'bg-accent-soft'
                         }`}
                       />
                     )}

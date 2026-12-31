@@ -4,12 +4,12 @@ interface CalorieSummaryProps {
   value: number;
   target: number;
   color: string;
-  /** `full` adds eaten / target on the right, `inline` omits it, `tile` also shortens the label */
-  layout?: 'full' | 'inline' | 'tile';
+  /** `full` adds eaten / target on the right, `tile` omits it and shortens the label */
+  layout?: 'full' | 'tile';
 }
 
 /** Eaten / target pair, e.g. "1,200 / 1,605" */
-export function CalorieIntake({ value, target }: { value: number; target: number }) {
+function CalorieIntake({ value, target }: { value: number; target: number }) {
   return (
     <span className="tabular text-[0.76rem] leading-none font-semibold whitespace-nowrap text-zinc-100">
       {Math.round(value).toLocaleString()}
@@ -27,7 +27,7 @@ export function CalorieSummary({ value, target, color, layout = 'full' }: Calori
     <div className="w-full space-y-2.5">
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-1.5">
-          <span className="tabular block text-[1.75rem] leading-none font-semibold tracking-tight text-white">
+          <span className="tabular block text-[1.75rem] leading-none font-semibold text-white">
             {Math.abs(remaining).toLocaleString()}
           </span>
           <span className="block text-[0.8rem] leading-none font-medium text-zinc-300">

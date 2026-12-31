@@ -1,0 +1,68 @@
+import { haptics } from '@/core/haptics';
+
+interface SegmentedProps<T extends string | number> {
+  options: readonly { id: T; label: string; count?: number; disabled?: boolean }[];
+  value: T;
+  onChange: (id: T) => void;
+  /** Names the choice for screen readers */
+  label: string;
+  /** `sm` for a control inside a settings row */
+  size?: 'md' | 'sm';
+  className?: string;
+}
+
+/** Pick one of a few options or views. The selected fill covers its whole segment and slides between them. */
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  size = 'md',
+  className = '',
+}: SegmentedProps<T>) {
+  const index = options.findIndex((o) => o.id === value);
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`relative grid auto-cols-[minmax(0,1fr)] grid-flow-col overflow-hidden rounded-xl bg-white/[0.06] ${size === 'md' ? 'h-11' : 'h-9'} ${className}`}
+    >
+      {index >= 0 && (
+        <div
+          aria-hidden
+          className="glass-pill-violet absolute inset-y-0 left-0 rounded-xl"
+          style={{
+            width: `${100 / options.length}%`,
+            transform: `translate3d(${index * 100}%, 0, 0)`,
+            transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        />
+      )}
+      {options.map(({ id, label: text, count, disabled }) => {
+        const active = id === value;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={active}
+            disabled={disabled}
+            onClick={() => {
+              if (active) return;
+              haptics.tap();
+              onChange(id);
+            }}
+            className={`tabular relative flex h-full min-w-0 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
+              active ? 'text-[#e6e1ff]' : 'text-zinc-400 disabled:text-zinc-600'
+            }`}
+          >
+            {text}
+            {Boolean(count) && (
+              <span className={`text-[0.7rem] ${active ? 'text-white/75' : 'text-zinc-500'}`}>{count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

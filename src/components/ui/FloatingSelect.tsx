@@ -108,12 +108,12 @@ export function FloatingSelect<T extends string | number>({
                 }}
                 className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-medium ${
                   active
-                    ? 'bg-[#7C6CF6]/25 text-white'
+                    ? 'bg-accent/25 text-white'
                     : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 <span className="tabular truncate">{opt.label}</span>
-                {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />}
+                {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent-soft" />}
               </button>
             );
           })}

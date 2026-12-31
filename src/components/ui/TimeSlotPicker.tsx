@@ -79,7 +79,7 @@ export function TimeSlotPicker({
         aria-label="Select time"
         className="glass-btn flex h-11 w-full items-center gap-2 rounded-xl px-3 text-left active:scale-[0.99]"
       >
-        <Clock className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
+        <Clock className="h-3.5 w-3.5 shrink-0 text-accent-soft" />
         <span className="tabular text-xs font-semibold text-white">
           {onChangeMinute ? formatTime(hour, displayMinute) : formatHour(hour)}
         </span>
@@ -113,7 +113,7 @@ export function TimeSlotPicker({
                   onChangeMinute?.(now.minute);
                   setOpen(false);
                 }}
-                className={`h-7 rounded-lg bg-[#7C6CF6]/20 px-2.5 text-[0.76rem] font-semibold text-[#C4B5FD] transition-opacity duration-100 active:scale-95 hover:bg-[#7C6CF6]/30 ${
+                className={`h-7 rounded-lg bg-accent/20 px-2.5 text-[0.76rem] font-semibold text-accent-pale transition-opacity duration-100 active:scale-95 hover:bg-accent/30 ${
                   isAtNow ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
@@ -152,7 +152,7 @@ export function TimeSlotPicker({
                   }}
                   className={`tabular rounded-lg py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                     active
-                      ? 'bg-[#7C6CF6] text-white'
+                      ? 'bg-accent text-white'
                       : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
@@ -177,7 +177,7 @@ export function TimeSlotPicker({
                     }}
                     className={`tabular rounded-lg py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                       active
-                        ? 'bg-[#7C6CF6] text-white'
+                        ? 'bg-accent text-white'
                         : 'bg-white/[0.04] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
                     }`}
                   >

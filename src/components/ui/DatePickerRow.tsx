@@ -3,6 +3,7 @@ import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { addDays, formatCompactDateLabel, formatDateLabel, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import { IconButton } from '@/components/ui/IconButton';
 import { CalendarPanel } from './CalendarPanel';
 
 interface DatePickerRowProps {
@@ -104,7 +105,7 @@ export function DatePickerRow({
           aria-label="Select date"
           className={`flex h-11 w-full items-center gap-2 rounded-xl px-3 text-left active:scale-[0.99] ${surfaceCls}`}
         >
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
+          <Calendar className="h-3.5 w-3.5 shrink-0 text-accent-soft" />
           <span
             className={`truncate text-xs font-semibold ${
               hasValue ? 'text-white' : 'font-normal text-zinc-500'
@@ -126,7 +127,7 @@ export function DatePickerRow({
             aria-expanded={open}
             className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition-colors hover:bg-white/[0.06] active:scale-[0.99]"
           >
-            <Calendar className="h-4 w-4 shrink-0 text-[#A78BFA]" />
+            <Calendar className="h-4 w-4 shrink-0 text-accent-soft" />
             {label && (
               <span className="shrink-0 text-[0.76rem] font-medium text-zinc-400">
                 {label}
@@ -154,28 +155,22 @@ export function DatePickerRow({
 
           {!hideSteppers && (
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
+              <IconButton
+                icon={<ChevronLeft className="h-4 w-4" />}
+                label="Previous day"
                 onClick={() => {
                   haptics.tap();
                   onChange(addDays(activeKey, -1));
                 }}
-                aria-label="Previous day"
-                className="glass-btn flex h-8 w-8 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
+              />
+              <IconButton
+                icon={<ChevronRight className="h-4 w-4" />}
+                label="Next day"
                 onClick={() => {
                   haptics.tap();
                   onChange(addDays(activeKey, 1));
                 }}
-                aria-label="Next day"
-                className="glass-btn flex h-8 w-8 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              />
             </div>
           )}
         </div>
