@@ -261,7 +261,7 @@ export function DateHeader({
         {/* Smoothly collapsible 7-day circular weekday strip (stays in place while editing for zero jump) */}
         <div
           aria-hidden={!showCalendar}
-          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`grid transition-[grid-template-rows,opacity] duration-120 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             showCalendar
               ? 'grid-rows-[1fr] opacity-100'
               : 'pointer-events-none grid-rows-[0fr] opacity-0'
