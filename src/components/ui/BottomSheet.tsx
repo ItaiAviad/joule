@@ -615,11 +615,12 @@ export function BottomSheet({
           <div
             ref={footerRef}
             style={{
-              transform:
-                expandable && !expanded
+              transform: !open
+                ? 'translate3d(0, 0, 0)'
+                : expandable && !expanded
                   ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--keyboard-inset, 0px))), 0)`
                   : 'translate3d(0, calc(-1 * var(--keyboard-inset, 0px)), 0)',
-              transition: 'transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1)',
+              transition: open ? 'transform 160ms cubic-bezier(0.2, 0, 0, 1)' : 'none',
               willChange: 'transform',
               backfaceVisibility: 'hidden',
             }}
