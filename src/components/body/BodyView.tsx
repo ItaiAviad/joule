@@ -11,6 +11,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { ActivityControls } from './ActivityControls';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
+import { TdeeComponentSheet, type TdeeComponentKey } from './TdeeComponentSheet';
 import type { WeightEntry } from '@/types/biometric';
 
 export function BodyView() {
@@ -26,6 +27,7 @@ export function BodyView() {
   const [weightSheetOpen, setWeightSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<WeightEntry | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
+  const [inspectComponent, setInspectComponent] = useState<TdeeComponentKey | null>(null);
 
   const trend = useMemo(() => computeWeightTrend(weightEntries), [weightEntries]);
   const latest = trend[trend.length - 1];
@@ -138,22 +140,27 @@ export function BodyView() {
             </div>
 
             <div className="grid grid-cols-4 gap-1.5 text-center">
-              <div className="rounded-xl bg-white/[0.03] py-2">
-                <div className="text-[10px] font-medium text-[#5B8DEF]">BMR</div>
-                <div className="tabular text-xs font-semibold text-white">{smart.breakdown.bmr}</div>
-              </div>
-              <div className="rounded-xl bg-white/[0.03] py-2">
-                <div className="text-[10px] font-medium text-sky-400">NEAT</div>
-                <div className="tabular text-xs font-semibold text-white">{smart.breakdown.neat}</div>
-              </div>
-              <div className="rounded-xl bg-white/[0.03] py-2">
-                <div className="text-[10px] font-medium text-emerald-400">EAT</div>
-                <div className="tabular text-xs font-semibold text-white">{smart.breakdown.eat}</div>
-              </div>
-              <div className="rounded-xl bg-white/[0.03] py-2">
-                <div className="text-[10px] font-medium text-amber-400">TEF</div>
-                <div className="tabular text-xs font-semibold text-white">{smart.breakdown.tef}</div>
-              </div>
+              {(
+                [
+                  { key: 'bmr', label: 'BMR', val: smart.breakdown.bmr, color: 'text-[#5B8DEF]' },
+                  { key: 'neat', label: 'NEAT', val: smart.breakdown.neat, color: 'text-sky-400' },
+                  { key: 'eat', label: 'EAT', val: smart.breakdown.eat, color: 'text-emerald-400' },
+                  { key: 'tef', label: 'TEF', val: smart.breakdown.tef, color: 'text-amber-400' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setInspectComponent(item.key);
+                  }}
+                  className="rounded-xl bg-white/[0.04] py-2 transition-colors active:scale-95 hover:bg-white/[0.08]"
+                >
+                  <div className={`text-[10px] font-medium ${item.color}`}>{item.label}</div>
+                  <div className="tabular text-xs font-semibold text-white">{item.val}</div>
+                </button>
+              ))}
             </div>
 
             {/* Adaptive data telemetry */}
@@ -416,6 +423,13 @@ export function BodyView() {
         open={weightSheetOpen}
         entry={editingEntry}
         onClose={() => setWeightSheetOpen(false)}
+      />
+      <TdeeComponentSheet
+        component={inspectComponent}
+        smart={smart}
+        profile={profile}
+        weightKg={latest?.trendKg ?? latest?.scaleKg ?? null}
+        onClose={() => setInspectComponent(null)}
       />
     </div>
   );
