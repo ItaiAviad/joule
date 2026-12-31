@@ -218,6 +218,11 @@ export function CalendarPanel({
               if (!s.horizontal) {
                 if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
                   s.horizontal = true;
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // ignore if pointer already released
+                  }
                 } else {
                   return;
                 }

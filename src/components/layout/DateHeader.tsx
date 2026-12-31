@@ -50,7 +50,8 @@ export function DateHeader({
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;
-  const weekSwipe = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
+  const weekSwipe = useRef<{ x: number; y: number; horizontal: boolean } | null>(null);
+  const [weekDragX, setWeekDragX] = useState(0);
   const suppressDayClick = useRef(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const calendarPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -263,24 +264,38 @@ export function DateHeader({
             style={{ touchAction: 'pan-y' }}
             onPointerDown={(e) => {
               if (isEditingDashboard || !e.isPrimary) return;
+              e.stopPropagation();
               suppressDayClick.current = false;
-              weekSwipe.current = { x: e.clientX, y: e.clientY, dragged: false };
+              weekSwipe.current = { x: e.clientX, y: e.clientY, horizontal: false };
             }}
             onPointerMove={(e) => {
-              if (isEditingDashboard || !weekSwipe.current || !e.isPrimary) return;
-              const dx = e.clientX - weekSwipe.current.x;
-              const dy = e.clientY - weekSwipe.current.y;
-              if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) {
-                weekSwipe.current.dragged = true;
+              const s = weekSwipe.current;
+              if (isEditingDashboard || !s || !e.isPrimary) return;
+              const dx = e.clientX - s.x;
+              const dy = e.clientY - s.y;
+              if (!s.horizontal) {
+                if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                  s.horizontal = true;
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // ignore if pointer already released
+                  }
+                } else {
+                  return;
+                }
               }
+              e.stopPropagation();
+              setWeekDragX(Math.max(-56, Math.min(56, dx * 0.45)));
             }}
             onPointerUp={(e) => {
               const s = weekSwipe.current;
               weekSwipe.current = null;
+              setWeekDragX(0);
               if (isEditingDashboard || !s || !e.isPrimary) return;
               const dx = e.clientX - s.x;
               const dy = e.clientY - s.y;
-              if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
+              if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy) * 1.2) {
                 suppressDayClick.current = true;
                 haptics.tap();
                 setSelectedDate(addDays(selectedDate, dx < 0 ? 7 : -7));
@@ -288,56 +303,66 @@ export function DateHeader({
             }}
             onPointerCancel={() => {
               weekSwipe.current = null;
+              setWeekDragX(0);
             }}
-            className={`mt-1.5 grid h-[52px] grid-cols-7 items-center select-none transition-opacity duration-100 ${
+            className={`mt-1.5 h-[52px] overflow-hidden select-none transition-opacity duration-100 ${
               isEditingDashboard ? 'pointer-events-none opacity-25' : 'opacity-100'
             }`}
           >
-            {weekDays.map((d) => {
-              const selected = d.key === selectedDate;
-              const isCurrentDay = d.key === today;
-              const hasLogs = loggedDateSet.has(d.key);
+            <div
+              style={{
+                transform: weekDragX ? `translate3d(${weekDragX}px, 0, 0)` : undefined,
+                transition:
+                  weekDragX === 0 ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+              }}
+              className="grid h-full grid-cols-7 items-center"
+            >
+              {weekDays.map((d) => {
+                const selected = d.key === selectedDate;
+                const isCurrentDay = d.key === today;
+                const hasLogs = loggedDateSet.has(d.key);
 
-              return (
-                <button
-                  key={d.key}
-                  type="button"
-                  onClick={() => {
-                    if (suppressDayClick.current) {
-                      suppressDayClick.current = false;
-                      return;
-                    }
-                    haptics.tap();
-                    setSelectedDate(d.key);
-                  }}
-                  className="flex flex-col items-center gap-1 py-0.5 transition duration-100 active:scale-95"
-                >
-                  <span
-                    className={`text-[10px] font-medium ${
-                      selected ? 'text-white' : isCurrentDay ? 'text-[#9D7BFF]' : 'text-zinc-500'
-                    }`}
+                return (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => {
+                      if (suppressDayClick.current) {
+                        suppressDayClick.current = false;
+                        return;
+                      }
+                      haptics.tap();
+                      setSelectedDate(d.key);
+                    }}
+                    className="flex flex-col items-center gap-1 py-0.5 transition duration-100 active:scale-95"
                   >
-                    {d.letter}
-                  </span>
-                  <span
-                    className={`tabular flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
-                      selected
-                        ? 'bg-[#7C6CF6] text-white shadow-sm shadow-[#7C6CF6]/30'
-                        : isCurrentDay
-                          ? 'text-[#9D7BFF] ring-1 ring-[#9D7BFF]/60'
-                          : 'text-zinc-300 hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    {d.dayNum}
-                  </span>
-                  <span
-                    className={`h-1 w-1 rounded-full ${
-                      hasLogs ? (selected ? 'bg-white' : 'bg-[#FF8A3D]') : 'bg-transparent'
-                    }`}
-                  />
-                </button>
-              );
-            })}
+                    <span
+                      className={`text-[10px] font-medium ${
+                        selected ? 'text-white' : isCurrentDay ? 'text-[#9D7BFF]' : 'text-zinc-500'
+                      }`}
+                    >
+                      {d.letter}
+                    </span>
+                    <span
+                      className={`tabular flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
+                        selected
+                          ? 'bg-[#7C6CF6] text-white shadow-sm shadow-[#7C6CF6]/30'
+                          : isCurrentDay
+                            ? 'text-[#9D7BFF] ring-1 ring-[#9D7BFF]/60'
+                            : 'text-zinc-300 hover:bg-white/[0.07]'
+                      }`}
+                    >
+                      {d.dayNum}
+                    </span>
+                    <span
+                      className={`h-1 w-1 rounded-full ${
+                        hasLogs ? (selected ? 'bg-white' : 'bg-[#FF8A3D]') : 'bg-transparent'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
