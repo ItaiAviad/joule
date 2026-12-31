@@ -66,8 +66,10 @@ export interface UserProfile {
   pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
   /** Show text labels under bottom navigation icons (default true) */
   showNavLabels?: boolean;
-  /** Which empty-state sections appear in Add Food search (default ['recent', 'staples']) */
-  searchSections?: ('recent' | 'frequent' | 'staples')[];
+  /** Hide nutrients with no amount on the Nutrition page (default true) */
+  hideZeroNutrients?: boolean;
+  /** Max foods under Frequent in Add Food (default APP_CONFIG.defaults.frequentLimit) */
+  frequentLimit?: number;
   /** Show exact HH:MM timestamps on logged food items (default false) */
   showExactLogTime?: boolean;
   /** List all 24 hours on the Log, including empty ones (default false) */
@@ -93,7 +95,7 @@ export interface UserProfile {
 }
 
 export interface BreakdownTablePrefs {
-  /** Show 1, 2, 3... ranking numbers (default true) */
+  /** Show 1, 2, 3... ranking numbers (default false) */
   showRank?: boolean;
   /** Show the relative contribution bar under each row (default true) */
   showBars?: boolean;
@@ -107,8 +109,8 @@ export type PlusButtonAction = 'log_food' | 'weigh_in' | 'quick_add' | 'barcode'
 
 export const DEFAULT_PLUS_ACTIONS: NonNullable<UserProfile['plusActions']> = {
   tap: 'log_food',
-  swipeUp: 'weigh_in',
-  longPress: 'none',
+  swipeUp: 'barcode',
+  longPress: 'weigh_in',
 };
 
 export interface WeightEntry {

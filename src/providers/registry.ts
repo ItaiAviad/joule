@@ -4,6 +4,7 @@ import { openFoodFactsProvider } from './openFoodFacts';
 import { usdaProvider } from './usdaProvider';
 import { ProviderUnreachableError } from './net';
 import { findLocalBarcode, getLocalPool, scoreLocalFoods, searchLocalFoods } from './localProvider';
+import { APP_CONFIG } from '@/config/app';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { dedupeFoods } from '@/core/foodDb';
 import { rankPredictedFoods } from '@/core/foodPrediction';
@@ -129,11 +130,6 @@ function rankRemoteResults(query: string, items: FoodItem[]): FoodItem[] {
     .map((item) => ({ item, score: scoreRemote(query, item) + rankBonus(item, query, hebrew) }))
     .sort((a, b) => b.score - a.score)
     .map((x) => x.item);
-}
-
-/** Instant synchronous fuzzy local search (custom foods, recipes, cached foods, offline seed) */
-export function searchLocalInstant(query: string, ctx: LocalSearchContext): FoodItem[] {
-  return searchLocalFoods(query, ctx);
 }
 
 /**
@@ -375,40 +371,20 @@ function logEntryToFoodItem(entry: FoodLogEntry, byId: Map<string, FoodItem>): F
   };
 }
 
-/**
- * Derive recent foods + smart recency-weighted (and optional time-of-day) predicted frequent foods.
- * Both return unified `FoodItem[]` so Recent, Frequent, and Staples render with identical UX.
- */
-export function getRecentAndFrequentFoods(
+/** Foods from the log ranked by frequency, recency and time of day (see `rankPredictedFoods`). */
+export function getFrequentFoods(
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
-  opts?: { targetHour?: number; useTimeOfDay?: boolean }
-): { recent: FoodItem[]; frequent: FoodItem[] } {
+  opts?: { targetHour?: number; useTimeOfDay?: boolean; frequentLimit?: number }
+): FoodItem[] {
   // Resolve against the whole local pool so servings and micronutrients survive
   const byId = new Map(getLocalPool(ctx).map((f) => [f.id, f]));
-
-  const seenRecent = new Set<string>();
-  const recent: FoodItem[] = [];
-  const sorted = [...foodLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-  for (const log of sorted) {
-    if (log.source === 'quick') continue;
-    if (!seenRecent.has(log.foodId) && recent.length < 10) {
-      seenRecent.add(log.foodId);
-      recent.push(logEntryToFoodItem(log, byId));
-    }
-  }
-
-  const ranked = rankPredictedFoods(foodLogs, {
+  return rankPredictedFoods(foodLogs, {
     targetHour: opts?.targetHour ?? new Date().getHours(),
     useTimeOfDay: opts?.useTimeOfDay ?? true,
-  });
-
-  const frequent = ranked
-    .slice(0, 10)
+  })
+    .slice(0, opts?.frequentLimit ?? APP_CONFIG.defaults.frequentLimit)
     .map((r) => logEntryToFoodItem(r.lastEntry, byId));
-
-  return { recent, frequent };
 }
 
 /** Offline starter list for the empty search state: cached + bundled foods, without the user's own. */

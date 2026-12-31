@@ -36,6 +36,7 @@ describe('smart food prediction & fuzzy search', () => {
     ];
 
     const ranked = rankPredictedFoods(logs, {
+      maxAgeDays: 45,
       targetHour: 8,
       useTimeOfDay: false,
       todayKey: '2026-12-30',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLogEntry, portionLabel, resolveQuickPortion } from '@/core/portions';
+import { buildLogEntry, lastPortionsByFood, portionLabel, resolveQuickPortion } from '@/core/portions';
 import type { FoodItem } from '@/types/nutrition';
 
 const bread: FoodItem = {
@@ -26,6 +26,18 @@ describe('portions', () => {
     const p = resolveQuickPortion(bread, { amount: 2, unitKey: 'srv:slice', grams: 60, label: 'x' });
     expect(p).toEqual({ amount: 2, unitKey: 'srv:slice', grams: 60, label: '2 × 1 slice (30g)' });
     expect(resolveQuickPortion(bread, { amount: 45, unitKey: 'std:g', grams: 45, label: '45g' }).grams).toBe(45);
+  });
+
+  it('remembers the newest amount for foods logged without a stored portion', () => {
+    const log = (grams: number, createdAt: string, foodId = 'a') => ({
+      ...buildLogEntry({ ...bread, id: foodId }, { amount: grams, unitKey: 'std:g', grams, label: `${grams}g` }, { date: '2026-12-01', hour: 8, minute: 0 }),
+      createdAt,
+    });
+    const kept = { amount: 2, unitKey: 'srv:slice', grams: 60, label: '2 slices' };
+    const logs = [log(100, '2026-12-01T08:00:00Z'), log(170, '2026-12-03T08:00:00Z'), log(50, '2026-12-02T08:00:00Z'), log(9, '2026-12-04T08:00:00Z', 'b')];
+    const result = lastPortionsByFood(logs, { b: kept });
+    expect(result.a).toEqual({ amount: 170, unitKey: 'std:g', grams: 170, label: '170g' });
+    expect(result.b).toBe(kept);
   });
 
   it('falls back to grams when a remembered serving no longer exists', () => {

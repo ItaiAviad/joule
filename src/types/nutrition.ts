@@ -138,4 +138,6 @@ export interface DailyTargets {
   carbs: number;
   fat: number;
   fiber?: number;
+  /** Targets the user set for other nutrients; the rest use the catalog reference */
+  other?: Partial<Record<keyof NutrientProfile, number>>;
 }

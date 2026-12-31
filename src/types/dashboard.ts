@@ -34,7 +34,19 @@ export const DEFAULT_DASHBOARD_LAYOUT: WidgetLayoutItem[] = [
   { id: 'micronutrients', visible: false, col: 1, row: 5, colSpan: 2, rowSpan: 1 },
 ];
 
-export const DEFAULT_PINNED_TABS: NavTabId[] = ['dashboard', 'log', 'body', 'settings'];
+export const DEFAULT_PINNED_TABS: NavTabId[] = ['log', 'nutrients', 'body', 'settings'];
+
+/** Tabs in the dock, in the user's order. Only More is required: every other page is reachable from it. */
+export function resolveNavTabs(pinned?: NavTabId[]): NavTabId[] {
+  const tabs = new Set(pinned?.length ? pinned : DEFAULT_PINNED_TABS);
+  tabs.add('settings');
+  return [...tabs];
+}
+
+/** The page the app opens on, and where system back ends: the first tab that is not More. */
+export function startTab(tabs: NavTabId[]): NavTabId {
+  return tabs.find((t) => t !== 'settings') ?? 'settings';
+}
 
 /** Normalize legacy or partial layouts into valid 2-column square-unit items */
 export function normalizeDashboardLayout(raw?: unknown[]): WidgetLayoutItem[] {

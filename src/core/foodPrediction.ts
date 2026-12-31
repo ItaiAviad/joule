@@ -8,7 +8,7 @@ export interface PredictionOptions {
   useTimeOfDay?: boolean;
   /** Exponential recency decay half-life in days (default 7) */
   halfLifeDays?: number;
-  /** Hard cutoff: logs older than this many days are ignored (default 45) */
+  /** Hard cutoff: logs older than this many days are ignored (default 180) */
   maxAgeDays?: number;
   /** Reference date key YYYY-MM-DD (defaults to today) */
   todayKey?: string;
@@ -38,7 +38,7 @@ export function rankPredictedFoods(
     targetHour,
     useTimeOfDay = true,
     halfLifeDays = 7,
-    maxAgeDays = 45,
+    maxAgeDays = 180,
     todayKey = toDateKey(),
   } = opts;
 

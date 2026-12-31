@@ -43,6 +43,27 @@ export function resolveQuickPortion(food: FoodItem, last?: LastPortion): LastPor
   return { amount: 100, unitKey: 'std:g', grams: 100, label: '100g' };
 }
 
+/**
+ * Last portion of every food ever logged. Remembered portions win because they keep the
+ * unit; foods without one use the grams of their most recently added log entry.
+ */
+export function lastPortionsByFood(
+  foodLogs: FoodLogEntry[],
+  remembered: Record<string, LastPortion>
+): Record<string, LastPortion> {
+  const newest = new Map<string, FoodLogEntry>();
+  for (const log of foodLogs) {
+    if (!(log.grams > 0) || remembered[log.foodId]) continue;
+    const seen = newest.get(log.foodId);
+    if (!seen || log.createdAt > seen.createdAt) newest.set(log.foodId, log);
+  }
+  const result = { ...remembered };
+  for (const [id, { grams }] of newest) {
+    result[id] = { amount: grams, unitKey: 'std:g', grams, label: `${grams}g` };
+  }
+  return result;
+}
+
 /** Build a log entry for a food and portion at a given time. */
 export function buildLogEntry(
   food: FoodItem,

@@ -46,6 +46,9 @@ export const APP_CONFIG = {
     tefPercent: 0.1,
     /** Max cached remote foods kept locally (barcode-bound and logged foods never count against it) */
     cachedFoodsCap: 400,
+    /** Foods listed under Frequent in Add Food, and the choices offered in its preferences */
+    frequentLimit: 100,
+    frequentLimitOptions: [50, 100, 200],
   },
 
   api: {
