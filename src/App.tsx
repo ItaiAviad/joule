@@ -117,16 +117,16 @@ export function App() {
         setEditingNav(false);
         return true;
       }
+      if (activeTab === 'dashboard') {
+        return false;
+      }
       if (tabHistoryRef.current.length > 0) {
         const prev = tabHistoryRef.current.pop()!;
         navigateTab(prev, false);
         return true;
       }
-      if (activeTab !== 'dashboard') {
-        navigateTab('dashboard', false);
-        return true;
-      }
-      return false;
+      navigateTab('dashboard', false);
+      return true;
     };
     return () => {
       delete win.__jouleHandleBack;
