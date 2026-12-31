@@ -251,6 +251,10 @@ export function App() {
             return;
           }
           s.locked = 'horizontal';
+          s.startX = touch.clientX;
+          s.lastX = touch.clientX;
+          s.lastT = performance.now();
+          return;
         } else {
           return;
         }
@@ -482,7 +486,7 @@ export function App() {
                 key={prevTab}
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 right-[calc(100%+16px)] w-full"
-                style={{ contain: 'layout style' }}
+                style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 {renderTab(prevTab)}
               </div>
@@ -497,7 +501,7 @@ export function App() {
                 key={nextTab}
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 left-[calc(100%+16px)] w-full"
-                style={{ contain: 'layout style' }}
+                style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 {renderTab(nextTab)}
               </div>
