@@ -270,6 +270,7 @@ export function FoodSearchSheet({
           <button
             type="button"
             onClick={() => {
+              (document.activeElement as HTMLElement | null)?.blur();
               haptics.tap();
               onOpenCustomFood();
             }}

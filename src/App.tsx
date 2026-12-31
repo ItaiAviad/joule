@@ -554,7 +554,6 @@ export function App() {
             setQuickAddOpen(true);
           }}
           onOpenCustomFood={() => {
-            setSearchOpen(false);
             setCustomFoodBarcode('');
             setCustomFoodOpen(true);
           }}
@@ -602,6 +601,7 @@ export function App() {
           onClose={() => setCustomFoodOpen(false)}
           onSaved={(food) => {
             setCustomFoodOpen(false);
+            setSearchOpen(false);
             showToast(`Saved ${food.name}`);
           }}
           onSaveAndLog={(food) => {
