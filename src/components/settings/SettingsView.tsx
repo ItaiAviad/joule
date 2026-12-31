@@ -19,6 +19,7 @@ import {
   Trash2,
   Upload,
   User,
+  X,
 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import {
@@ -114,9 +115,7 @@ export function SettingsView({
   }, [section]);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [presetsText, setPresetsText] = useState(
-    (profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join(', ')
-  );
+  const [newPresetInput, setNewPresetInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const pinnedTabs: NavTabId[] = profile.pinnedNavTabs?.length
@@ -172,15 +171,37 @@ export function SettingsView({
     }
   };
 
-  const saveGramPresets = async () => {
-    const nums = presetsText
-      .split(',')
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isFinite(n) && n > 0 && n <= 2000);
-    if (nums.length === 0) return;
+  const activeGramPresets =
+    profile.customGramPresets && profile.customGramPresets.length > 0
+      ? profile.customGramPresets
+      : [...APP_CONFIG.defaults.gramPresets];
+
+  const isDefaultPresets =
+    activeGramPresets.length === APP_CONFIG.defaults.gramPresets.length &&
+    activeGramPresets.every((v, i) => v === APP_CONFIG.defaults.gramPresets[i]);
+
+  const addGramPreset = async () => {
+    const n = Math.round(Number(newPresetInput));
+    if (!Number.isFinite(n) || n <= 0 || n > 2000) return;
+    if (activeGramPresets.includes(n)) {
+      setNewPresetInput('');
+      return;
+    }
+    const next = [...activeGramPresets, n].sort((a, b) => a - b);
     haptics.success();
-    await updateProfile({ customGramPresets: nums });
-    flash('Saved gram presets');
+    setNewPresetInput('');
+    await updateProfile({ customGramPresets: next });
+  };
+
+  const removeGramPreset = async (val: number) => {
+    if (activeGramPresets.length <= 1) return;
+    haptics.tap();
+    await updateProfile({ customGramPresets: activeGramPresets.filter((v) => v !== val) });
+  };
+
+  const resetGramPresets = async () => {
+    haptics.tap();
+    await updateProfile({ customGramPresets: [...APP_CONFIG.defaults.gramPresets] });
   };
 
   const subHeader = (title: string, subtitle?: string) => (
@@ -238,28 +259,80 @@ export function SettingsView({
   if (section === 'presets') {
     return (
       <div ref={rootRef} className="space-y-4">
-        {subHeader('Default Portions')}
-        {statusMsg && (
-          <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
-            {statusMsg}
+        <div className="flex items-center justify-between pb-1">
+          {subHeader('Default Portions')}
+          <button
+            type="button"
+            tabIndex={isDefaultPresets ? -1 : 0}
+            aria-hidden={isDefaultPresets}
+            aria-label="Reset default portions"
+            title="Reset to defaults"
+            onClick={() => void resetGramPresets()}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D212F] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white ${
+              isDefaultPresets ? 'pointer-events-none opacity-0' : 'opacity-100'
+            }`}
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="surface-card space-y-3.5 rounded-2xl p-4">
+          <div className="flex flex-wrap gap-2">
+            {activeGramPresets.map((g) => (
+              <div
+                key={g}
+                className="tabular flex h-9 items-center gap-1 rounded-xl bg-[#232736] pr-1.5 pl-3 text-xs font-semibold text-white"
+              >
+                <span>
+                  {g}
+                  <span className="ml-0.5 text-[10px] font-normal text-zinc-400">g</span>
+                </span>
+                <button
+                  type="button"
+                  disabled={activeGramPresets.length <= 1}
+                  onClick={() => void removeGramPreset(g)}
+                  aria-label={`Remove ${g}g`}
+                  className="flex h-6 w-6 items-center justify-center rounded-lg text-zinc-500 transition-colors active:scale-90 hover:bg-white/[0.08] hover:text-zinc-200 disabled:opacity-25"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
           </div>
-        )}
-        <div className="surface-card space-y-3 rounded-2xl p-4">
-          <label className="text-xs text-zinc-400">Gram values separated by commas</label>
-          <div className="flex gap-2">
-            <input
-              value={presetsText}
-              onChange={(e) => setPresetsText(e.target.value)}
-              className="tabular flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
-            />
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void addGramPreset();
+            }}
+            className="flex gap-2"
+          >
+            <div className="relative flex-1">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={2000}
+                placeholder="Add grams"
+                value={newPresetInput}
+                onChange={(e) => setNewPresetInput(e.target.value)}
+                className="tabular h-11 w-full rounded-xl bg-[#232736] pr-9 pl-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+              />
+              {newPresetInput && (
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
+                  g
+                </span>
+              )}
+            </div>
             <button
-              type="button"
-              onClick={() => void saveGramPresets()}
-              className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black"
+              type="submit"
+              disabled={!newPresetInput.trim() || Number(newPresetInput) <= 0}
+              aria-label="Add portion preset"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#7C6CF6] text-white active:scale-95 disabled:opacity-40"
             >
-              Save
+              <Plus className="h-4 w-4 stroke-[2.5]" />
             </button>
-          </div>
+          </form>
         </div>
       </div>
     );
