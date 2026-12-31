@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_PROFILE, DEFAULT_TARGETS, type StorageAdapter } from '@/storage/adapter';
 import { DEFAULT_DASHBOARD_LAYOUT, type WidgetLayoutItem } from '@/types/dashboard';
 import { toDateKey } from '@/core/dates';
@@ -41,8 +42,9 @@ interface AppState {
   updateDashboardLayout: (layout: WidgetLayoutItem[]) => Promise<void>;
 
   addFoodLog: (entry: FoodLogEntry) => Promise<void>;
-  deleteFoodLog: (id: string) => Promise<void>;
-  copyFoodLogsToDate: (entries: FoodLogEntry[], targetDate: string, targetHour?: number) => Promise<void>;
+  /** Add entries, or replace those with the same id. UI code uses `logActions`, which offers Undo. */
+  putFoodLogs: (entries: FoodLogEntry[]) => Promise<void>;
+  deleteFoodLogs: (ids: string[]) => Promise<void>;
 
   upsertWeightEntry: (entry: WeightEntry) => Promise<void>;
   deleteWeightEntry: (id: string) => Promise<void>;
@@ -94,26 +96,44 @@ function readBootCache(): BootCacheSnapshot | null {
   }
 }
 
-function writeBootCache(state: Pick<AppState, 'profile' | 'targets' | 'dashboardLayout' | 'foodLogs' | 'weightEntries'>): void {
+let bootCacheTimer = 0;
+
+/** Saves the start-up copy a moment later, so its JSON work never lands inside an animation. */
+function writeBootCache(): void {
+  if (typeof window === 'undefined') return;
+  window.clearTimeout(bootCacheTimer);
+  bootCacheTimer = window.setTimeout(flushBootCache, 600);
+}
+
+function flushBootCache(): void {
+  bootCacheTimer = 0;
+  const state = useAppStore.getState();
   try {
-    if (typeof localStorage === 'undefined') return;
     // Keep cache compact for instant JSON.parse on cold start (last 14 days of logs + 30 weigh-ins)
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 14);
     const cutoffKey = toDateKey(cutoff);
-    const recentLogs = state.foodLogs.filter((l) => l.date >= cutoffKey).slice(0, 300);
-    const recentWeights = state.weightEntries.slice(0, 30);
     const payload: BootCacheSnapshot = {
       profile: state.profile,
       targets: state.targets,
       dashboardLayout: state.dashboardLayout,
-      foodLogs: recentLogs,
-      weightEntries: recentWeights,
+      foodLogs: state.foodLogs.filter((l) => l.date >= cutoffKey).slice(0, 300),
+      weightEntries: state.weightEntries.slice(0, 30),
     };
     localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage quota or private mode errors
   }
+}
+
+if (typeof document !== 'undefined') {
+  // The app can be killed in the background: save now if a write is waiting
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && bootCacheTimer) {
+      window.clearTimeout(bootCacheTimer);
+      flushBootCache();
+    }
+  });
 }
 
 const initialBootCache = readBootCache();
@@ -142,7 +162,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         .then((adapter) => adapter.loadAll())
         .then((snap) => {
           set({ ...snap, hydrated: true, bootCached: true });
-          writeBootCache(snap);
+          writeBootCache();
         });
     }
     await hydratePromise;
@@ -155,49 +175,38 @@ export const useAppStore = create<AppState>((set, get) => ({
   async updateProfile(patch) {
     const next = { ...get().profile, ...patch };
     set({ profile: next });
-    writeBootCache(get());
+    writeBootCache();
     await (await getStorageAdapter()).saveProfile(next);
   },
 
   async updateTargets(targets) {
     set({ targets });
-    writeBootCache(get());
+    writeBootCache();
     await (await getStorageAdapter()).saveTargets(targets);
   },
 
   async updateDashboardLayout(dashboardLayout) {
     set({ dashboardLayout });
-    writeBootCache(get());
+    writeBootCache();
     await (await getStorageAdapter()).saveDashboardLayout(dashboardLayout);
   },
 
-  async addFoodLog(entry) {
-    set((s) => ({
-      foodLogs: [entry, ...s.foodLogs.filter((l) => l.id !== entry.id)],
-    }));
-    writeBootCache(get());
-    await (await getStorageAdapter()).putFoodLog(entry);
-  },
+  addFoodLog: (entry) => get().putFoodLogs([entry]),
 
-  async deleteFoodLog(id) {
-    set((s) => ({ foodLogs: s.foodLogs.filter((l) => l.id !== id) }));
-    writeBootCache(get());
-    await (await getStorageAdapter()).deleteFoodLog(id);
-  },
-
-  async copyFoodLogsToDate(entries, targetDate, targetHour) {
-    const nowIso = new Date().toISOString();
-    const clones: FoodLogEntry[] = entries.map((e, idx) => ({
-      ...e,
-      id: `log_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
-      date: targetDate,
-      hour: targetHour ?? e.hour,
-      createdAt: nowIso,
-    }));
-    set((s) => ({ foodLogs: [...clones, ...s.foodLogs] }));
-    writeBootCache(get());
+  async putFoodLogs(entries) {
+    const ids = new Set(entries.map((e) => e.id));
+    set((s) => ({ foodLogs: [...entries, ...s.foodLogs.filter((l) => !ids.has(l.id))] }));
+    writeBootCache();
     const adapter = await getStorageAdapter();
-    await Promise.all(clones.map((c) => adapter.putFoodLog(c)));
+    await Promise.all(entries.map((e) => adapter.putFoodLog(e)));
+  },
+
+  async deleteFoodLogs(ids) {
+    const gone = new Set(ids);
+    set((s) => ({ foodLogs: s.foodLogs.filter((l) => !gone.has(l.id)) }));
+    writeBootCache();
+    const adapter = await getStorageAdapter();
+    await Promise.all(ids.map((id) => adapter.deleteFoodLog(id)));
   },
 
   async upsertWeightEntry(entry) {
@@ -207,13 +216,13 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...s.weightEntries.filter((w) => w.id !== entry.id && w.date !== entry.date),
       ],
     }));
-    writeBootCache(get());
+    writeBootCache();
     await (await getStorageAdapter()).putWeightEntry(entry);
   },
 
   async deleteWeightEntry(id) {
     set((s) => ({ weightEntries: s.weightEntries.filter((w) => w.id !== id) }));
-    writeBootCache(get());
+    writeBootCache();
     await (await getStorageAdapter()).deleteWeightEntry(id);
   },
 
@@ -349,7 +358,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     await adapter.importData(payload);
     const snap = await adapter.loadAll();
     set({ ...snap, hydrated: true, bootCached: true });
-    writeBootCache(snap);
+    writeBootCache();
   },
 
   async resetAllData() {
@@ -365,6 +374,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       cachedFoods: [],
       lastPortions: {},
     });
-    writeBootCache(get());
+    writeBootCache();
   },
 }));
+
+/** Read only these fields, so a component re-renders only when one of them changes. */
+export function useStorePick<K extends keyof AppState>(...keys: K[]): Pick<AppState, K> {
+  return useAppStore(
+    useShallow((s) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Pick<AppState, K>)
+  );
+}
