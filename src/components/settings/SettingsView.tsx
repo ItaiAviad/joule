@@ -212,7 +212,7 @@ export function SettingsView({
           haptics.tap();
           setSection('root');
         }}
-        className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D212F] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white"
+        className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
       </button>
@@ -268,7 +268,7 @@ export function SettingsView({
             aria-label="Reset default portions"
             title="Reset to defaults"
             onClick={() => void resetGramPresets()}
-            className={`flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D212F] text-zinc-300 shadow-sm shadow-black/25 active:scale-95 hover:text-white ${
+            className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white ${
               isDefaultPresets ? 'pointer-events-none opacity-0' : 'opacity-100'
             }`}
           >
@@ -281,7 +281,7 @@ export function SettingsView({
             {activeGramPresets.map((g) => (
               <div
                 key={g}
-                className="tabular flex h-9 items-center gap-1 rounded-xl bg-[#31374B] pr-1.5 pl-3 text-xs font-semibold text-white"
+                className="glass-btn tabular flex h-9 items-center gap-1 rounded-xl pr-1.5 pl-3 text-xs font-semibold text-white"
               >
                 <span>
                   {g}
@@ -316,7 +316,7 @@ export function SettingsView({
                 placeholder="Add grams"
                 value={newPresetInput}
                 onChange={(e) => setNewPresetInput(e.target.value)}
-                className="tabular h-11 w-full rounded-xl bg-[#31374B] pr-9 pl-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                className="glass-input tabular h-11 w-full rounded-xl pr-9 pl-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-600"
               />
               {newPresetInput && (
                 <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
@@ -590,7 +590,7 @@ export function SettingsView({
                       className={`rounded-xl py-2.5 text-[0.76rem] font-semibold active:scale-95 ${
                         active
                           ? 'bg-white text-black'
-                          : 'bg-[#31374B] text-zinc-400 hover:text-white'
+                          : 'glass-btn text-zinc-300 hover:text-white'
                       }`}
                     >
                       {label}

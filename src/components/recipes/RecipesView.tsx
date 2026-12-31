@@ -170,7 +170,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                   setSubTab(t.id);
                 }}
                 className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  active ? 'bg-[#7C6CF6] text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  active ? 'glass-accent-violet text-white' : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 <span>{t.label}</span>
@@ -200,7 +200,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
             }
           }}
           aria-label={subTab === 'recipes' ? 'New recipe' : 'New food'}
-          className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#7C6CF6] text-white transition duration-100 active:scale-95"
+          className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
         >
           <Plus className="h-4 w-4 stroke-[2.5]" />
         </button>
@@ -400,7 +400,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Recipe name"
-            className="h-11 w-full rounded-xl bg-[#31374B] px-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+            className="glass-input h-11 w-full rounded-xl px-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-500"
           />
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -415,7 +415,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                 inputMode="decimal"
                 value={servingsCount}
                 onChange={(e) => setServingsCount(e.target.value)}
-                className="tabular mt-1 h-11 w-full rounded-xl bg-[#31374B] px-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                className="glass-input tabular mt-1 h-11 w-full rounded-xl px-3.5 text-sm font-semibold text-white"
               />
             </div>
             <div>
@@ -429,7 +429,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                   value={cookedWeight}
                   onChange={(e) => setCookedWeight(e.target.value)}
                   placeholder={draftStats.totalGrams > 0 ? `${draftStats.totalGrams}` : 'optional'}
-                  className="tabular h-11 w-full rounded-xl bg-[#31374B] pr-8 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                  className="glass-input tabular h-11 w-full rounded-xl pr-8 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600"
                 />
                 {(cookedWeight || draftStats.totalGrams > 0) && (
                   <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
@@ -441,7 +441,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           </div>
 
           {/* Symmetric Per Serving / Per 100g summary card */}
-          <div className="grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl bg-[#222636]">
+          <div className="surface-card grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl">
             {(
               [
                 { label: 'Per Serving', stats: draftStats.perServing },
@@ -493,7 +493,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                   setIngSearchOpen(true);
                 }}
                 aria-label="Add ingredient"
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#7C6CF6]/20 text-[#C4B5FD] active:scale-95 hover:bg-[#7C6CF6]/30"
+                className="glass-btn flex h-8 w-8 items-center justify-center rounded-xl text-[#C4B5FD] active:scale-95 hover:text-white"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
               </button>
@@ -517,7 +517,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                       <button
                         type="button"
                         onClick={() => openEditIngredient(ing)}
-                        className="w-full rounded-xl bg-[#31374B] px-3.5 py-2.5 text-left active:scale-[0.99] hover:bg-[#292E40]"
+                        className="glass-tile w-full rounded-xl px-3.5 py-2.5 text-left active:scale-[0.99]"
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">
@@ -574,7 +574,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
             type="submit"
             disabled={!name.trim() || ingredients.length === 0}
             aria-label="Save recipe"
-            className="flex h-12 w-full items-center justify-center rounded-2xl bg-[#7C6CF6] text-white transition duration-100 active:scale-[0.98] disabled:opacity-40"
+            className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
           >
             <Check className="h-5 w-5 stroke-[2.6]" />
           </button>

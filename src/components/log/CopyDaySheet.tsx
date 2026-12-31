@@ -110,8 +110,8 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                   }}
                   className={`shrink-0 rounded-xl px-3 py-1.5 text-[0.76rem] font-semibold transition-colors active:scale-95 ${
                     active
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-white/[0.06] text-zinc-400 hover:text-zinc-200'
+                      ? 'glass-accent-violet text-white'
+                      : 'glass-btn text-zinc-300 hover:text-white'
                   }`}
                 >
                   {formatCompactDateLabel(d, today)}
@@ -144,8 +144,8 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                 aria-pressed={allSelected}
                 className={`h-7 rounded-lg px-2.5 text-[0.76rem] font-semibold transition-colors active:scale-95 ${
                   allSelected
-                    ? 'bg-[#7C6CF6]/22 text-[#C4B5FD] hover:bg-[#7C6CF6]/30'
-                    : 'bg-white/[0.05] text-zinc-400 hover:bg-white/[0.09] hover:text-zinc-200'
+                    ? 'glass-accent-violet text-white'
+                    : 'glass-btn text-zinc-300 hover:text-white'
                 }`}
               >
                 All

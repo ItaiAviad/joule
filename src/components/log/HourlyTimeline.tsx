@@ -308,7 +308,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               aria-label="Copy from another day"
               title="Copy from another day"
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1C202C] text-zinc-400 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#292F42] hover:text-zinc-200"
+              className="glass-btn flex h-7 w-7 items-center justify-center rounded-lg text-zinc-300 active:scale-95 hover:text-white"
             >
               <Copy className="h-3 w-3" />
             </button>
@@ -320,10 +320,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               aria-label="Toggle exact timestamps"
               title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
-              className={`flex h-7 w-7 items-center justify-center rounded-lg shadow-sm shadow-black/25 active:scale-95 ${
+              className={`flex h-7 w-7 items-center justify-center rounded-lg active:scale-95 ${
                 profile.showExactLogTime
-                  ? 'bg-[#7C6CF6] text-white'
-                  : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
+                  ? 'glass-accent-violet text-white'
+                  : 'glass-btn text-zinc-300 hover:text-white'
               }`}
             >
               <Clock className="h-3 w-3" />
@@ -334,10 +334,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                 haptics.tap();
                 setShowAllHours((v) => !v);
               }}
-              className={`h-7 rounded-lg px-2 text-[0.76rem] font-medium shadow-sm shadow-black/25 active:scale-95 ${
+              className={`h-7 rounded-lg px-2 text-[0.76rem] font-medium active:scale-95 ${
                 showAllHours
-                  ? 'bg-[#7C6CF6] text-white'
-                  : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
+                  ? 'glass-accent-violet text-white'
+                  : 'glass-btn text-zinc-300 hover:text-white'
               }`}
             >
               24h

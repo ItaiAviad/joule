@@ -50,10 +50,10 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
                 onClick={() => toggle(opt.id)}
                 className={`flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 ${
                   active
-                    ? 'bg-[#7C6CF6] text-white'
+                    ? 'glass-accent-violet text-white'
                     : disabled
                       ? 'cursor-not-allowed bg-[#1E2230] text-zinc-600'
-                      : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
+                      : 'glass-btn text-zinc-200'
                 }`}
               >
                 <span>{opt.label}</span>
