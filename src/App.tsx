@@ -29,6 +29,7 @@ import type { FoodItem } from '@/types/nutrition';
 export function App() {
   const { hydrated, hydrate, profile, customFoods, recipes, cachedFoods, cacheFood } = useAppStore();
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
   const tabHistoryRef = useRef<AppTab[]>([]);
   const [editingGrid, setEditingGrid] = useState(false);
   const [editingNav, setEditingNav] = useState(false);
@@ -102,6 +103,7 @@ export function App() {
     setSettingsSection('root');
     if (tab === 'settings') setSettingsResetTick((n) => n + 1);
     if (tab !== 'nutrients') setFocusNutrient(null);
+    setPendingTab(null);
     setActiveTab(tab);
   };
 
@@ -188,6 +190,7 @@ export function App() {
       }
       settlingRef.current = false;
       swipeState.current = null;
+      setPendingTab(null);
       if (trackRef.current) {
         trackRef.current.style.transition = '';
         trackRef.current.style.transform = '';
@@ -322,7 +325,10 @@ export function App() {
         }
       };
 
-      if (shouldCommit) haptics.tap();
+      if (shouldCommit && targetTab) {
+        setPendingTab(targetTab);
+        haptics.tap();
+      }
       track.addEventListener('transitionend', finish, { once: true });
       settleTimerRef.current = window.setTimeout(finish, duration + 30);
     };
@@ -470,7 +476,7 @@ export function App() {
     <MobilePreviewFrame>
       <div className="min-h-dvh bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)] text-zinc-100">
         <DateHeader
-          activeTab={activeTab}
+          activeTab={pendingTab ?? activeTab}
           editingGrid={editingGrid}
           onToggleEditGrid={() => setEditingGrid((v) => !v)}
           onEditLogNutrients={() => setLogNutrientsOpen(true)}
@@ -510,7 +516,7 @@ export function App() {
         </main>
 
         <BottomNav
-          activeTab={activeTab}
+          activeTab={pendingTab ?? activeTab}
           editing={editingNav}
           onSelectTab={navigateTab}
           onDoneEditing={() => setEditingNav(false)}
