@@ -332,6 +332,11 @@ function QuickActionsWidget({
   const actions: QuickActionId[] = profile.pinnedQuickActions?.length
     ? profile.pinnedQuickActions
     : DEFAULT_QUICK_ACTIONS;
+  const size = profile.quickActionsSize ?? 'medium';
+  const layout = profile.quickActionsLayout ?? 'row';
+
+  const padCls =
+    size === 'compact' ? 'py-4' : size === 'tall' ? 'py-7' : 'py-5.5';
 
   const map: Record<
     QuickActionId,
@@ -375,20 +380,23 @@ function QuickActionsWidget({
   };
 
   const colsCls =
-    actions.length === 1
-      ? 'grid-cols-1'
-      : actions.length === 2
-        ? 'grid-cols-2'
-        : actions.length === 4
-          ? 'grid-cols-4'
-          : 'grid-cols-3';
+    layout === 'grid' && actions.length >= 2
+      ? 'grid-cols-2'
+      : actions.length === 1
+        ? 'grid-cols-1'
+        : actions.length === 2
+          ? 'grid-cols-2'
+          : actions.length === 4
+            ? 'grid-cols-4'
+            : 'grid-cols-3';
 
   return (
     <div className={`grid h-full gap-2.5 ${colsCls}`}>
-      {actions.map((id) => {
+      {actions.map((id, idx) => {
         const cfg = map[id];
         if (!cfg) return null;
         const Icon = cfg.icon;
+        const spanTwo = layout === 'grid' && actions.length === 3 && idx === 2;
         return (
           <button
             key={id}
@@ -397,7 +405,9 @@ function QuickActionsWidget({
               haptics.tap();
               cfg.onClick();
             }}
-            className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl py-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 ${cfg.bg}`}
+            className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 ${padCls} ${cfg.bg} ${
+              spanTwo ? 'col-span-2' : ''
+            }`}
           >
             <Icon className={`h-5 w-5 ${cfg.iconCls}`} />
             <span className="truncate">{cfg.label}</span>

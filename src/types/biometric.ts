@@ -54,6 +54,10 @@ export interface UserProfile {
   nutritionCardNutrients?: NutritionBarKey[];
   /** Buttons shown inside the Home Quick Actions row */
   pinnedQuickActions?: ('barcode' | 'search' | 'quick_add' | 'custom_food' | 'weigh_in')[];
+  /** Vertical height preset for Home Quick Actions buttons (default 'medium') */
+  quickActionsSize?: 'compact' | 'medium' | 'tall';
+  /** Row layout for Home Quick Actions (default 'row') */
+  quickActionsLayout?: 'row' | 'grid';
   /** Max items shown in Home Today's Log widget (0 = all, default 3) */
   todaysLogLimit?: number;
   /** Show subtle P/C/F macros under items in Home Today's Log widget (default false) */
