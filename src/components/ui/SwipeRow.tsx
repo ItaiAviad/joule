@@ -82,11 +82,11 @@ export function SwipeRow({ children, onDelete, onCopy, disabled = false }: Swipe
       {onCopy && (
         <motion.div
           style={{ opacity: copyOpacity }}
-          className="pointer-events-none absolute inset-0 flex items-center justify-start rounded-xl bg-emerald-500/20 px-4 text-xs font-semibold text-emerald-300"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-start rounded-xl bg-emerald-500/20 px-4 text-emerald-300"
         >
-          <motion.div style={{ scale: copyScale }} className="flex items-center gap-1.5">
+          <motion.div style={{ scale: copyScale }} className="flex items-center">
             <Copy className="h-4 w-4" />
-            <span>Copy</span>
           </motion.div>
         </motion.div>
       )}
@@ -95,10 +95,10 @@ export function SwipeRow({ children, onDelete, onCopy, disabled = false }: Swipe
       {onDelete && (
         <motion.div
           style={{ opacity: deleteOpacity }}
-          className="pointer-events-none absolute inset-0 flex items-center justify-end rounded-xl bg-rose-500/20 px-4 text-xs font-semibold text-rose-300"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-end rounded-xl bg-rose-500/20 px-4 text-rose-300"
         >
-          <motion.div style={{ scale: deleteScale }} className="flex items-center gap-1.5">
-            <span>Delete</span>
+          <motion.div style={{ scale: deleteScale }} className="flex items-center">
             <Trash2 className="h-4 w-4" />
           </motion.div>
         </motion.div>
