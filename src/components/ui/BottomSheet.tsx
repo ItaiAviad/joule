@@ -20,8 +20,8 @@ interface BottomSheetProps {
   keepMounted?: boolean;
 }
 
-const OPEN_TRANSITION = 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 210ms ease-out';
-const SNAP_TRANSITION = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 200ms ease-out';
+const OPEN_TRANSITION = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+const SNAP_TRANSITION = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
 const EXIT_MS = 150;
 const EXIT_TRANSITION = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
 
@@ -389,6 +389,8 @@ export function BottomSheet({
         ref={sheetRef}
         style={{
           willChange: 'transform',
+          backfaceVisibility: 'hidden',
+          contain: 'layout style',
           backgroundImage:
             'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 120px)',
         }}
@@ -403,9 +405,7 @@ export function BottomSheet({
           onPointerUp={finishDrag}
           onPointerCancel={finishDrag}
           style={{ touchAction: 'none' }}
-          className={`shrink-0 cursor-grab select-none active:cursor-grabbing ${
-            expanded ? 'bg-[#222738]' : ''
-          }`}
+          className="shrink-0 cursor-grab select-none active:cursor-grabbing"
         >
           <div
             onClick={() => {
