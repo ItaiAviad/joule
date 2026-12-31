@@ -8,7 +8,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
-import { AmountPresetsButton } from '@/components/food/AmountPresetsButton';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
@@ -53,7 +52,7 @@ function derivePer100g(entry: FoodLogEntry): NutrientProfile {
 }
 
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
-  const { addFoodLog, deleteFoodLog, copyFoodLogsToDate, profile, updateProfile } = useAppStore();
+  const { addFoodLog, deleteFoodLog, copyFoodLogsToDate } = useAppStore();
   // Keep last entry mounted during BottomSheet exit animation so AnimatePresence runs smoothly
   const lastEntryRef = useRef<FoodLogEntry | null>(null);
   if (entry) lastEntryRef.current = entry;
@@ -104,45 +103,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         fiber: Math.round((Number(qFib) || 0) * 10) / 10,
       }
     : scaleNutrients(per100g!, numericGrams);
-
-  const savedItemPresets = profile.foodGramPresets?.[activeEntry.foodId] ?? [];
-  const baseFallbacks = profile.customGramPresets?.length
-    ? profile.customGramPresets
-    : APP_CONFIG.defaults.gramPresets;
-
-  const presets: readonly number[] =
-    unitId === 'g'
-      ? Array.from(new Set([...savedItemPresets, ...baseFallbacks])).sort((a, b) => a - b)
-      : activeUnit.presets;
-
-  const roundedCurrentGrams = Math.round(numericGrams);
-  const canPinCurrentGrams =
-    unitId === 'g' &&
-    roundedCurrentGrams > 0 &&
-    !presets.includes(roundedCurrentGrams);
-
-  const pinItemPreset = async (g: number) => {
-    haptics.tap();
-    const nextForFood = Array.from(new Set([...savedItemPresets, g])).sort((a, b) => a - b);
-    await updateProfile({
-      foodGramPresets: {
-        ...(profile.foodGramPresets ?? {}),
-        [activeEntry.foodId]: nextForFood,
-      },
-    });
-  };
-
-  const removeItemPreset = async (g: number) => {
-    haptics.tap();
-    const nextForFood = savedItemPresets.filter((x) => x !== g);
-    const nextMap = { ...(profile.foodGramPresets ?? {}) };
-    if (nextForFood.length === 0) {
-      delete nextMap[activeEntry.foodId];
-    } else {
-      nextMap[activeEntry.foodId] = nextForFood;
-    }
-    await updateProfile({ foodGramPresets: nextMap });
-  };
 
   const switchUnit = (nextId: MeasurementUnitId) => {
     haptics.tap();
@@ -335,25 +295,15 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
                   requestAnimationFrame(() => el.select());
                 }}
                 onChange={(e) => setAmount(e.target.value)}
-                className="glass-input tabular h-12 w-full rounded-xl pr-24 pl-3.5 text-lg font-semibold text-white"
+                className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
+                  unitId === 'g' ? 'pr-3.5' : 'pr-16'
+                }`}
               />
-              <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
-                {unitId !== 'g' && (
-                  <span className="tabular pointer-events-none text-[0.76rem] text-zinc-500">
-                    ≈{Math.round(numericGrams)}g
-                  </span>
-                )}
-                <AmountPresetsButton
-                  presets={presets}
-                  unitSuffix={activeUnit.label}
-                  currentAmount={Number(amount)}
-                  onSelect={(val) => setAmount(String(val))}
-                  savedPresets={unitId === 'g' ? savedItemPresets : undefined}
-                  pinGramsValue={canPinCurrentGrams ? roundedCurrentGrams : undefined}
-                  onPinGrams={(g) => void pinItemPreset(g)}
-                  onRemoveSaved={(g) => void removeItemPreset(g)}
-                />
-              </div>
+              {unitId !== 'g' && (
+                <span className="tabular pointer-events-none absolute inset-y-0 right-3 flex items-center text-[0.76rem] text-zinc-500">
+                  ≈{Math.round(numericGrams)}g
+                </span>
+              )}
             </div>
             <div className="min-w-[84px] max-w-[140px] shrink-0">
               <FloatingSelect

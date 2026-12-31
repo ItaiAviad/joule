@@ -2,14 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
-import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
+import { fromGrams, MEASUREMENT_UNITS, toGrams, type MeasurementUnitId } from '@/core/units';
 import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
-import { AmountPresetsButton } from '@/components/food/AmountPresetsButton';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
@@ -38,7 +37,7 @@ export function PortionPickerSheet({
   onConfirmIngredient,
   onDeleteIngredient,
 }: PortionPickerSheetProps) {
-  const { selectedDate, foodLogs, addFoodLog, cacheFood, profile, updateProfile } = useAppStore();
+  const { selectedDate, foodLogs, addFoodLog, cacheFood } = useAppStore();
   const lastFoodRef = useRef<FoodItem | null>(null);
   if (food) lastFoodRef.current = food;
   const activeFood = food ?? lastFoodRef.current;
@@ -115,56 +114,6 @@ export function PortionPickerSheet({
     const converted = numericGrams > 0 ? fromGrams(numericGrams, next.gramsPerUnit) : 1;
     setUnitKey(nextKey);
     setAmount(String(converted));
-  };
-
-  // Per-item saved gram presets (when in g) or smart presets for active unit
-  const savedItemPresets = profile.foodGramPresets?.[activeFood.id] ?? [];
-  const itemServingGrams = activeFood.servings.map((s) => Math.round(s.grams)).filter((g) => g > 0);
-  const baseFallbacks = profile.customGramPresets?.length
-    ? profile.customGramPresets
-    : APP_CONFIG.defaults.gramPresets;
-
-  const presetsForUnit: readonly number[] =
-    activeUnit.kind === 'standard' && activeUnit.id === 'g'
-      ? Array.from(
-          new Set(
-            savedItemPresets.length > 0
-              ? [...savedItemPresets, ...itemServingGrams, ...baseFallbacks]
-              : [...itemServingGrams, ...baseFallbacks]
-          )
-        ).sort((a, b) => a - b)
-      : activeUnit.kind === 'standard'
-        ? UNIT_BY_ID[activeUnit.id].presets
-        : APP_CONFIG.defaults.servingPresets;
-
-  const roundedCurrentGrams = Math.round(numericGrams);
-  const canPinCurrentGrams =
-    activeUnit.kind === 'standard' &&
-    activeUnit.id === 'g' &&
-    roundedCurrentGrams > 0 &&
-    !presetsForUnit.includes(roundedCurrentGrams);
-
-  const pinItemPreset = async (g: number) => {
-    haptics.tap();
-    const nextForFood = Array.from(new Set([...savedItemPresets, g])).sort((a, b) => a - b);
-    await updateProfile({
-      foodGramPresets: {
-        ...(profile.foodGramPresets ?? {}),
-        [activeFood.id]: nextForFood,
-      },
-    });
-  };
-
-  const removeItemPreset = async (g: number) => {
-    haptics.tap();
-    const nextForFood = savedItemPresets.filter((x) => x !== g);
-    const nextMap = { ...(profile.foodGramPresets ?? {}) };
-    if (nextForFood.length === 0) {
-      delete nextMap[activeFood.id];
-    } else {
-      nextMap[activeFood.id] = nextForFood;
-    }
-    await updateProfile({ foodGramPresets: nextMap });
   };
 
   const handleLog = async () => {
@@ -258,7 +207,7 @@ export function PortionPickerSheet({
         {/* All label nutrients collapsible dropdown */}
         <NutrientDetailsDropdown nutrients={preview} />
 
-        {/* Amount input (with inline ≈grams + tiny presets dropdown) + compact unit dropdown */}
+        {/* Amount input (with inline ≈grams) + compact unit dropdown */}
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <input
@@ -272,27 +221,15 @@ export function PortionPickerSheet({
                 requestAnimationFrame(() => el.select());
               }}
               onChange={(e) => setAmount(e.target.value)}
-              className="glass-input tabular h-12 w-full rounded-xl pr-24 pl-3.5 text-lg font-semibold text-white"
+              className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
+                activeUnit.kind === 'standard' && activeUnit.id === 'g' ? 'pr-3.5' : 'pr-16'
+              }`}
             />
-            <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
-              {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (
-                <span className="tabular pointer-events-none text-[0.76rem] text-zinc-500">
-                  ≈{Math.round(numericGrams)}g
-                </span>
-              )}
-              <AmountPresetsButton
-                presets={presetsForUnit}
-                unitSuffix={activeUnit.kind === 'standard' ? activeUnit.label : '×'}
-                currentAmount={Number(amount)}
-                onSelect={(val) => setAmount(String(val))}
-                savedPresets={
-                  activeUnit.kind === 'standard' && activeUnit.id === 'g' ? savedItemPresets : []
-                }
-                pinGramsValue={canPinCurrentGrams ? roundedCurrentGrams : undefined}
-                onPinGrams={(g) => void pinItemPreset(g)}
-                onRemoveSaved={(g) => void removeItemPreset(g)}
-              />
-            </div>
+            {!(activeUnit.kind === 'standard' && activeUnit.id === 'g') && (
+              <span className="tabular pointer-events-none absolute inset-y-0 right-3 flex items-center text-[0.76rem] text-zinc-500">
+                ≈{Math.round(numericGrams)}g
+              </span>
+            )}
           </div>
 
           <div className="min-w-[84px] max-w-[155px] shrink-0">
