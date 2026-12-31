@@ -164,10 +164,10 @@ export function NutrientBreakdownSheet({
           ) : (
             <div className="overflow-hidden rounded-2xl bg-[#202433] ring-1 ring-white/[0.06]">
               {/* Table header */}
-              <div className="grid grid-cols-[1fr_76px_52px] border-b border-white/[0.08] bg-white/[0.03] text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                <span className="px-3.5 py-2">Food</span>
-                <span className="border-l border-white/[0.06] px-2.5 py-2 text-right">Amount</span>
-                <span className="border-l border-white/[0.06] px-2.5 py-2 text-right">Share</span>
+              <div className="grid grid-cols-[1fr_84px_64px] border-b border-white/[0.08] bg-white/[0.03] text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                <span className="px-3.5 py-2.5">Food</span>
+                <span className="border-l border-white/[0.06] px-2.5 py-2.5 text-right">Amount</span>
+                <span className="border-l border-white/[0.06] py-2.5 pr-3.5 pl-2 text-right">Share</span>
               </div>
 
               <div className="divide-y divide-white/[0.08]">
@@ -178,8 +178,8 @@ export function NutrientBreakdownSheet({
                     entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`);
 
                   return (
-                    <div key={entry.id} className="space-y-1.5 py-2">
-                      <div className="grid grid-cols-[1fr_76px_52px] items-center">
+                    <div key={entry.id} className="space-y-1.5 py-2.5">
+                      <div className="grid grid-cols-[1fr_84px_64px] items-center">
                         <div className="min-w-0 px-3.5">
                           <div className="flex items-center gap-1.5">
                             <span className="tabular text-[10px] font-semibold text-zinc-500">
@@ -206,7 +206,7 @@ export function NutrientBreakdownSheet({
                         </div>
 
                         <div
-                          className="tabular border-l border-white/[0.06] px-2.5 py-1 text-right text-xs font-semibold"
+                          className="tabular border-l border-white/[0.06] py-1 pr-3.5 pl-2 text-right text-xs font-semibold"
                           style={{ color: value > 0 ? activeNutrient.color : '#71717a' }}
                         >
                           {pct}%
