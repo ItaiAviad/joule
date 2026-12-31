@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -131,7 +132,7 @@ export function BottomSheet({
       ? 'h-[85dvh]'
       : resolvedSize === 'medium'
         ? 'h-[76dvh]'
-        : 'max-h-[84dvh]';
+        : 'min-h-[48dvh] max-h-[84dvh]';
 
   const applyDragTransform = (dy: number) => {
     const sheet = sheetRef.current;
@@ -351,7 +352,7 @@ export function BottomSheet({
     applyDragTransform(Math.max(0, touch.clientY - s.startY));
   };
 
-  return (
+  const content = (
     <div
       style={{ margin: 0 }}
       className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expanded ? 'pt-0' : 'pt-6'}`}
@@ -468,4 +469,6 @@ export function BottomSheet({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }
