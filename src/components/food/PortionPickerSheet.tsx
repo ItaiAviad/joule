@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Pencil, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { scaleNutrients } from '@/core/nutrition';
+import { displayAmount, scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, type MeasurementUnitId } from '@/core/units';
 import { currentTimeSlot } from '@/core/dates';
 import { portionLabel, resolveQuickPortion } from '@/core/portions';
@@ -228,11 +228,11 @@ export function PortionPickerSheet({
         {/* Live macro preview */}
         <div className="grid grid-cols-5 gap-1.5 text-center">
           {[
-            { val: `${preview.calories}`, label: 'kcal', cls: 'glass-tile-coral', bar: APP_CONFIG.theme.accents.calories },
-            { val: `${preview.protein}g`, label: 'P', cls: 'glass-tile-sky', bar: APP_CONFIG.theme.accents.protein },
-            { val: `${preview.carbs}g`, label: 'C', cls: 'glass-tile-emerald', bar: APP_CONFIG.theme.accents.carbs },
-            { val: `${preview.fat}g`, label: 'F', cls: 'glass-tile-amber', bar: APP_CONFIG.theme.accents.fat },
-            { val: `${preview.fiber}g`, label: 'Fib', cls: 'glass-tile-violet', bar: APP_CONFIG.theme.accents.fiber },
+            { val: `${preview.calories}`, label: 'kcal', cls: 'glass-tile-sky', bar: APP_CONFIG.theme.accents.calories },
+            { val: `${displayAmount(preview.protein)}g`, label: 'P', cls: 'glass-tile-coral', bar: APP_CONFIG.theme.accents.protein },
+            { val: `${displayAmount(preview.carbs)}g`, label: 'C', cls: 'glass-tile-emerald', bar: APP_CONFIG.theme.accents.carbs },
+            { val: `${displayAmount(preview.fat)}g`, label: 'F', cls: 'glass-tile-amber', bar: APP_CONFIG.theme.accents.fat },
+            { val: `${displayAmount(preview.fiber)}g`, label: 'Fib', cls: 'glass-tile-violet', bar: APP_CONFIG.theme.accents.fiber },
           ].map((m) => (
             <div
               key={m.label}

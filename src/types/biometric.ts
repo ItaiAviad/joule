@@ -70,6 +70,8 @@ export interface UserProfile {
   searchSections?: ('recent' | 'frequent' | 'staples')[];
   /** Show exact HH:MM timestamps on logged food items (default false) */
   showExactLogTime?: boolean;
+  /** List all 24 hours on the Log, including empty ones (default false) */
+  showAllLogHours?: boolean;
   /** Show kcal / P / C / F totals on each Log hour that has food (default true) */
   showHourTotals?: boolean;
   /** Enable swipe-to-reveal Copy / Delete on Log rows (default true) */

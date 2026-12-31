@@ -57,6 +57,11 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+/** Display value for logged amounts: whole numbers, except below 1 where 0.4 must not read as 0 */
+export function displayAmount(n: number): number {
+  return Math.abs(n) < 1 ? round1(n) : Math.round(n);
+}
+
 /** Scale a per-100g nutrient profile to a given gram weight */
 export function scaleNutrients(per100g: NutrientProfile, grams: number): NutrientProfile {
   const factor = Math.max(0, grams) / 100;

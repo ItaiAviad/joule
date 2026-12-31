@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock, Copy, Plus } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
-import { sumLogEntries } from '@/core/nutrition';
+import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import { showsAllLogHours } from './logPrefs';
 import { CopyDaySheet } from './CopyDaySheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
@@ -31,29 +32,11 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
     selectedDate,
     targets,
     profile,
-    updateProfile,
     addFoodLog,
     deleteFoodLog,
     copyFoodLogsToDate,
   } = useAppStore();
-  const [showAllHours, setShowAllHoursState] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('joule:logShowAllHours') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const setShowAllHours = (next: boolean | ((prev: boolean) => boolean)) => {
-    setShowAllHoursState((prev) => {
-      const val = typeof next === 'function' ? next(prev) : next;
-      try {
-        localStorage.setItem('joule:logShowAllHours', val ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      return val;
-    });
-  };
+  const showAllHours = showsAllLogHours(profile);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
 
@@ -193,7 +176,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'kcal',
             pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
             color: accents.calories,
-            tileCls: 'glass-tile-coral',
+            tileCls: 'glass-tile-sky',
           },
           {
             key: 'protein' as const,
@@ -205,7 +188,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'g',
             pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
             color: accents.protein,
-            tileCls: 'glass-tile-sky',
+            tileCls: 'glass-tile-coral',
           },
           {
             key: 'carbs' as const,
@@ -267,7 +250,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
         <div className="flex flex-wrap gap-2">
           {pinnedExtras.map((key) => {
             const meta = EXTRA_NUTRIENT_META[key];
-            const val = totals[key] ?? 0;
+            const val = displayAmount(totals[key] ?? 0);
             const isFiber = key === 'fiber';
             return (
               <button
@@ -302,50 +285,18 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
           <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
             Timeline
           </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setCopyOpen(true);
-              }}
-              aria-label="Copy from another day"
-              title="Copy from another day"
-              className="glass-btn flex h-7 w-7 items-center justify-center rounded-lg text-zinc-300 active:scale-95 hover:text-white"
-            >
-              <Copy className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                void updateProfile({ showExactLogTime: !profile.showExactLogTime });
-              }}
-              aria-label="Toggle exact timestamps"
-              title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
-              className={`flex h-7 w-7 items-center justify-center rounded-lg active:scale-95 ${
-                profile.showExactLogTime
-                  ? 'glass-pill-violet'
-                  : 'glass-btn text-zinc-300 hover:text-white'
-              }`}
-            >
-              <Clock className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setShowAllHours((v) => !v);
-              }}
-              className={`h-7 rounded-lg px-2 text-[0.76rem] font-medium active:scale-95 ${
-                showAllHours
-                  ? 'glass-pill-violet'
-                  : 'glass-btn text-zinc-300 hover:text-white'
-              }`}
-            >
-              24h
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setCopyOpen(true);
+            }}
+            aria-label="Copy from another day"
+            title="Copy from another day"
+            className="glass-btn flex h-7 w-7 items-center justify-center rounded-lg text-zinc-300 active:scale-95 hover:text-white"
+          >
+            <Copy className="h-3 w-3" />
+          </button>
         </div>
 
         {/* Unified Hourly Rail */}
@@ -379,9 +330,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   {hourTotals && (
                     <span
                       aria-label={`Hour total ${hourTotals.calories} kcal`}
-                      className="tabular ml-auto flex min-w-0 items-center gap-2 pr-1 pl-3 text-[0.72rem] text-zinc-400"
+                      className="tabular ml-auto flex items-center gap-1.5 text-[0.72rem] text-zinc-400"
                     >
-                      <span className="font-semibold text-zinc-200">
+                      {/* Fixed-width cells keep every hour aligned, whatever the values */}
+                      <span className="w-[4rem] text-right font-semibold whitespace-nowrap text-zinc-200">
                         {hourTotals.calories}
                         <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-500">kcal</span>
                       </span>
@@ -392,11 +344,14 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                           ['F', hourTotals.fat, accents.fat],
                         ] as const
                       ).map(([letter, value, color]) => (
-                        <span key={letter}>
-                          <span style={{ color: `${color}b3` }} className="mr-0.5 font-medium">
+                        <span key={letter} className="w-[2.35rem] pl-1 whitespace-nowrap">
+                          <span
+                            style={{ color: `${color}b3` }}
+                            className="inline-block w-[0.7rem] font-medium"
+                          >
                             {letter}
                           </span>
-                          {Math.round(value)}
+                          {displayAmount(value)}
                         </span>
                       ))}
                     </span>
@@ -477,7 +432,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   >
                                     P
                                   </span>
-                                  {entry.nutrients.protein}
+                                  {displayAmount(entry.nutrients.protein)}
                                 </span>
                                 <span className="text-zinc-300">
                                   <span
@@ -486,7 +441,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   >
                                     C
                                   </span>
-                                  {entry.nutrients.carbs}
+                                  {displayAmount(entry.nutrients.carbs)}
                                 </span>
                                 <span className="text-zinc-300">
                                   <span
@@ -495,7 +450,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   >
                                     F
                                   </span>
-                                  {entry.nutrients.fat}
+                                  {displayAmount(entry.nutrients.fat)}
                                 </span>
                               </div>
                             </button>

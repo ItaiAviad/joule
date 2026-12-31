@@ -27,9 +27,8 @@ npm run dev
 
 ## Verification
 ```bash
-npm run typecheck
-npm test
-npm run build
+npm run check   # typecheck, tests and build
+npm run phone   # build the APK, install it over adb and launch it
 ```
 
 ## License

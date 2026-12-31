@@ -262,15 +262,15 @@ export function FoodSearchSheet({
           </div>
           <div className="tabular flex items-center justify-end gap-1.5 text-[0.7rem] text-zinc-400">
             <span>
-              <span className="font-medium text-[#38BDF8]/80">P</span>
+              <span className="font-medium text-[#FF7D6E]/80">P</span>
               {n.protein}
             </span>
             <span>
-              <span className="font-medium text-[#10E5A5]/80">C</span>
+              <span className="font-medium text-[#3DDC97]/80">C</span>
               {n.carbs}
             </span>
             <span>
-              <span className="font-medium text-[#FFB82E]/80">F</span>
+              <span className="font-medium text-[#FFC53D]/80">F</span>
               {n.fat}
             </span>
           </div>

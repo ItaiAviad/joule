@@ -14,12 +14,15 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "android:sync": "npm run build && npx cap sync android",
-    "android:build": "npm run android:sync && JAVA_HOME=$HOME/Android/jdk ANDROID_HOME=$HOME/Android/Sdk ./android/gradlew -p android assembleRelease",
-    "android:install": "npm run android:build && $HOME/Android/Sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk"
+    "check": "scripts/run.sh check",
+    "apk": "scripts/run.sh apk",
+    "phone": "scripts/run.sh phone",
+    "pr": "scripts/run.sh pr"
   },
   "dependencies": {
     "@capacitor/core": "^7.6.11",
+    "@fontsource-variable/heebo": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.2",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "dexie": "^4.0.11",

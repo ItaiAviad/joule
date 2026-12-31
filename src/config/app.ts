@@ -13,12 +13,12 @@ export const APP_CONFIG = {
     accents: {
       primary: '#7C6CF6',     // Vibrant MacroFactor indigo-violet
       interactive: '#7C6CF6',
-      calories: '#FB7299',    // Soft rose: warm energy cue, clear of amber fat & violet UI
-      protein: '#38BDF8',     // Electric sky-cyan
-      carbs: '#10E5A5',       // Vivid emerald-mint
-      fat: '#FFB82E',         // Rich golden amber
+      calories: '#5EA2FF',    // Clear blue; macros follow the MacroFactor-style red / green / yellow scheme
+      protein: '#FF7D6E',     // Warm coral red
+      carbs: '#3DDC97',       // Fresh green
+      fat: '#FFC53D',         // Golden yellow
       fiber: '#B27CFF',       // Vibrant orchid-violet
-      expenditure: '#FB7299', // Matches calories (energy out)
+      expenditure: '#FB7299', // Rose: energy out, distinct from calories eaten
       weightTrend: '#A78BFA', // Rich violet weight trend
       weightScale: '#94A3B8', // Crisp slate scale dots
     },

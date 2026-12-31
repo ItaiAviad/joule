@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { Camera, Flashlight, FlashlightOff } from 'lucide-react';
 import { haptics } from '@/core/haptics';
-import type { CameraController } from '@/hooks/useCamera';
+import { ZOOM_STEPS, type CameraController } from '@/hooks/useCamera';
 
 interface CameraViewportProps {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -17,8 +17,6 @@ interface CameraViewportProps {
   /** Extra overlay content (e.g. frozen capture, progress) */
   children?: ReactNode;
 }
-
-const ZOOM_STEPS = [1, 1.5, 2, 3];
 
 /** Four corner brackets: reads as a viewfinder without boxing the subject in. */
 function CornerFrame({ className }: { className: string }) {
@@ -36,7 +34,7 @@ function CornerFrame({ className }: { className: string }) {
 /**
  * Shared scanner viewport for the barcode and nutrition-label scanners:
  * live preview, calm dark placeholder while the camera starts, corner-bracket
- * guide, quick zoom chips and torch toggle.
+ * guide, iOS-style zoom selector and torch toggle.
  */
 export function CameraViewport({
   videoRef,
@@ -49,8 +47,6 @@ export function CameraViewport({
 }: CameraViewportProps) {
   const live = camera.status === 'live';
   const failed = camera.status === 'error';
-  const digitalScale = camera.zoom.mode === 'digital' ? camera.zoom.value : 1;
-  const zoomSteps = ZOOM_STEPS.filter((z) => z >= camera.zoom.min && z <= camera.zoom.max + 0.01);
   const frameCls = frame === 'barcode' ? 'h-[44%] w-[72%]' : 'h-[82%] w-[80%]';
 
   return (
@@ -59,8 +55,8 @@ export function CameraViewport({
         ref={videoRef}
         playsInline
         muted
-        style={{ transform: digitalScale !== 1 ? `scale(${digitalScale})` : undefined }}
-        className={`h-full w-full object-cover transition-opacity duration-300 ${
+        style={{ transform: `scale(${camera.zoom})` }}
+        className={`h-full w-full object-cover transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           live ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -127,9 +123,10 @@ export function CameraViewport({
             </div>
           )}
           <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between">
-            <div className="glass-floating flex items-center gap-0.5 rounded-full p-0.5">
-              {zoomSteps.map((z) => {
-                const active = Math.abs(camera.zoom.value - z) < 0.05;
+            {/* iOS-style zoom selector: the active step grows and carries the × */}
+            <div className="flex items-center gap-0.5 rounded-full bg-black/35 p-1 backdrop-blur-md">
+              {ZOOM_STEPS.map((z) => {
+                const active = Math.abs(camera.zoom - z) < 0.05;
                 return (
                   <button
                     key={z}
@@ -140,11 +137,15 @@ export function CameraViewport({
                       haptics.tap();
                       camera.setZoom(z);
                     }}
-                    className={`tabular h-7 min-w-[34px] rounded-full px-2 text-[0.7rem] font-semibold active:scale-95 ${
-                      active ? 'bg-[#7C6CF6] text-white' : 'text-zinc-300'
-                    }`}
+                    className="flex h-9 w-9 items-center justify-center active:scale-95"
                   >
-                    {z}×
+                    <span
+                      className={`tabular flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-[0.74rem] font-semibold transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                        active ? 'scale-100 text-[#FCD34D]' : 'scale-[0.76] text-white'
+                      }`}
+                    >
+                      {active ? `${z}×` : z}
+                    </span>
                   </button>
                 );
               })}

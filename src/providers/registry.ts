@@ -157,17 +157,15 @@ export function rankSearchResults(
     // Small edge for vetted, instantly available local data
     score: score + rankBonus(item, q, hebrew, loggedIds) + 3,
   }));
-  const localIds = new Set(scored.map((x) => x.item.id));
-  const localBarcodes = new Set(
-    scored.map((x) => barcodeKey(x.item.barcode)).filter((k) => k !== '')
-  );
-  // Anything already in the local pool (even if it did not match) shadows its remote twin
+  // Anything in the local pool (even if it did not match, e.g. a renamed edit)
+  // shadows its remote twin, by id or by barcode
   const pool = getLocalPool(ctx);
   const poolIds = new Set(pool.map((f) => f.id));
+  const poolBarcodes = new Set(pool.map((f) => barcodeKey(f.barcode)).filter((k) => k !== ''));
 
   for (const item of dedupeFoods(remote)) {
     const bc = barcodeKey(item.barcode);
-    if (localIds.has(item.id) || poolIds.has(item.id) || (bc && localBarcodes.has(bc))) continue;
+    if (poolIds.has(item.id) || (bc && poolBarcodes.has(bc))) continue;
     const text = scoreRemote(q, item);
     if (text <= 0) continue;
     scored.push({ item, score: text + rankBonus(item, q, hebrew, loggedIds) });
@@ -280,7 +278,7 @@ async function lookupRemote(code: string, signal?: AbortSignal): Promise<Barcode
   const off = await attempt('off', () => openFoodFactsProvider.lookupBarcode?.(code, signal));
   if (off) return off;
 
-  // 2) Israeli retail fallback via the CORS proxy, when configured
+  // 2) Israeli retail catalog (direct in the installed app, via the CORS proxy on the web)
   if (ilProxyProvider.enabled() && !signal?.aborted) {
     const il = await attempt('il-proxy', () => ilProxyProvider.lookupBarcode?.(code, signal));
     if (il) {

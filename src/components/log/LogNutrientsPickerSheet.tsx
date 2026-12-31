@@ -3,6 +3,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { showsAllLogHours } from './logPrefs';
 
 interface LogNutrientsPickerSheetProps {
   open: boolean;
@@ -78,21 +79,27 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
           <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
             <ToggleRow
               label="Hour totals"
-              hint="kcal, protein, carbs and fat on each hour with food"
+              hint="Show kcal and macros for each hour"
               checked={profile.showHourTotals !== false}
               onChange={(v) => void updateProfile({ showHourTotals: v })}
             />
             <ToggleRow
-              label="Row swipe actions"
-              hint="Swipe a logged item to reveal Copy or Delete, then tap it"
+              label="Swipe actions"
+              hint="Swipe to copy or delete"
               checked={profile.logRowSwipeActions !== false}
               onChange={(v) => void updateProfile({ logRowSwipeActions: v })}
             />
             <ToggleRow
               label="Exact times"
-              hint="Show HH:MM next to each logged item"
+              hint="Show the time of each item"
               checked={Boolean(profile.showExactLogTime)}
               onChange={(v) => void updateProfile({ showExactLogTime: v })}
+            />
+            <ToggleRow
+              label="All 24 hours"
+              hint="Show empty hours"
+              checked={showsAllLogHours(profile)}
+              onChange={(v) => void updateProfile({ showAllLogHours: v })}
             />
           </div>
         </div>

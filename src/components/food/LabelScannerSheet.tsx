@@ -66,14 +66,14 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
         onParsed(parsed);
         return;
       }
-      setFailure('No nutrition values were recognized. Fill the frame with the table and hold steady.');
+      setFailure('No nutrition values found. Fill the frame with the table. Hold the phone still.');
       setPhase('failed');
     } catch (err) {
       if (runRef.current !== run) return;
       setFailure(
         err instanceof Error && /not supported/i.test(err.message)
           ? err.message
-          : 'The label reader could not start. Check that the app finished installing, then try again.'
+          : 'The label reader did not start. Try again.'
       );
       setPhase('failed');
     }
@@ -88,7 +88,7 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
       video.videoWidth,
       video.videoHeight,
       VIEWPORT_ASPECT,
-      camera.zoom.mode === 'digital' ? camera.zoom.value : 1
+      camera.zoom
     );
     const frame = document.createElement('canvas');
     frame.width = Math.round(sw);
@@ -106,7 +106,7 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
       const img = await loadImageFile(file);
       await readImage(img.source, img.width, img.height);
     } catch {
-      setFailure('That image could not be opened.');
+      setFailure('The image did not open.');
       setPhase('failed');
     }
   };

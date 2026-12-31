@@ -135,7 +135,7 @@ export function SettingsView({
       JSON.stringify(data, null, 2),
       'application/json'
     );
-    flash('Exported full JSON backup');
+    flash('Exported');
   };
 
   const handleExportMarkdown = async () => {
@@ -146,14 +146,14 @@ export function SettingsView({
       buildLlmMarkdownExport(data),
       'text/markdown'
     );
-    flash('Exported LLM / human Markdown report');
+    flash('Exported');
   };
 
   const handleExportCsv = async () => {
     haptics.tap();
     const data = await exportBackup();
     downloadTextFile(`joule-food-logs-${toDateKey()}.csv`, buildFoodLogsCsv(data), 'text/csv');
-    flash('Exported CSV');
+    flash('Exported');
   };
 
   // Foods-only export: custom foods + collected lookups merged over the foods already
@@ -181,14 +181,14 @@ export function SettingsView({
         // A foods database merges into the local foods; nothing else is touched
         const added = await importFoods(parseFoodsDatabase(parsed));
         haptics.success();
-        flash(added > 0 ? `Added ${added} foods` : 'All foods already present');
+        flash(added > 0 ? `Added ${added} foods` : 'No new foods');
         return;
       }
       await importBackup(parseImportPayload(text));
       haptics.success();
       flash('Backup restored');
-    } catch (err) {
-      flash(`Import failed: ${err instanceof Error ? err.message : 'Invalid file'}`);
+    } catch {
+      flash('Import failed');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -331,7 +331,7 @@ export function SettingsView({
             if (window.confirm('Delete all local data? Export a JSON backup first.')) {
               haptics.delete();
               void resetAllData();
-              flash('All local data cleared');
+              flash('Data cleared');
             }
           }}
           className="glass-btn-rose flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-medium text-rose-300 active:scale-[0.99]"

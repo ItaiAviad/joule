@@ -10,11 +10,11 @@ import {
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
-import { sumLogEntries } from '@/core/nutrition';
+import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { formatWeightValue } from '@/core/units';
 import { MacroBar } from '@/components/ui/MacroBar';
-import { RingGauge } from '@/components/ui/RingGauge';
+import { CalorieIntake, CalorieSummary } from '@/components/ui/CalorieSummary';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { DEFAULT_QUICK_ACTIONS, type QuickActionId } from './WidgetOptionsSheets';
 import type { DashboardWidgetId, NavTabId } from '@/types/dashboard';
@@ -47,7 +47,6 @@ function CaloriesMacrosWidget({
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
-  const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
   const selectedBars: NutritionBarKey[] =
     profile.nutritionCardNutrients ?? DEFAULT_NUTRITION_CARD_BARS;
@@ -75,12 +74,6 @@ function CaloriesMacrosWidget({
     };
   };
 
-  const ringTop =
-    remaining < 0
-      ? `−${Math.abs(remaining).toLocaleString()}`
-      : remaining.toLocaleString();
-  const ringSub = 'left';
-
   // 1×1 Square Nutrition tile (entire card clickable)
   if (colSpan === 1) {
     return (
@@ -100,25 +93,20 @@ function CaloriesMacrosWidget({
         className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
       >
         <div className="flex w-full items-center justify-between">
-          <span className="text-[0.76rem] font-semibold tracking-wide text-[#7DD3FC] uppercase">
+          <span className="text-[0.76rem] leading-none font-semibold tracking-wide text-[#7DD3FC] uppercase">
             Nutrition
           </span>
           <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/60" />
         </div>
 
-        <div className="flex flex-1 items-center justify-center py-1">
-          <RingGauge
-            value={totals.calories}
-            max={targets.calories}
-            size={86}
-            strokeWidth={7}
-            color={accents.calories}
-            centerTop={ringTop}
-            centerBottom={ringSub}
-          />
-        </div>
+        <CalorieSummary
+          value={totals.calories}
+          target={targets.calories}
+          color={accents.calories}
+          layout="tile"
+        />
 
-        <div className="tabular flex items-center justify-between border-t border-white/[0.06] pt-2 text-[0.7rem] font-medium text-zinc-400">
+        <div className="tabular flex items-center justify-between text-[0.72rem] leading-none font-semibold">
           <span style={{ color: accents.protein }}>P {Math.round(totals.protein)}</span>
           <span style={{ color: accents.carbs }}>C {Math.round(totals.carbs)}</span>
           <span style={{ color: accents.fat }}>F {Math.round(totals.fat)}</span>
@@ -142,53 +130,34 @@ function CaloriesMacrosWidget({
           onOpenNutrients();
         }
       }}
-      className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
+      className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between gap-4 rounded-2xl p-4 text-left active:scale-[0.99]"
     >
       <div className="flex w-full items-center justify-between gap-2">
-        <span className="text-[0.76rem] font-semibold tracking-wide text-[#7DD3FC] uppercase">
+        <span className="text-[0.76rem] leading-none font-semibold tracking-wide text-[#7DD3FC] uppercase">
           Nutrition
         </span>
         <div className="flex items-center gap-1">
-          <span className="tabular text-[0.76rem] font-semibold text-zinc-100">
-            {totals.calories.toLocaleString()}
-            <span className="font-normal text-zinc-400">
-              {' '}
-              / {targets.calories.toLocaleString()} kcal
-            </span>
-          </span>
+          <CalorieIntake value={totals.calories} target={targets.calories} />
           <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/70" />
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-4">
-        <div className="shrink-0">
-          <RingGauge
-            value={totals.calories}
-            max={targets.calories}
-            size={104}
-            strokeWidth={8}
-            color={accents.calories}
-            centerTop={ringTop}
-            centerBottom={ringSub}
-          />
-        </div>
+      <CalorieSummary
+        value={totals.calories}
+        target={targets.calories}
+        color={accents.calories}
+        layout="inline"
+      />
 
-        <div className="min-w-0 flex-1 space-y-2.5">
-          {selectedBars.map((key) => {
-            const spec = resolveBarSpec(key);
-            return (
-              <MacroBar
-                key={key}
-                label={spec.label}
-                value={spec.value}
-                target={spec.target}
-                unit={spec.unit}
-                color={spec.color}
-                compact
-              />
-            );
-          })}
-        </div>
+      <div className="flex gap-3.5">
+        {selectedBars.map((key) => {
+          const spec = resolveBarSpec(key);
+          return (
+            <div key={key} className="min-w-0 flex-1">
+              <MacroBar {...spec} stacked />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -438,19 +407,19 @@ function RecentLogWidget({ onClick }: { onClick: () => void }) {
                     <span style={{ color: `${accents.protein}b3` }} className="mr-0.5">
                       P
                     </span>
-                    {e.nutrients.protein}
+                    {displayAmount(e.nutrients.protein)}
                   </span>
                   <span>
                     <span style={{ color: `${accents.carbs}b3` }} className="mr-0.5">
                       C
                     </span>
-                    {e.nutrients.carbs}
+                    {displayAmount(e.nutrients.carbs)}
                   </span>
                   <span>
                     <span style={{ color: `${accents.fat}b3` }} className="mr-0.5">
                       F
                     </span>
-                    {e.nutrients.fat}
+                    {displayAmount(e.nutrients.fat)}
                   </span>
                 </div>
               )}

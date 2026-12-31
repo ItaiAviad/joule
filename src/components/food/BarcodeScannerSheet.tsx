@@ -3,7 +3,7 @@ import { Search } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { cleanBarcode, isPlausibleScan } from '@/core/barcode';
 import { haptics } from '@/core/haptics';
-import { useCamera } from '@/hooks/useCamera';
+import { useCamera, visibleVideoRect } from '@/hooks/useCamera';
 import { CameraViewport } from './CameraViewport';
 
 interface BarcodeScannerSheetProps {
@@ -13,7 +13,7 @@ interface BarcodeScannerSheetProps {
 }
 
 type NativeDetector = {
-  detect: (v: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+  detect: (v: HTMLVideoElement) => Promise<Array<{ rawValue: string; boundingBox?: DOMRectReadOnly }>>;
 };
 type NativeDetectorCtor = new (opts: { formats: string[] }) => NativeDetector;
 
@@ -33,6 +33,8 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
     zoomStorageKey: 'joule:barcodeZoom',
   });
   const live = camera.status === 'live';
+  const zoomRef = useRef(camera.zoom);
+  zoomRef.current = camera.zoom;
 
   useEffect(() => {
     if (!open || !live) return;
@@ -61,6 +63,20 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
       onDetectedRef.current(code);
     };
 
+    // Frames hold the camera's full view: ignore codes outside the zoomed preview
+    const isVisible = (box?: DOMRectReadOnly) => {
+      if (!box || !video.videoWidth || !video.clientHeight) return true;
+      const { sx, sy, sw, sh } = visibleVideoRect(
+        video.videoWidth,
+        video.videoHeight,
+        video.clientWidth / video.clientHeight,
+        zoomRef.current
+      );
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      return x >= sx && x <= sx + sw && y >= sy && y <= sy + sh;
+    };
+
     const Detector = (window as unknown as { BarcodeDetector?: NativeDetectorCtor }).BarcodeDetector;
     if (Detector) {
       // Native BarcodeDetector (Android Chrome / WebView): fast and battery-friendly
@@ -69,7 +85,7 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
         if (!active || reported) return;
         try {
           const found = await detector.detect(video);
-          for (const f of found) accept(f.rawValue);
+          for (const f of found) if (isVisible(f.boundingBox)) accept(f.rawValue);
         } catch {
           // ignore transient frame errors
         }

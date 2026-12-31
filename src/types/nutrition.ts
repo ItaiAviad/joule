@@ -50,7 +50,7 @@ export type FoodOrigin =
   | 'off'         // Open Food Facts
   | 'usda'        // USDA FoodData Central
   | 'binat'       // Israel MOH BINAT
-  | 'il-proxy'    // Israeli retail fallback proxy
+  | 'il-proxy'    // Israeli retail catalog (direct or via proxy)
   | 'label-scan'  // on-device nutrition label OCR
   | 'manual'      // typed in by the user
   | 'import';     // merged from a foods database file

@@ -42,7 +42,8 @@ async function getWorker(): Promise<TesseractWorker> {
         workerPath: `${OCR_BASE}worker.min.js`,
         corePath: `${OCR_BASE}tesseract-core-simd-lstm.wasm.js`,
         langPath: OCR_BASE,
-        gzip: true,
+        // Models ship uncompressed: Android packaging strips `.gz` from asset names
+        gzip: false,
         // Blob workers cannot importScripts() a same-origin path inside some WebViews
         workerBlobURL: false,
         logger: (m: { status: string; progress: number }) => {

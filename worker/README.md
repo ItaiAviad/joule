@@ -1,5 +1,7 @@
 # Joule barcode fallback proxy
 
+**Web app only.** The Android app calls the catalog directly and does not need this Worker.
+
 A ~150-line Cloudflare Worker that resolves Israeli barcodes Open Food Facts
 does not know. Israeli retail catalogs do not send CORS headers, so the app
 cannot call them from the browser; this Worker does it server-side and returns

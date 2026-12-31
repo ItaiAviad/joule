@@ -12,44 +12,16 @@
  * product into its local foods database, so each barcode is fetched once.
  */
 
+import {
+  parseRamiLevy,
+  RAMI_LEVY_HEADERS,
+  RAMI_LEVY_URL,
+  ramiLevyQuery,
+} from '../../src/core/ramiLevy.ts';
+
 const FOUND_TTL_SECONDS = 60 * 60 * 24 * 30; // products rarely change
 const MISS_TTL_SECONDS = 60 * 60 * 24; // retry unknown codes daily
 const UPSTREAM_TIMEOUT_MS = 5000;
-
-/** Hebrew / English nutrition row labels -> Joule nutrient keys (specific rows first). */
-const LABEL_RULES = [
-  ['saturatedFat', /רווי|saturat/i],
-  ['transFat', /טרנס|טראנס|trans/i],
-  ['cholesterol', /כולסטרול|cholesterol/i],
-  ['sugar', /סוכר|sugar/i, /כפיות|כפית|teaspoon/i],
-  ['carbs', /פחמימ|carbohydrate/i],
-  ['fiber', /סיבים|fib(?:er|re)/i],
-  ['protein', /חלבונ|חלבון|protein/i],
-  ['fat', /שומנ|שומן|fat/i],
-  ['sodium', /נתרן|sodium/i],
-  ['calcium', /סידן|calcium/i],
-  ['potassium', /אשלגן|potassium/i],
-  ['iron', /ברזל|iron/i],
-  ['calories', /קלוריות|אנרגיה|energy|calories/i],
-];
-
-function classifyLabel(label) {
-  for (const [key, match, reject] of LABEL_RULES) {
-    if (match.test(label) && !(reject && reject.test(label))) return key;
-  }
-  return null;
-}
-
-/** "4.95" -> 4.95, "L 0.5" / "פחות מ-0.5" (less than) -> 0, garbage -> undefined */
-function parseValue(raw) {
-  const text = String(raw ?? '').trim();
-  if (!text) return undefined;
-  if (/^(l\b|<|פחות)/i.test(text)) return 0;
-  const m = /(\d+(?:[.,]\d+)?)/.exec(text);
-  if (!m) return undefined;
-  const n = Number(m[1].replace(',', '.'));
-  return Number.isFinite(n) ? n : undefined;
-}
 
 async function fetchWithTimeout(url, init) {
   const controller = new AbortController();
@@ -63,55 +35,16 @@ async function fetchWithTimeout(url, init) {
 
 /** Rami Levy online catalog: structured GS1 nutrition table per barcode. */
 async function lookupRamiLevy(barcode) {
-  const res = await fetchWithTimeout('https://www.rami-levy.co.il/api/catalog', {
+  const res = await fetchWithTimeout(RAMI_LEVY_URL, {
     method: 'POST',
     headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
+      ...RAMI_LEVY_HEADERS,
       'user-agent': 'Mozilla/5.0 (compatible; JouleBarcodeProxy/1.0)',
     },
-    body: JSON.stringify({ q: barcode, store: '331', aggs: 1 }),
+    body: JSON.stringify(ramiLevyQuery(barcode)),
   });
   if (!res.ok) throw new Error(`rami-levy HTTP ${res.status}`);
-  const data = await res.json();
-  const item = (data?.data ?? []).find((d) => String(d?.barcode) === String(Number(barcode)));
-  if (!item) return null;
-
-  const gs = item.gs ?? {};
-  const per100g = {};
-  let servingRatio;
-  for (const row of gs.Nutritional_Values ?? []) {
-    const key = classifyLabel(String(row?.label ?? ''));
-    if (!key || per100g[key] !== undefined) continue;
-    const fields = row.fields ?? [];
-    const col100 = fields.find((f) => /100/.test(`${f.col_label ?? ''}${f.field_name ?? ''}`));
-    const value = parseValue(col100?.value);
-    if (value === undefined) continue;
-    per100g[key] = value;
-    // Serving weight is not listed directly; derive it from the two energy columns
-    if (key === 'calories' && value > 0) {
-      const perServing = parseValue(fields.find((f) => f !== col100)?.value);
-      if (perServing && perServing > 0) servingRatio = perServing / value;
-    }
-  }
-  if (per100g.calories === undefined && per100g.protein === undefined) return null;
-
-  const servingGrams =
-    servingRatio && servingRatio > 0.05 && servingRatio < 10 && Math.abs(servingRatio - 1) > 0.01
-      ? Math.round(servingRatio * 100)
-      : undefined;
-  const nameHe = String(gs.name || item.name || '').trim();
-  const nameEn = String(gs.Product_Description_English || '').trim();
-  return {
-    barcode,
-    name: nameEn || nameHe,
-    nameHe: nameHe || undefined,
-    brand: String(gs.BrandName || '').trim() || undefined,
-    per100g,
-    servingGrams,
-    servingLabel: servingGrams ? `1 serving (${servingGrams}g)` : undefined,
-    source: 'rami-levy',
-  };
+  return parseRamiLevy(await res.json(), barcode);
 }
 
 /** Sources are tried in order; add new Israeli catalogs here. */

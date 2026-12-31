@@ -152,8 +152,8 @@ export function CustomFoodSheet({
     if (EXTRA_FIELDS.some((f) => label.values[f.key as LabelField] !== undefined)) setShowMore(true);
     setScanNote(
       label.confidence >= 1
-        ? `Read ${label.matched} values${label.basis === 'perServing' ? ' per serving' : ' per 100g'} · review and save`
-        : `Read ${label.matched} values · some may be off, check the highlighted fields`
+        ? `Read ${label.matched} values${label.basis === 'perServing' ? ' per serving' : ' per 100g'} · check, then save`
+        : `Read ${label.matched} values · check the highlighted fields`
     );
   };
 
@@ -350,8 +350,8 @@ export function CustomFoodSheet({
             <span className="block truncate text-[0.74rem] text-zinc-300/80">
               {scanNote ??
                 (boundFromMiss
-                  ? `Barcode ${initialBarcode} isn't known yet · scan once, saved for next time`
-                  : 'Fill the values from a photo · works offline')}
+                  ? 'New barcode · scan the label once'
+                  : 'Fill values from a photo · works offline')}
             </span>
           </span>
         </button>
@@ -409,7 +409,7 @@ export function CustomFoodSheet({
           </div>
           {barcodeOwner && (
             <p className="px-1 text-[0.72rem] text-amber-300/90">
-              This barcode is on <span dir="auto">“{barcodeOwner.name}”</span>. Saving moves it to this food.
+              <span dir="auto">“{barcodeOwner.name}”</span> has this barcode. Save to move it to this food.
             </p>
           )}
         </div>

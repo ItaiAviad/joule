@@ -2,19 +2,15 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
 
-export interface CameraZoom {
-  /** Current zoom factor (1 = no zoom) */
-  value: number;
-  min: number;
-  max: number;
-  /** `optical` drives the camera itself; `digital` magnifies the preview only */
-  mode: 'optical' | 'digital';
-}
+/** Zoom presets offered by the viewport */
+export const ZOOM_STEPS = [1, 1.5, 2, 3];
+const ZOOM_MAX = 3;
 
 export interface CameraController {
   status: CameraStatus;
   error: string | null;
-  zoom: CameraZoom;
+  /** Preview magnification (1 = the camera's full view) */
+  zoom: number;
   setZoom: (value: number) => void;
   torchSupported: boolean;
   torchOn: boolean;
@@ -25,7 +21,7 @@ export interface CameraController {
 interface UseCameraOptions {
   active: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
-  /** Zoom applied when the camera starts (clamped to what the device supports) */
+  /** Zoom applied when the camera starts (1 to 3) */
   defaultZoom?: number;
   /** localStorage key remembering the user's last zoom choice */
   zoomStorageKey?: string;
@@ -35,17 +31,15 @@ interface UseCameraOptions {
 
 // Camera capabilities newer than the bundled DOM typings
 type ExtCapabilities = MediaTrackCapabilities & {
-  zoom?: { min: number; max: number; step?: number };
   torch?: boolean;
   focusMode?: string[];
 };
 type ExtConstraintSet = MediaTrackConstraintSet & {
-  zoom?: number;
   torch?: boolean;
   focusMode?: string;
 };
 
-const DIGITAL_MAX = 3;
+const clampZoom = (value: number) => Math.min(ZOOM_MAX, Math.max(1, value));
 
 function readStoredZoom(key: string | undefined): number | null {
   if (!key) return null;
@@ -60,8 +54,9 @@ function readStoredZoom(key: string | undefined): number | null {
 /**
  * Rear-camera stream tuned for close-up scanning: high resolution, continuous
  * autofocus, a slight default zoom (so the phone can stay beyond its minimum
- * focus distance) and torch control. Falls back to digital preview zoom when
- * the device camera exposes no zoom capability.
+ * focus distance) and torch control. Zoom always magnifies the preview and never
+ * drives the camera: hardware zoom can change the field of view between steps
+ * on some phones, which made 1.5x look wider than 1x.
  */
 export function useCamera({
   active,
@@ -72,12 +67,7 @@ export function useCamera({
 }: UseCameraOptions): CameraController {
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [zoom, setZoomState] = useState<CameraZoom>({
-    value: 1,
-    min: 1,
-    max: DIGITAL_MAX,
-    mode: 'digital',
-  });
+  const [zoom, setZoomState] = useState(() => clampZoom(readStoredZoom(zoomStorageKey) ?? defaultZoom));
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
@@ -95,7 +85,7 @@ export function useCamera({
       setError(null);
       setStatus('starting');
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Camera is not available on this device.');
+        setError('This device has no camera access.');
         setStatus('error');
         return;
       }
@@ -104,9 +94,9 @@ export function useCamera({
           audio: false,
           video: {
             facingMode: { ideal: 'environment' },
-            // Enough pixels to resolve dense barcodes and small label print
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
+            // Enough pixels to resolve dense barcodes and small label print when zoomed
+            width: { ideal: 2560 },
+            height: { ideal: 1440 },
           },
         });
         const video = videoRef.current;
@@ -122,22 +112,6 @@ export function useCamera({
         const caps = (track?.getCapabilities?.() ?? {}) as ExtCapabilities;
         const advanced: ExtConstraintSet[] = [];
         if (caps.focusMode?.includes('continuous')) advanced.push({ focusMode: 'continuous' });
-
-        const wanted = readStoredZoom(zoomStorageKey) ?? defaultZoom;
-        if (caps.zoom && caps.zoom.max > caps.zoom.min) {
-          const min = Math.max(1, caps.zoom.min);
-          const max = caps.zoom.max;
-          const value = Math.min(max, Math.max(min, wanted));
-          advanced.push({ zoom: value });
-          setZoomState({ value, min, max, mode: 'optical' });
-        } else {
-          setZoomState({
-            value: Math.min(DIGITAL_MAX, Math.max(1, wanted)),
-            min: 1,
-            max: DIGITAL_MAX,
-            mode: 'digital',
-          });
-        }
         setTorchSupported(Boolean(caps.torch));
         setTorchOn(false);
         if (track && advanced.length > 0) {
@@ -151,8 +125,8 @@ export function useCamera({
           name === 'NotAllowedError' || name === 'SecurityError'
             ? 'Camera access is blocked. Allow it to scan.'
             : name === 'NotFoundError' || name === 'OverconstrainedError'
-              ? 'No camera was found on this device.'
-              : 'The camera could not be started.'
+              ? 'No camera found.'
+              : 'The camera did not start.'
         );
         setStatus('error');
       }
@@ -175,22 +149,14 @@ export function useCamera({
 
   const setZoom = useCallback(
     (value: number) => {
-      setZoomState((prev) => {
-        const next = Math.min(prev.max, Math.max(prev.min, value));
-        if (prev.mode === 'optical') {
-          void trackRef.current
-            ?.applyConstraints({ advanced: [{ zoom: next } as ExtConstraintSet] } as MediaTrackConstraints)
-            .catch(() => undefined);
-        }
-        if (zoomStorageKey) {
-          try {
-            localStorage.setItem(zoomStorageKey, String(next));
-          } catch {
-            // ignore storage errors
-          }
-        }
-        return { ...prev, value: next };
-      });
+      const next = clampZoom(value);
+      setZoomState(next);
+      if (!zoomStorageKey) return;
+      try {
+        localStorage.setItem(zoomStorageKey, String(next));
+      } catch {
+        // ignore storage errors
+      }
     },
     [zoomStorageKey]
   );
@@ -212,20 +178,20 @@ export function useCamera({
 
 /**
  * Source rectangle of the video frame that is actually visible in an
- * `object-cover` viewport at a given digital zoom. Used to capture exactly
+ * `object-cover` viewport at a given zoom. Used to capture exactly
  * what the user framed.
  */
 export function visibleVideoRect(
   videoWidth: number,
   videoHeight: number,
   viewportAspect: number,
-  digitalZoom: number
+  zoom: number
 ): { sx: number; sy: number; sw: number; sh: number } {
   let sw = videoWidth;
   let sh = videoHeight;
   if (videoWidth / videoHeight > viewportAspect) sw = videoHeight * viewportAspect;
   else sh = videoWidth / viewportAspect;
-  const z = Math.max(1, digitalZoom);
+  const z = Math.max(1, zoom);
   sw /= z;
   sh /= z;
   return { sx: (videoWidth - sw) / 2, sy: (videoHeight - sh) / 2, sw, sh };

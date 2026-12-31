@@ -507,7 +507,7 @@ export function App() {
     await addFoodLog(entry);
     await cacheFood(food);
     await rememberPortion(food.id, portion);
-    showToast(`Logged ${food.name} · ${portion.label}`, {
+    showToast('Logged', {
       label: 'Undo',
       run: () => void deleteFoodLog(entry.id),
     });
@@ -534,10 +534,11 @@ export function App() {
     if (barcodeBusyRef.current === code) return;
     barcodeBusyRef.current = code;
     setBarcodeOpen(false);
-    showToast(`Looking up ${code}...`);
+    showToast('Searching…');
     try {
       const { lookupBarcodeUnified } = await import('@/providers/registry');
       const result = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
+      setToast(null);
       if (result.status === 'found' && result.food) {
         // Persist remote hits so the next scan of this product is instant and offline
         await cacheFood(result.food);
@@ -545,7 +546,7 @@ export function App() {
         setSelectedFood(result.food);
         setToast(null);
       } else if (result.status === 'invalid') {
-        showToast('That is not a valid barcode');
+        showToast('Barcode not valid');
       } else {
         // Unknown or partial product: create it once (label scan pre-fills the values)
         // and it stays bound to this barcode locally.
@@ -555,13 +556,9 @@ export function App() {
             ? { name: result.food.name, nameHe: result.food.nameHe, brand: result.food.brand }
             : null
         );
-        showToast(
-          result.status === 'offline'
-            ? `Offline · ${code} isn't saved on this device yet`
-            : result.status === 'incomplete'
-              ? `${code} has no nutrition data yet`
-              : `Barcode ${code} not found`
-        );
+        // "Not found" needs no toast: the New Food form that opens says so
+        if (result.status === 'offline') showToast('Offline');
+        else if (result.status === 'incomplete') showToast('No nutrition data');
       }
     } finally {
       barcodeBusyRef.current = null;
@@ -712,7 +709,7 @@ export function App() {
               toastAction?.run();
               setToast(null);
             }}
-            className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-[80] flex max-w-[88vw] -translate-x-1/2 items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium text-zinc-100 active:scale-95"
+            className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-[80] flex w-max max-w-[88vw] -translate-x-1/2 items-center gap-2.5 rounded-full px-4 py-2 text-xs font-medium text-zinc-100 active:scale-95"
           >
             <span dir="auto" className="truncate">
               {toast}
@@ -819,7 +816,6 @@ export function App() {
                 setSearchOpen(false);
                 setSearchResetKey((k) => k + 1);
               }
-              showToast(`Saved ${food.name}`);
             }}
             onSaveAndLog={(food) => {
               setCustomFoodOpen(false);

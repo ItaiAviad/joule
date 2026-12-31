@@ -83,3 +83,22 @@ describe('Open Food Facts mapping', () => {
     expect(mapOffProduct({ code: '123' })).toBeNull();
   });
 });
+
+describe('edited foods', () => {
+  it('show only the local copy, even when renamed and listed remotely under other ids', () => {
+    const original = remote('Protein bar', { id: 'off:1', barcode: '7290000066318' });
+    const edited: FoodItem = {
+      ...original,
+      name: 'Gym snack',
+      source: 'custom',
+      isCustom: true,
+      userEdited: true,
+    };
+    const otherSource = remote('Protein bar', { id: 'usda:9', barcode: '7290000066318' });
+    const ctx = { ...EMPTY, customFoods: [edited] };
+    const search = (q: string) =>
+      rankSearchResults(q, ctx, [original, otherSource]).filter((f) => f.barcode === edited.barcode);
+    expect(search('protein bar')).toEqual([]);
+    expect(search('gym snack')).toEqual([edited]);
+  });
+});

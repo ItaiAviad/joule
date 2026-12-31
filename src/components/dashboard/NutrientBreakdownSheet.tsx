@@ -174,25 +174,25 @@ export function NutrientBreakdownSheet({
             <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
               <ToggleRow
                 label="Ranking numbers"
-                hint="1, 2, 3… before each food"
+                hint="Show the rank of each food"
                 checked={showRank}
                 onChange={(v) => setPref({ showRank: v })}
               />
               <ToggleRow
                 label="Contribution bars"
-                hint="Bar under each row, relative to the top food"
+                hint="Compare each food with the top food"
                 checked={showBars}
                 onChange={(v) => setPref({ showBars: v })}
               />
               <ToggleRow
                 label="Time & portion"
-                hint="Second line with the hour and serving"
+                hint="Show the hour and serving"
                 checked={showDetails}
                 onChange={(v) => setPref({ showDetails: v })}
               />
               <ToggleRow
                 label="Combine repeated foods"
-                hint="One row per food when sorting by amount"
+                hint="Show one row for each food"
                 checked={groupRepeats}
                 onChange={(v) => setPref({ groupRepeats: v })}
               />
