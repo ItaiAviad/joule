@@ -72,14 +72,25 @@ export function useCamera({
   const [torchOn, setTorchOn] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const trackRef = useRef<MediaStreamTrack | null>(null);
+  // Android stops the camera when the screen locks or the app goes to the background
+  const [awake, setAwake] = useState(() => document.visibilityState !== 'hidden');
+  useEffect(() => {
+    const onChange = () => setAwake(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
 
   useEffect(() => {
-    if (!active) {
+    if (!active || !awake) {
       setStatus('idle');
       return;
     }
     let alive = true;
     let stream: MediaStream | null = null;
+    let retriesLeft = 3;
+    let watchdog = 0;
+    let retryTimer = 0;
+    let wakeLock: { release: () => Promise<void> } | null = null;
 
     const start = async () => {
       setError(null);
@@ -97,6 +108,7 @@ export function useCamera({
             // Enough pixels to resolve dense barcodes and small label print when zoomed
             width: { ideal: 2560 },
             height: { ideal: 1440 },
+            frameRate: { ideal: 30 },
           },
         });
         const video = videoRef.current;
@@ -117,10 +129,33 @@ export function useCamera({
         if (track && advanced.length > 0) {
           await track.applyConstraints({ advanced } as MediaTrackConstraints).catch(() => undefined);
         }
-        if (alive) setStatus('live');
+        if (!alive) return;
+        setStatus('live');
+        // A frozen picture after unlocking gives no event: restart when frames stop coming
+        let seen = -1;
+        watchdog = window.setInterval(() => {
+          if (track?.readyState === 'ended' || video.currentTime === seen) setRetryTick((n) => n + 1);
+          seen = video.currentTime;
+        }, 1500);
+        const lock = await (
+          navigator as Navigator & {
+            wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+          }
+        ).wakeLock
+          ?.request('screen')
+          .catch(() => null);
+        if (alive) wakeLock = lock ?? null;
+        else void lock?.release();
       } catch (err) {
         if (!alive) return;
         const name = err instanceof DOMException ? err.name : '';
+        // Right after unlocking, the phone can still be releasing the camera
+        if (retriesLeft > 0 && name !== 'NotAllowedError' && name !== 'NotFoundError') {
+          retriesLeft -= 1;
+          stream?.getTracks().forEach((t) => t.stop());
+          retryTimer = window.setTimeout(() => void start(), 400);
+          return;
+        }
         setError(
           name === 'NotAllowedError' || name === 'SecurityError'
             ? 'Camera access is blocked. Allow it to scan.'
@@ -139,13 +174,16 @@ export function useCamera({
     return () => {
       alive = false;
       window.clearTimeout(timer);
+      window.clearTimeout(retryTimer);
+      window.clearInterval(watchdog);
+      void wakeLock?.release();
       trackRef.current = null;
       stream?.getTracks().forEach((t) => t.stop());
       const video = videoRef.current;
       if (video) video.srcObject = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, retryTick]);
+  }, [active, awake, retryTick]);
 
   const setZoom = useCallback(
     (value: number) => {
