@@ -161,6 +161,8 @@ export function TdeeComponentSheet({
     <BottomSheet
       open={Boolean(component && smart)}
       onClose={onClose}
+      size="medium"
+      expandable
       title={
         meta ? (
           <span className="inline-flex items-baseline">

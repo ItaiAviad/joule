@@ -132,7 +132,7 @@ export function BottomSheet({
       ? 'h-[85dvh]'
       : resolvedSize === 'medium'
         ? 'h-[76dvh]'
-        : 'min-h-[48dvh] max-h-[84dvh]';
+        : 'min-h-[62dvh] max-h-[84dvh]';
 
   const applyDragTransform = (dy: number) => {
     const sheet = sheetRef.current;
