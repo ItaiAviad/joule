@@ -7,7 +7,7 @@ import {
   type UnitSystem,
 } from '@/core/units';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import type { BiologicalSex } from '@/types/biometric';
@@ -22,7 +22,7 @@ interface OnboardingModalProps {
  * Holds only facts that live nowhere else: weight, body fat and activity belong to the Body page.
  */
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
-  const { profile, updateProfile } = useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile.unitSystem ?? 'metric');
   const [sex, setSex] = useState<BiologicalSex>(profile.sex ?? 'male');
   const [birthDate, setBirthDate] = useState(profile.birthDate ?? '');

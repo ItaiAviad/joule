@@ -10,7 +10,7 @@ import {
   nutrientTarget,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import {
   NutrientBreakdownSheet,
   type SelectedNutrientInfo,
@@ -27,7 +27,7 @@ const NUTRIENT_SECTIONS = NUTRIENT_SECTION_ORDER.map((title) => ({
 }));
 
 export function NutrientsView({ focusNutrient }: NutrientsViewProps) {
-  const { foodLogs, selectedDate, targets, profile } = useAppStore();
+  const { foodLogs, selectedDate, targets, profile } = useStorePick('foodLogs', 'selectedDate', 'targets', 'profile');
   const hideZero = profile.hideZeroNutrients !== false;
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Switch } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
 import { resolveNavTabs, type NavTabId } from '@/types/dashboard';
 
@@ -45,7 +45,7 @@ export function BottomNav({
   onPlusAction,
   onDoneEditing,
 }: BottomNavProps) {
-  const { profile, updateProfile } = useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
   const [draggingId, setDraggingId] = useState<NavTabId | null>(null);
   const [selectedId, setSelectedId] = useState<NavTabId | null>(null);
   const [plusLift, setPlusLift] = useState(0);
@@ -132,7 +132,7 @@ export function BottomNav({
 
   const pinned = resolveNavTabs(profile.pinnedNavTabs);
   const hidden = ALL_TAB_IDS.filter((id) => !pinned.includes(id));
-  const showLabels = profile.showNavLabels !== false;
+  const showLabels = profile.showNavLabels === true;
 
   // Split symmetrically around the center + FAB
   const splitIdx = Math.ceil(pinned.length / 2);
@@ -321,7 +321,7 @@ export function BottomNav({
                   onClick={() => {
                     haptics.tap();
                     setSelectedId(null);
-                    void updateProfile({ pinnedNavTabs: undefined, showNavLabels: true });
+                    void updateProfile({ pinnedNavTabs: undefined, showNavLabels: undefined });
                   }}
                   className="glass-btn flex h-8 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
                 >

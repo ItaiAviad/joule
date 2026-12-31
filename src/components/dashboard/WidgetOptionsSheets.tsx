@@ -4,7 +4,7 @@ import { ToggleRow } from '@/components/ui/ToggleRow';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Segmented } from '@/components/ui/Segmented';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 
 export type QuickActionId = 'barcode' | 'search' | 'quick_add' | 'custom_food' | 'weigh_in';
 
@@ -30,7 +30,7 @@ export function QuickActionsPickerSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const { profile, updateProfile } = useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
   const selected: QuickActionId[] = profile.pinnedQuickActions ?? DEFAULT_QUICK_ACTIONS;
 
   const toggle = (id: QuickActionId) => {
@@ -101,7 +101,7 @@ export function TodaysLogOptionsSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const { profile, updateProfile } = useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
   const limit = profile.todaysLogLimit ?? 3;
   const showMacros = profile.todaysLogShowMacros ?? false;
 

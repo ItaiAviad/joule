@@ -5,7 +5,7 @@ import { nutrientTint } from '@/components/ui/MacroTiles';
 import { IconButton } from '@/components/ui/IconButton';
 import { Segmented } from '@/components/ui/Segmented';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import type { BreakdownTablePrefs } from '@/types/biometric';
 import { formatHour } from '@/core/dates';
 import { haptics } from '@/core/haptics';
@@ -48,7 +48,7 @@ export function NutrientBreakdownSheet({
   if (nutrient) lastNutrientRef.current = nutrient;
   const activeNutrient = nutrient ?? lastNutrientRef.current;
 
-  const { profile, updateProfile } = useAppStore();
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
   const [sortMode, setSortMode] = useState<SortMode>('highest');
   const [showZeroItems, setShowZeroItems] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);

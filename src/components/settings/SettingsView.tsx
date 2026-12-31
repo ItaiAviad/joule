@@ -28,7 +28,7 @@ import { buildFoodsDatabase, isFoodsDatabaseFile, parseFoodsDatabase } from '@/c
 import { COLLECTED_FOODS } from '@/data/collectedFoods';
 import { haptics } from '@/core/haptics';
 import { useBackHandler } from '@/hooks/useBackHandler';
-import { useAppStore } from '@/store/useAppStore';
+import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
@@ -68,7 +68,7 @@ export function SettingsView({
     importBackup,
     importFoods,
     resetAllData,
-  } = useAppStore();
+  } = useStorePick('profile', 'recipes', 'updateProfile', 'exportBackup', 'importBackup', 'importFoods', 'resetAllData');
 
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const rootRef = useRef<HTMLDivElement | null>(null);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Plus, SlidersHorizontal, X } from 'lucide-react';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import {
   GRID_COLUMNS,
@@ -68,7 +68,7 @@ type DropTarget =
   | { type: 'slot'; row: number; col: 1 | 2 };
 
 export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
-  const { dashboardLayout, updateDashboardLayout, profile, updateProfile } = useAppStore();
+  const { dashboardLayout, updateDashboardLayout, profile, updateProfile } = useStorePick('dashboardLayout', 'updateDashboardLayout', 'profile', 'updateProfile');
   const [selectedId, setSelectedId] = useState<DashboardWidgetId | null>(null);
   const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });

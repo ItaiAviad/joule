@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw, type LucideIcon } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import { IconButton } from '@/components/ui/IconButton';
 import { CalendarPanel } from '@/components/ui/CalendarPanel';
 import { DEFAULT_DASHBOARD_LAYOUT, type NavTabId } from '@/types/dashboard';
@@ -70,7 +70,7 @@ export function DateHeader({
   onToggleEditGrid,
   actions = [],
 }: DateHeaderProps) {
-  const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useAppStore();
+  const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useStorePick('selectedDate', 'setSelectedDate', 'foodLogs', 'profile', 'updateDashboardLayout');
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;

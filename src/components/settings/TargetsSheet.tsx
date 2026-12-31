@@ -2,12 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { selectInputSilently } from '@/components/ui/inputSelect';
 import { nutrientTint } from '@/components/ui/MacroTiles';
 import { APP_CONFIG } from '@/config/app';
 import { TRACKABLE_NUTRIENTS, type TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 
 interface TargetsSheetProps {
   open: boolean;
@@ -64,7 +63,6 @@ function TargetTile({
           aria-label={`${label} target`}
           value={value || ''}
           placeholder="0"
-          onFocus={(e) => selectInputSilently(e.currentTarget)}
           onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
           className={`tabular w-full min-w-0 bg-transparent leading-tight font-semibold text-white outline-none placeholder:text-zinc-500 ${
             large ? 'text-[1.75rem]' : 'text-xl'
@@ -78,7 +76,7 @@ function TargetTile({
 }
 
 export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
-  const { targets, updateTargets } = useAppStore();
+  const { targets, updateTargets } = useStorePick('targets', 'updateTargets');
   const [showAll, setShowAll] = useState(false);
   const { accents } = APP_CONFIG.theme;
 
@@ -186,7 +184,6 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                   aria-label={`${n.label} target`}
                   value={(n.key === 'fiber' ? targets.fiber : targets.other?.[n.key]) || ''}
                   placeholder={n.reference ? String(n.reference) : '–'}
-                  onFocus={(e) => selectInputSilently(e.currentTarget)}
                   onChange={(e) => setOther(n.key, Math.max(0, Number(e.target.value) || 0))}
                   className="tabular w-full min-w-0 bg-transparent text-sm leading-tight font-semibold text-white outline-none placeholder:font-medium placeholder:text-zinc-500"
                 />

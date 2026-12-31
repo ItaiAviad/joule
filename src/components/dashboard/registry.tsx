@@ -11,7 +11,7 @@ import {
   type NutritionBarKey,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { formatWeightValue } from '@/core/units';
@@ -46,7 +46,7 @@ function CaloriesMacrosWidget({
   onOpenNutrients: WidgetActionHandlers['onOpenNutrients'];
   colSpan: 1 | 2;
 }) {
-  const { foodLogs, selectedDate, targets, profile } = useAppStore();
+  const { foodLogs, selectedDate, targets, profile } = useStorePick('foodLogs', 'selectedDate', 'targets', 'profile');
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
@@ -129,7 +129,7 @@ function CaloriesMacrosWidget({
 }
 
 function WeightTrendWidget({ onClick }: { onClick: () => void }) {
-  const { profile, weightEntries } = useAppStore();
+  const { profile, weightEntries } = useStorePick('profile', 'weightEntries');
   const unit = profile.weightUnit ?? 'kg';
   const trend = computeWeightTrend(weightEntries);
   const latest = trend[trend.length - 1];
@@ -170,7 +170,7 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
 }
 
 function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
-  const { profile, weightEntries, foodLogs } = useAppStore();
+  const { profile, weightEntries, foodLogs } = useStorePick('profile', 'weightEntries', 'foodLogs');
   const smart = computeSmartTdee(profile, weightEntries, foodLogs);
 
   const primaryKcal = smart?.tdee ?? null;
@@ -239,7 +239,7 @@ function QuickActionsWidget({
   onOpenCustomFood: () => void;
   onOpenWeighIn: () => void;
 }) {
-  const { profile } = useAppStore();
+  const { profile } = useStorePick('profile');
   const actions: QuickActionId[] = profile.pinnedQuickActions?.length
     ? profile.pinnedQuickActions
     : DEFAULT_QUICK_ACTIONS;
@@ -332,7 +332,7 @@ function QuickActionsWidget({
 }
 
 function RecentLogWidget({ onClick }: { onClick: () => void }) {
-  const { foodLogs, selectedDate, profile } = useAppStore();
+  const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
   const accents = APP_CONFIG.theme.accents;
   const limit = profile.todaysLogLimit ?? 3;
   const showMacros = profile.todaysLogShowMacros ?? false;
@@ -399,7 +399,7 @@ function MicronutrientsWidget({
 }: {
   onOpenNutrients: (focusKey?: TrackableNutrientKey) => void;
 }) {
-  const { foodLogs, selectedDate, profile } = useAppStore();
+  const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
   const totals = sumLogEntries(foodLogs.filter((l) => l.date === selectedDate));
 
   const keys = profile.pinnedHomeNutrients ?? DEFAULT_HOME_NUTRIENTS;
