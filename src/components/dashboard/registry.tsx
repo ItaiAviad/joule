@@ -180,7 +180,7 @@ function CaloriesMacrosWidget({
             setShowRemaining((v) => !v);
           }}
           aria-label="Toggle remaining or consumed calories"
-          className="shrink-0 rounded-full bg-black/15 p-1 active:scale-95"
+          className="shrink-0 rounded-full active:scale-95"
         >
           <RingGauge
             value={totals.calories}
