@@ -176,15 +176,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            aria-label="Save entry"
-            title="Save"
-            className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
-          >
-            <Check className="h-4 w-4 stroke-[2.6]" />
-          </button>
         </div>
       }
       footer={

@@ -173,28 +173,17 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       keepMounted
       title="Weigh-in"
       headerRight={
-        <div className="flex items-center gap-1.5">
-          {entry && (
-            <button
-              type="button"
-              onClick={() => void handleDelete()}
-              aria-label="Delete weigh-in"
-              title="Delete"
-              className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
+        entry ? (
           <button
-            type="submit"
-            form="weigh-in-form"
-            aria-label="Save weigh-in"
-            title="Save"
-            className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
+            type="button"
+            onClick={() => void handleDelete()}
+            aria-label="Delete weigh-in"
+            title="Delete"
+            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
           >
-            <Check className="h-4 w-4 stroke-[2.6]" />
+            <Trash2 className="h-4 w-4" />
           </button>
-        </div>
+        ) : undefined
       }
       footer={
         <button

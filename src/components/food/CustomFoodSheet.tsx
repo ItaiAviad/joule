@@ -209,31 +209,20 @@ export function CustomFoodSheet({
       keepMounted
       title={initialFood ? 'Edit Food' : 'New Food'}
       headerRight={
-        <div className="flex items-center gap-1.5">
-          {initialFood && (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.delete();
-                void deleteCustomFood(initialFood.id);
-                onClose();
-              }}
-              aria-label="Delete food"
-              className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
+        initialFood ? (
           <button
             type="button"
-            disabled={!canSubmit}
-            onClick={() => void handleAction(true)}
-            aria-label="Save and log food"
-            className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95 disabled:opacity-40"
+            onClick={() => {
+              haptics.delete();
+              void deleteCustomFood(initialFood.id);
+              onClose();
+            }}
+            aria-label="Delete food"
+            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
           >
-            <Check className="h-4 w-4 stroke-[2.6]" />
+            <Trash2 className="h-4 w-4" />
           </button>
-        </div>
+        ) : undefined
       }
       tall
       footer={
