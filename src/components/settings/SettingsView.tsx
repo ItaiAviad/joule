@@ -589,7 +589,7 @@ export function SettingsView({
                       }}
                       className={`rounded-xl py-2.5 text-[0.76rem] font-semibold active:scale-95 ${
                         active
-                          ? 'bg-white text-black'
+                          ? 'glass-accent-violet text-white'
                           : 'glass-btn text-zinc-300 hover:text-white'
                       }`}
                     >

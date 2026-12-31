@@ -237,10 +237,10 @@ export function BottomNav({
           onPointerCancel={() => setDraggingId(null)}
           className={`relative flex h-11 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] leading-none font-medium ${
             isDragging
-              ? 'scale-105 bg-[#7C6CF6]/25 text-white ring-1 ring-[#7C6CF6]'
+              ? 'glass-tile-violet scale-105 text-white'
               : isSelected
-                ? 'bg-[#7C6CF6]/20 text-white ring-1 ring-[#7C6CF6]'
-                : 'bg-white/[0.04] text-zinc-200 ring-1 ring-white/[0.08]'
+                ? 'glass-tile-violet text-white'
+                : 'glass-tile text-zinc-200'
           }`}
         >
           {!meta.locked && (
@@ -302,7 +302,7 @@ export function BottomNav({
       <div className="relative mx-auto max-w-2xl">
         {/* Floating direct-edit tray anchored above the dock (zero dock reflow) */}
         {editing && (
-          <div className="pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl bg-[#2B3144] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+          <div className="pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl bg-[#23283A]/92 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_38px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-150">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -312,8 +312,8 @@ export function BottomNav({
                 }}
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[0.76rem] leading-none font-semibold active:scale-95 ${
                   showLabels
-                    ? 'bg-[#7C6CF6]/25 text-white'
-                    : 'bg-[#262B3C] text-zinc-400 hover:text-white'
+                    ? 'glass-accent-violet text-white'
+                    : 'glass-btn text-zinc-300 hover:text-white'
                 }`}
               >
                 <span>Labels</span>
@@ -362,7 +362,7 @@ export function BottomNav({
                       key={id}
                       type="button"
                       onClick={() => addTab(id)}
-                      className="flex h-8 items-center gap-1.5 rounded-xl bg-[#262B3C] px-2.5 text-xs font-medium text-zinc-200 active:scale-95 hover:bg-[#30364B]"
+                      className="glass-btn flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
                     >
                       <Plus className="h-3 w-3 text-[#A78BFA]" />
                       <Icon className="h-3.5 w-3.5 text-zinc-400" />

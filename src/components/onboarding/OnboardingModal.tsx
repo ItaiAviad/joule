@@ -205,7 +205,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                 type="button"
                 onClick={() => switchUnitSystem(u.id)}
                 className={`h-9 rounded-xl text-xs font-semibold active:scale-95 ${
-                  unitSystem === u.id ? 'glass-fab text-black' : 'text-zinc-400 hover:text-white'
+                  unitSystem === u.id ? 'glass-accent-violet text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {u.label}

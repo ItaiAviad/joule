@@ -306,7 +306,7 @@ export function BodyView() {
                           customNeatKcal: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-2.5 py-1.5 text-xs text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus:bg-[#373E54] focus:outline-none"
+                      className="glass-input tabular mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs text-white"
                     />
                   </div>
                   <div>
@@ -317,7 +317,7 @@ export function BodyView() {
                       onChange={(e) =>
                         void updateProfile({ eatKcal: Math.max(0, Number(e.target.value) || 0) })
                       }
-                      className="tabular mt-1 w-full rounded-xl bg-[#31374B] px-2.5 py-1.5 text-xs text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus:bg-[#373E54] focus:outline-none"
+                      className="glass-input tabular mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs text-white"
                     />
                   </div>
                 </div>
