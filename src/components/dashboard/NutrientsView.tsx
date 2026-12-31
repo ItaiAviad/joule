@@ -230,7 +230,7 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
                   target: m.target,
                 });
               }}
-              className="rounded-xl bg-white/[0.03] p-2.5 text-left active:scale-[0.98] hover:bg-white/[0.06]"
+              className="glass-tile rounded-xl p-2.5 text-left active:scale-[0.98]"
             >
               <MacroBar label={m.label} value={m.value} target={m.target} color={m.color} />
             </button>

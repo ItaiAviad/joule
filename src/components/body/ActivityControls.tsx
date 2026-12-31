@@ -50,7 +50,7 @@ export function ActivityControls({
     <div className="grid grid-cols-2 gap-2">
       <div ref={rootRef} className="relative">
         <div
-          className={`flex items-center justify-between gap-1 rounded-xl bg-white/[0.08] px-3 py-2.5 focus-within:ring-2 ${focusRingCls}`}
+          className={`glass-input flex items-center justify-between gap-1 rounded-xl px-3 py-2.5 focus-within:ring-2 ${focusRingCls}`}
         >
           <div className="min-w-0 flex-1">
             <label className="block truncate text-[0.7rem] font-medium text-zinc-400">

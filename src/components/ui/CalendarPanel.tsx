@@ -85,7 +85,7 @@ export function CalendarPanel({
           type="button"
           onClick={() => shiftMonth(-1)}
           aria-label="Previous month"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+          className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -138,7 +138,7 @@ export function CalendarPanel({
           type="button"
           onClick={() => shiftMonth(1)}
           aria-label="Next month"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+          className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

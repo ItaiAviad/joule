@@ -128,7 +128,7 @@ export function TimeSlotPicker({
                     onChangeMinute(v);
                   }}
                   aria-label="Exact minute"
-                  className="tabular h-7 w-12 rounded-lg bg-white/[0.08] px-1.5 text-center text-xs font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                  className="glass-input tabular h-7 w-12 rounded-lg px-1.5 text-center text-xs font-semibold text-white"
                 />
               )}
             </div>

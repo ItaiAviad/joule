@@ -509,7 +509,7 @@ function MicronutrientsWidget({
                 haptics.tap();
                 onOpenNutrients(it.key);
               }}
-              className="rounded-xl bg-white/[0.04] px-2 py-2 text-left active:scale-95 hover:bg-white/[0.08]"
+              className="glass-tile rounded-xl px-2 py-2 text-left active:scale-95"
             >
               <div className="truncate text-[0.65rem] text-zinc-400">{it.label}</div>
               <div className="tabular truncate text-xs font-semibold text-white">{it.val}</div>

@@ -110,7 +110,7 @@ export function AmountPresetsButton({
                 onPinGrams(pinGramsValue);
                 setOpen(false);
               }}
-              className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] py-1.5 text-[0.76rem] font-medium text-zinc-300 hover:bg-white/[0.1] hover:text-white"
+              className="glass-btn mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-[0.76rem] font-medium text-zinc-200 active:scale-95 hover:text-white"
             >
               <BookmarkPlus className="h-3.5 w-3.5 text-[#A78BFA]" />
               <span className="tabular">Save {pinGramsValue}g</span>

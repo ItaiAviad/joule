@@ -158,7 +158,7 @@ export function DatePickerRow({
                   onChange(addDays(activeKey, -1));
                 }}
                 aria-label="Previous day"
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+                className="glass-btn flex h-8 w-8 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -169,7 +169,7 @@ export function DatePickerRow({
                   onChange(addDays(activeKey, 1));
                 }}
                 aria-label="Next day"
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 active:scale-95 hover:bg-white/[0.12] hover:text-white"
+                className="glass-btn flex h-8 w-8 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

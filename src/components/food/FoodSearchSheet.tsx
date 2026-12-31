@@ -159,7 +159,7 @@ export function FoodSearchSheet({
         haptics.tap();
         onSelectFood(food);
       }}
-      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/[0.06] px-3.5 py-2.5 text-left shadow-sm shadow-black/20 transition active:scale-[0.99] hover:bg-white/[0.09]"
+      className="glass-tile flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left active:scale-[0.99]"
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
@@ -323,7 +323,7 @@ export function FoodSearchSheet({
                 haptics.tap();
                 void updateProfile({ timeOfDayPrediction: !timeOfDayPrediction });
               }}
-              className="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-zinc-300 active:scale-[0.99] hover:bg-white/[0.07]"
+              className="glass-btn flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs text-zinc-200 active:scale-[0.99]"
             >
               <span className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-[#A78BFA]" />

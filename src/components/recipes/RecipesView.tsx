@@ -285,7 +285,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                         onLogRecipe(f);
                       }}
                       aria-label={`Log ${f.name}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-200 active:scale-95 hover:bg-white/[0.14] hover:text-white"
+                      className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -338,7 +338,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                         void deleteRecipe(r.id);
                       }}
                       aria-label="Delete recipe"
-                      className="flex h-8 w-8 items-center justify-center rounded-xl text-zinc-600 hover:bg-rose-500/15 hover:text-rose-400"
+                      className="glass-btn-rose flex h-8 w-8 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -385,7 +385,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                 setEditorOpen(false);
               }}
               aria-label="Delete recipe"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+              className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
             >
               <Trash2 className="h-4 w-4" />
             </button>

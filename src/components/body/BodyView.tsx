@@ -276,7 +276,7 @@ export function BodyView() {
                       useManualTdeeKcal: false,
                     })
                   }
-                  className="tabular mt-1 w-full rounded-xl bg-white/[0.08] px-3 py-2 text-xs text-white focus:outline-none"
+                  className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-xs text-white"
                 />
               </div>
 

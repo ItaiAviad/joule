@@ -138,7 +138,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             onClick={() => void handleDelete()}
             aria-label="Delete weigh-in"
             title="Delete"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
           >
             <Trash2 className="h-4 w-4" />
           </button>
