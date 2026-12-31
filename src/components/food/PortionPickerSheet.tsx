@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Pencil, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, type MeasurementUnitId } from '@/core/units';
 import { currentTimeSlot } from '@/core/dates';
+import { portionLabel, resolveQuickPortion } from '@/core/portions';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -22,6 +23,8 @@ interface PortionPickerSheetProps {
   onLogged?: () => void;
   onConfirmIngredient?: (grams: number) => void;
   onDeleteIngredient?: () => void;
+  /** Shows an Edit button so any food (custom, barcode-bound, cached) can be corrected in place */
+  onEditFood?: (food: FoodItem) => void;
 }
 
 type ActiveUnit =
@@ -37,8 +40,12 @@ export function PortionPickerSheet({
   onLogged,
   onConfirmIngredient,
   onDeleteIngredient,
+  onEditFood,
 }: PortionPickerSheetProps) {
-  const { selectedDate, foodLogs, addFoodLog, cacheFood } = useAppStore();
+  const { selectedDate, foodLogs, lastPortions, addFoodLog, cacheFood, rememberPortion } =
+    useAppStore();
+  const lastPortionsRef = useRef(lastPortions);
+  lastPortionsRef.current = lastPortions;
   const lastFoodRef = useRef<FoodItem | null>(null);
   if (food) lastFoodRef.current = food;
   const activeFood = food ?? lastFoodRef.current;
@@ -80,8 +87,14 @@ export function PortionPickerSheet({
       (s) => s.isDefault && s.label.toLowerCase() !== '100g' && s.label.toLowerCase() !== '100ml'
     );
     setUnitKey('std:g');
+    const remembered = lastPortionsRef.current[food.id];
     if (initialGrams !== undefined && initialGrams > 0) {
       setAmount(String(initialGrams));
+    } else if (remembered && !onConfirmIngredient) {
+      // Reopen with the exact amount AND unit this food was last logged with
+      const portion = resolveQuickPortion(food, remembered);
+      setUnitKey(portion.unitKey);
+      setAmount(String(portion.amount));
     } else if (lastLogForFood) {
       setAmount(String(lastLogForFood.grams));
     } else if (defServing && defServing.grams > 0) {
@@ -127,14 +140,12 @@ export function PortionPickerSheet({
       return;
     }
     const now = new Date();
-    const label =
+    const label = portionLabel(
+      numericAmount,
       activeUnit.kind === 'standard'
-        ? activeUnit.id === 'g' || activeUnit.id === 'ml'
-          ? `${numericAmount}${activeUnit.label}`
-          : `${numericAmount} ${activeUnit.label}`
-        : numericAmount === 1
-          ? activeUnit.label
-          : `${numericAmount} × ${activeUnit.label}`;
+        ? { kind: 'standard', id: activeUnit.id, label: activeUnit.label }
+        : { kind: 'serving', label: activeUnit.label }
+    );
 
     const entry: FoodLogEntry = {
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -155,6 +166,12 @@ export function PortionPickerSheet({
     };
     await addFoodLog(entry);
     await cacheFood(activeFood);
+    await rememberPortion(activeFood.id, {
+      amount: numericAmount,
+      unitKey: `${activeUnit.kind === 'standard' ? 'std' : 'srv'}:${activeUnit.id}`,
+      label,
+      grams: roundedGrams,
+    });
     onLogged?.();
   };
 
@@ -179,6 +196,19 @@ export function PortionPickerSheet({
             className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
           >
             <Trash2 className="h-4 w-4" />
+          </button>
+        ) : onEditFood && !activeFood.isRecipe && activeFood.source !== 'recipe' ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              onEditFood(activeFood);
+            }}
+            aria-label="Edit food"
+            title="Edit food"
+            className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
+          >
+            <Pencil className="h-3.5 w-3.5" />
           </button>
         ) : undefined
       }

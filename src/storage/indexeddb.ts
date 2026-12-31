@@ -4,7 +4,7 @@ import {
   normalizeDashboardLayout,
   type WidgetLayoutItem,
 } from '@/types/dashboard';
-import type { DailyTargets, FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
+import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
 import {
@@ -50,6 +50,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       profileRow,
       targetsRow,
       layoutRow,
+      portionsRow,
       foodLogs,
       weightEntries,
       customFoods,
@@ -59,6 +60,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       this.db.kv.get('profile'),
       this.db.kv.get('targets'),
       this.db.kv.get('dashboardLayout'),
+      this.db.kv.get('lastPortions'),
       this.db.foodLogs.toArray(),
       this.db.weightEntries.toArray(),
       this.db.customFoods.toArray(),
@@ -76,7 +78,9 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       weightEntries,
       customFoods,
       recipes,
-      cachedFoods,
+      // Newest first so the in-memory cache order survives a reload
+      cachedFoods: cachedFoods.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      lastPortions: (portionsRow?.value as Record<string, LastPortion> | undefined) ?? {},
     };
   }
 
@@ -128,6 +132,18 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     await this.db.cachedFoods.put(food);
   }
 
+  async putCachedFoods(foods: FoodItem[]): Promise<void> {
+    if (foods.length) await this.db.cachedFoods.bulkPut(foods);
+  }
+
+  async deleteCachedFoods(ids: string[]): Promise<void> {
+    if (ids.length) await this.db.cachedFoods.bulkDelete(ids);
+  }
+
+  async saveLastPortions(portions: Record<string, LastPortion>): Promise<void> {
+    await this.db.kv.put({ key: 'lastPortions', value: portions });
+  }
+
   async exportData(): Promise<JouleExportPayload> {
     const snap = await this.loadAll();
     return {
@@ -165,6 +181,9 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
         }
         if (payload.dashboardLayout) {
           await this.db.kv.put({ key: 'dashboardLayout', value: payload.dashboardLayout });
+        }
+        if (payload.lastPortions) {
+          await this.db.kv.put({ key: 'lastPortions', value: payload.lastPortions });
         }
         if (payload.foodLogs?.length) {
           await this.db.foodLogs.bulkPut(payload.foodLogs);

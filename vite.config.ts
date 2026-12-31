@@ -31,7 +31,17 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The OCR runtime (~7 MB) is fetched and cached only when a label is first scanned
+        globIgnores: ['ocr/**'],
         runtimeCaching: [
+          {
+            urlPattern: /\/ocr\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'label-ocr',
+              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',

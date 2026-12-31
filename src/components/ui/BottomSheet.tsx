@@ -33,6 +33,13 @@ type SheetStackEntry = {
 
 let nextSheetId = 1;
 const sheetStack: SheetStackEntry[] = [];
+
+// Sheets are portaled as siblings, so DOM order (mount order) used to decide
+// which one painted on top: a pre-mounted sheet opened later could appear
+// *behind* the sheet that launched it. Each sheet now takes the next layer when
+// it opens, so the most recently opened sheet is always on top.
+const BASE_Z = 50;
+let openLayers = 0;
 let listenersAttached = false;
 
 function ensureGlobalListeners() {
@@ -314,6 +321,16 @@ export function BottomSheet({
     sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
+
+  // Stack above every sheet that is already open (see BASE_Z note)
+  useLayoutEffect(() => {
+    if (!open) return;
+    const layer = ++openLayers;
+    if (containerRef.current) containerRef.current.style.zIndex = String(BASE_Z + layer);
+    return () => {
+      openLayers = Math.max(0, openLayers - 1);
+    };
+  }, [open]);
 
   // Register in shared sheet stack for Escape key
   useEffect(() => {

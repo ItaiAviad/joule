@@ -255,10 +255,10 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       className="card-expenditure flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.98]"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[0.76rem] font-semibold tracking-wide text-[#FED7AA] uppercase">
+        <span className="text-[0.76rem] font-semibold tracking-wide text-[#FBCFE0] uppercase">
           Expenditure
         </span>
-        <Flame className="h-4 w-4 text-[#FF9457]" />
+        <Flame className="h-4 w-4 text-[#FB7299]" />
       </div>
 
       <div>
@@ -276,7 +276,7 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
           <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
             <div style={{ width: `${(smart.breakdown.bmr / smart.breakdown.total) * 100}%` }} className="bg-[#7C6CF6]" />
             <div style={{ width: `${(smart.breakdown.neat / smart.breakdown.total) * 100}%` }} className="bg-[#2DD4BF]" />
-            <div style={{ width: `${(smart.breakdown.eat / smart.breakdown.total) * 100}%` }} className="bg-[#FF8A3D]" />
+            <div style={{ width: `${(smart.breakdown.eat / smart.breakdown.total) * 100}%` }} className="bg-[#FB7299]" />
             <div style={{ width: `${(smart.breakdown.tef / smart.breakdown.total) * 100}%` }} className="bg-[#FBBF24]" />
           </div>
           <div className="tabular flex items-center justify-between text-[0.7rem] text-zinc-500">

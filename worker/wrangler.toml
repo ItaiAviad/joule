@@ -1,0 +1,16 @@
+# Joule barcode fallback proxy (Cloudflare Worker)
+# Deploy:  cd worker && npx wrangler deploy
+name = "joule-barcode-proxy"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Serve it from your own domain, e.g. https://joule-api.itaiav.com
+# (the zone must be on the same Cloudflare account). Remove to use *.workers.dev.
+routes = [
+  { pattern = "joule-api.itaiav.com", custom_domain = true }
+]
+
+[vars]
+# Comma-separated origins allowed to call the proxy. "*" allows any origin.
+# Example: "https://joule.itaiav.com,https://localhost,capacitor://localhost"
+ALLOWED_ORIGINS = "*"

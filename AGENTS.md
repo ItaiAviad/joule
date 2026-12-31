@@ -10,15 +10,22 @@
 - `src/config/app.ts` — Single source of truth for app name, theme tokens, macro colors, portion presets, feature flags, and defaults.
 - `src/types/` — Strict TypeScript domain types (`nutrition.ts`, `biometric.ts`, `dashboard.ts`, `export.ts`).
 - `src/core/` — Pure, framework-free math & utilities (`nutrition.ts`, `tdee.ts`, `dates.ts`, `haptics.ts`). All unit-tested in `tests/core/`.
+  - `barcode.ts` — GTIN normalization, check digits, UPC-A/EAN-13/UPC-E variants. Every barcode comparison goes through it.
+  - `foodDb.ts` — Food record lifecycle: dedupe by id/barcode, merging bundled seed with user edits, cache eviction, foods-only export format.
+  - `labelParser.ts` — Hebrew/English nutrition-label text parser (OCR output -> per-100g / per-serving values).
+  - `portions.ts` — Last-portion resolution and log-entry building shared by the portion picker and quick-log.
 - `src/storage/` — `StorageAdapter` interface (`adapter.ts`), Dexie IndexedDB implementation (`indexeddb.ts`), and JSON/Markdown/CSV export/import (`exportImport.ts`).
-- `src/providers/` — Pluggable `FoodProvider` system (`registry.ts`, `localProvider.ts`, `binatProvider.ts`, `openFoodFacts.ts`).
+- `src/providers/` — Pluggable `FoodProvider` system (`registry.ts`, `localProvider.ts`, `binatProvider.ts`, `openFoodFacts.ts`, `usdaProvider.ts`, `ilProxyProvider.ts`). `registry.ts` owns the barcode lookup chain and search ranking; `net.ts` gives every request a time budget.
 - `src/data/seedFoods.ts` — Offline bilingual (EN + HE) Israeli & staple starter food index.
+- `src/data/collectedFoods.json` — Foods collected on-device and committed back (Settings -> Export Foods Database). Replace the file with the export; never hand-edit.
+- `src/ocr/labelOcr.ts` — On-device label OCR (Tesseract WASM, Hebrew + English), lazy-loaded. Runtime files are synced to `public/ocr/` by `scripts/sync-ocr-assets.mjs` (git-ignored).
+- `worker/` — Optional Cloudflare Worker: CORS proxy resolving Israeli barcodes Open Food Facts lacks (enabled via `VITE_BARCODE_PROXY_URL`).
 - `src/store/useAppStore.ts` — Reactive Zustand store wired to `StorageAdapter`.
 - `src/components/` — Modular UI:
   - `ui/` — Reusable OLED primitives (`BottomSheet`, `SwipeRow`, `MacroBar`, `Sparkline`).
   - `dashboard/` — Modular customizable widget grid (`WidgetGrid`, `WidgetRegistry`).
   - `log/` — Hourly food timeline, quick-add macros, copy meal/day.
-  - `food/` — Search sheet (Recent/Frequent + Search + Barcode), live camera scanner, fast portion/gram picker, custom food creator.
+  - `food/` — Search sheet (Suggested / My Foods tabs, ranked search, swipe to quick-log or edit), barcode + nutrition-label scanners sharing `CameraViewport` / `useCamera`, fast portion picker, food creator/editor.
   - `recipes/` — Multi-ingredient recipe builder (auto per-serving & per-100g).
   - `body/` — Scale vs. Trend Weight chart, Formula TDEE Breakdown (BMR/NEAT/EAT/TEF + optional BF%), Adaptive Observed TDEE.
   - `onboarding/` — Optional, fully skippable first-run setup.

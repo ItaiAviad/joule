@@ -40,6 +40,21 @@ export interface ServingOption {
 
 export type FoodSource = 'local' | 'custom' | 'recipe' | 'binat' | 'off' | 'usda' | 'quick';
 
+/**
+ * Provenance of a stored food record, independent of the `source` badge.
+ * Lets the foods database tell bundled seed data, remote lookups, label scans
+ * and hand-typed entries apart when merging or exporting.
+ */
+export type FoodOrigin =
+  | 'seed'        // shipped with the app build
+  | 'off'         // Open Food Facts
+  | 'usda'        // USDA FoodData Central
+  | 'binat'       // Israel MOH BINAT
+  | 'il-proxy'    // Israeli retail fallback proxy
+  | 'label-scan'  // on-device nutrition label OCR
+  | 'manual'      // typed in by the user
+  | 'import';     // merged from a foods database file
+
 export interface FoodItem {
   id: string;
   name: string;
@@ -52,7 +67,25 @@ export interface FoodItem {
   servings: ServingOption[];
   isCustom?: boolean;
   isRecipe?: boolean;
+  /** Where this record originally came from */
+  origin?: FoodOrigin;
+  /** Set once the user edits a record, so newer bundled seed data never overwrites it */
+  userEdited?: boolean;
+  /** Remote entry without usable nutrition values; needs review before logging */
+  incomplete?: boolean;
   updatedAt: string; // ISO timestamp
+}
+
+/** The portion a food was last logged with (amount + unit), keyed by food id in storage */
+export interface LastPortion {
+  /** Amount typed in the chosen unit (e.g. 1.5) */
+  amount: number;
+  /** Portion picker unit key: `std:<unitId>` or `srv:<servingId>` */
+  unitKey: string;
+  /** Human label as logged (e.g. "150g", "2 × 1 slice (30g)") */
+  label: string;
+  /** Gram equivalent of the whole portion */
+  grams: number;
 }
 
 export interface FoodLogEntry {

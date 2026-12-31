@@ -13,12 +13,12 @@ export const APP_CONFIG = {
     accents: {
       primary: '#7C6CF6',     // Vibrant MacroFactor indigo-violet
       interactive: '#7C6CF6',
-      calories: '#FF7A2F',    // Vivid tangerine-orange
+      calories: '#FB7299',    // Soft rose: warm energy cue, clear of amber fat & violet UI
       protein: '#38BDF8',     // Electric sky-cyan
       carbs: '#10E5A5',       // Vivid emerald-mint
       fat: '#FFB82E',         // Rich golden amber
       fiber: '#B27CFF',       // Vibrant orchid-violet
-      expenditure: '#FF7A2F', // Warm orange expenditure
+      expenditure: '#FB7299', // Matches calories (energy out)
       weightTrend: '#A78BFA', // Rich violet weight trend
       weightScale: '#94A3B8', // Crisp slate scale dots
     },
@@ -44,6 +44,8 @@ export const APP_CONFIG = {
     kcalPerKgBodyweight: 7700,
     adaptiveWindowDays: 14,
     tefPercent: 0.1,
+    /** Max cached remote foods kept locally (barcode-bound and logged foods never count against it) */
+    cachedFoodsCap: 400,
   },
 
   api: {
@@ -53,6 +55,14 @@ export const APP_CONFIG = {
     binatResourceId: 'c3cb0630-0650-46c1-a068-82d575c094b2',
     offUrl: import.meta.env.VITE_OFF_API_URL || 'https://world.openfoodfacts.org',
     offIlUrl: import.meta.env.VITE_OFF_IL_API_URL || 'https://il.openfoodfacts.org',
+    /**
+     * Optional barcode fallback proxy (see `worker/`): resolves Israeli retail
+     * barcodes Open Food Facts does not know. Empty = fallback disabled.
+     */
+    barcodeProxyUrl: (import.meta.env.VITE_BARCODE_PROXY_URL || '').replace(/\/+$/, ''),
+    /** Per-request network budget so a slow provider never stalls a scan or search */
+    lookupTimeoutMs: 6000,
+    searchTimeoutMs: 5000,
   },
 
   features: {

@@ -175,11 +175,13 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
   const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
   const pinnedExtras = profile.pinnedLogNutrients ?? [];
+  const showHourTotals = profile.showHourTotals !== false;
+  const rowSwipeActions = profile.logRowSwipeActions !== false;
 
   return (
     <div className="space-y-4">
       {/* MacroFactor-style Macro Ribbon: crisp white numbers, tinted squircle tiles + inset progress bars */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-[1.28fr_1fr_1fr_1fr] gap-2">
         {[
           {
             key: 'calories' as const,
@@ -237,14 +239,15 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               haptics.tap();
               onOpenNutrients();
             }}
-            className={`${tile.tileCls} flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left active:scale-95`}
+            className={`${tile.tileCls} flex min-w-0 flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left active:scale-95`}
           >
             <div className="truncate text-[0.7rem] font-semibold tracking-wide text-zinc-400">
               {tile.short}
             </div>
-            <div className="tabular mt-1 truncate text-[0.95rem] leading-none font-semibold text-white">
-              {tile.value}
-              <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">{tile.unit}</span>
+            {/* Value never truncates: the unit is kept whole next to the number */}
+            <div className="tabular mt-1 flex items-baseline gap-0.5 text-[0.95rem] leading-none font-semibold whitespace-nowrap text-white">
+              <span>{tile.value}</span>
+              <span className="text-[0.68rem] font-normal text-zinc-400">{tile.unit}</span>
             </div>
             <div className="tabular mt-1 truncate text-[0.7rem] font-medium text-zinc-400">
               {tile.sub}
@@ -346,10 +349,12 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
         </div>
 
         {/* Unified Hourly Rail */}
-        <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
+        <div className="surface-card divide-y divide-white/[0.11] rounded-2xl">
           {hoursToRender.map((h) => {
             const entries = byHour.get(h) ?? [];
             const isDropTarget = movingEntry !== null && hoverHour === h;
+            const hourTotals =
+              showHourTotals && entries.length > 0 ? sumLogEntries(entries) : null;
 
             return (
               <div
@@ -371,6 +376,31 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   >
                     {formatHour(h)}
                   </span>
+                  {hourTotals && (
+                    <span
+                      aria-label={`Hour total ${hourTotals.calories} kcal`}
+                      className="tabular ml-auto flex min-w-0 items-center gap-2 pr-1 pl-3 text-[0.72rem] text-zinc-400"
+                    >
+                      <span className="font-semibold text-zinc-200">
+                        {hourTotals.calories}
+                        <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-500">kcal</span>
+                      </span>
+                      {(
+                        [
+                          ['P', hourTotals.protein, accents.protein],
+                          ['C', hourTotals.carbs, accents.carbs],
+                          ['F', hourTotals.fat, accents.fat],
+                        ] as const
+                      ).map(([letter, value, color]) => (
+                        <span key={letter}>
+                          <span style={{ color: `${color}b3` }} className="mr-0.5 font-medium">
+                            {letter}
+                          </span>
+                          {Math.round(value)}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -395,7 +425,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                       return (
                         <SwipeRow
                           key={entry.id}
-                          disabled={movingEntry !== null}
+                          disabled={movingEntry !== null || !rowSwipeActions}
                           onDelete={() => void deleteFoodLog(entry.id)}
                           onCopy={() => void copyFoodLogsToDate([entry], selectedDate, entry.hour)}
                         >

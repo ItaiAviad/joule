@@ -1,5 +1,6 @@
 import { APP_CONFIG } from '@/config/app';
 import type { FoodItem } from '@/types/nutrition';
+import { fetchJson } from './net';
 import type { FoodProvider } from './types';
 
 interface BinatRecord {
@@ -56,6 +57,7 @@ function mapBinatRecord(r: BinatRecord): FoodItem | null {
     nameHe: he && he !== name ? he : undefined,
     brand: 'BINAT (Israel MOH)',
     source: 'binat',
+    origin: 'binat',
     per100g: {
       calories: Math.round(n(r.food_energy)),
       protein: Math.round(n(r.protein) * 10) / 10,
@@ -95,16 +97,16 @@ export const binatProvider: FoodProvider = {
     if (q.length < 2) return [];
 
     try {
-      const url = `${APP_CONFIG.api.binatUrl}?resource_id=${encodeURIComponent(
-        APP_CONFIG.api.binatResourceId
-      )}&q=${encodeURIComponent(q)}&limit=15`;
-      const res = await fetch(url, { signal });
-      if (!res.ok) return [];
-      const data = (await res.json()) as {
+      const data = await fetchJson<{
         success?: boolean;
         result?: { records?: BinatRecord[] };
-      };
-      if (!data.success || !data.result?.records) return [];
+      }>(
+        `${APP_CONFIG.api.binatUrl}?resource_id=${encodeURIComponent(
+          APP_CONFIG.api.binatResourceId
+        )}&q=${encodeURIComponent(q)}&limit=15`,
+        { signal, timeoutMs: APP_CONFIG.api.searchTimeoutMs }
+      );
+      if (!data?.success || !data.result?.records) return [];
       return data.result.records
         .map(mapBinatRecord)
         .filter((x): x is FoodItem => x !== null);

@@ -1,4 +1,5 @@
 import type { FoodItem } from '@/types/nutrition';
+import { COLLECTED_FOODS } from './collectedFoods';
 import { WHOLE_FOODS } from './wholeFoods';
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -14,7 +15,7 @@ export const SEED_FOODS: FoodItem[] = [
     name: 'Cottage Cheese 5% (Tnuva)',
     nameHe: 'קוטג׳ 5% תנובה',
     brand: 'Tnuva',
-    barcode: '7290004131074',
+    barcode: '7290004127329',
     source: 'binat',
     per100g: { calories: 98, protein: 11.5, carbs: 1.5, fat: 5, fiber: 0, sodium: 380, calcium: 110 },
     servings: [
@@ -29,7 +30,6 @@ export const SEED_FOODS: FoodItem[] = [
     name: 'Cottage Cheese 3% (Tnuva)',
     nameHe: 'קוטג׳ 3% תנובה',
     brand: 'Tnuva',
-    barcode: '7290004125417',
     source: 'binat',
     per100g: { calories: 82, protein: 11.8, carbs: 1.8, fat: 3, fiber: 0, sodium: 370, calcium: 110 },
     servings: [
@@ -43,7 +43,6 @@ export const SEED_FOODS: FoodItem[] = [
     name: 'GO Protein Yogurt 20g (Tnuva)',
     nameHe: 'יוגורט GO חלבון 20 גרם תנובה',
     brand: 'Tnuva GO',
-    barcode: '7290110328467',
     source: 'off',
     per100g: { calories: 67, protein: 10, carbs: 4.5, fat: 0.9, fiber: 0, sugar: 4.2, calcium: 120 },
     servings: [
@@ -57,7 +56,6 @@ export const SEED_FOODS: FoodItem[] = [
     name: 'PRO Protein Yogurt 20g (Strauss)',
     nameHe: 'דנונה PRO חלבון 20 גרם שטראוס',
     brand: 'Danone PRO',
-    barcode: '7290107943031',
     source: 'off',
     per100g: { calories: 68, protein: 10, carbs: 4.8, fat: 0.8, fiber: 0, sugar: 4.5, calcium: 125 },
     servings: [
@@ -280,7 +278,7 @@ export const SEED_FOODS: FoodItem[] = [
     name: 'Milk 3% (Tnuva)',
     nameHe: 'חלב 3% תנובה',
     brand: 'Tnuva',
-    barcode: '7290004127329',
+    barcode: '7290004131074',
     source: 'binat',
     per100g: { calories: 60, protein: 3.3, carbs: 4.9, fat: 3.0, fiber: 0, sugar: 4.9, calcium: 115 },
     servings: [
@@ -352,4 +350,6 @@ export const SEED_FOODS: FoodItem[] = [
     updatedAt: NOW,
   },
   ...WHOLE_FOODS,
+  // Foods collected on-device and committed back via the foods database export
+  ...COLLECTED_FOODS,
 ];

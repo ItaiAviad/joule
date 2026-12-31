@@ -70,6 +70,12 @@ export interface UserProfile {
   searchSections?: ('recent' | 'frequent' | 'staples')[];
   /** Show exact HH:MM timestamps on logged food items (default false) */
   showExactLogTime?: boolean;
+  /** Show kcal / P / C / F totals on each Log hour that has food (default true) */
+  showHourTotals?: boolean;
+  /** Enable swipe-to-reveal Copy / Delete on Log rows (default true) */
+  logRowSwipeActions?: boolean;
+  /** Display options for the nutrient contributor (Food / Amount / Share) table */
+  breakdownTablePrefs?: BreakdownTablePrefs;
   /** Preferred body weight display & input unit (default 'kg') */
   weightUnit?: BodyWeightUnitId;
   /** Global measurement system (default 'metric') */
@@ -82,6 +88,17 @@ export interface UserProfile {
     swipeUp: PlusButtonAction;
     longPress: PlusButtonAction;
   };
+}
+
+export interface BreakdownTablePrefs {
+  /** Show 1, 2, 3... ranking numbers (default true) */
+  showRank?: boolean;
+  /** Show the relative contribution bar under each row (default true) */
+  showBars?: boolean;
+  /** Show the time / portion detail line under each food name (default true) */
+  showDetails?: boolean;
+  /** Merge repeated foods into one row when ranking (default true) */
+  groupRepeats?: boolean;
 }
 
 export type PlusButtonAction = 'log_food' | 'weigh_in' | 'quick_add' | 'barcode' | 'none';

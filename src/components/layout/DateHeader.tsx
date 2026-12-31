@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
@@ -209,11 +209,11 @@ export function DateHeader({
                       haptics.tap();
                       onEditLogNutrients();
                     }}
-                    aria-label="Edit log bar nutrients"
-                    title="Log Bar Nutrients"
+                    aria-label="Log preferences"
+                    title="Log Preferences"
                     className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 active:scale-95 hover:text-white"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
@@ -377,7 +377,7 @@ export function DateHeader({
                       </span>
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          hasLogs ? (selected ? 'bg-white' : 'bg-[#FF8A3D]') : 'bg-transparent'
+                          hasLogs ? (selected ? 'bg-white' : 'bg-[#FB7299]') : 'bg-transparent'
                         }`}
                       />
                     </button>

@@ -84,7 +84,14 @@ function scoreToken(token: string, words: string[], fullText: string): number {
   if (best > 0) return best;
   if (fullText.startsWith(token)) return 90;
   if (fullText.includes(token)) return 55;
-  if (token.length >= 3 && isSubsequence(token, fullText)) return 20;
+  // Loose in-order letter match, limited to a single word of similar length.
+  // Matching across the whole text made short tokens ("oil") hit almost any
+  // long product name and flooded results with unrelated foods.
+  if (token.length >= 4) {
+    for (const w of words) {
+      if (w.length <= token.length * 2 && isSubsequence(token, w)) return 20;
+    }
+  }
   return 0;
 }
 

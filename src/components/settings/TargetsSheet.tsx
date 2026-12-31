@@ -51,7 +51,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
           {/* Calories: auto-calculated from P/C/F (still manually overridable) */}
           <div className="col-span-2">
             <div className="flex items-center justify-between">
-              <label className="text-[0.7rem] font-semibold tracking-wider text-[#FF8A3D] uppercase">
+              <label className="text-[0.7rem] font-semibold tracking-wider text-[#FB7299] uppercase">
                 Calories
               </label>
               <button
@@ -63,7 +63,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                   haptics.tap();
                   void updateTargets({ ...targets, calories: autoKcal });
                 }}
-                className={`tabular rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold text-[#FF8A3D] transition-opacity hover:bg-[#FF8A3D]/15 ${
+                className={`tabular rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold text-[#FB7299] transition-opacity hover:bg-[#FB7299]/15 ${
                   isManualKcal ? 'opacity-100' : 'pointer-events-none opacity-0'
                 }`}
               >

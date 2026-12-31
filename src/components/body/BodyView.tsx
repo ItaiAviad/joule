@@ -114,7 +114,7 @@ export function BodyView() {
               <span className="text-xs text-zinc-500">kcal</span>
             </div>
           </div>
-          <Flame className="h-5 w-5 text-[#FF8A3D]" />
+          <Flame className="h-5 w-5 text-[#FB7299]" />
         </div>
 
         {smart ? (
@@ -200,7 +200,7 @@ export function BodyView() {
             onChangeWorkouts={(w) =>
               void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false })
             }
-            accent="orange"
+            accent="energy"
           />
         </div>
 
