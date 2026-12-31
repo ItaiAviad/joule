@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
@@ -63,11 +63,38 @@ function resolveAndPack(
   return items.map((orig) => byId.get(orig.id) ?? orig);
 }
 
+type DropTarget =
+  | { type: 'widget'; id: DashboardWidgetId }
+  | { type: 'slot'; row: number; col: 1 | 2 };
+
 export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   const { dashboardLayout, updateDashboardLayout, profile, updateProfile } = useAppStore();
   const [selectedId, setSelectedId] = useState<DashboardWidgetId | null>(null);
+  const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(null);
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [hoverTarget, setHoverTarget] = useState<DropTarget | null>(null);
   const [customizingWidget, setCustomizingWidget] = useState<DashboardWidgetId | null>(null);
   const quickActionsIsGrid = profile.quickActionsLayout === 'grid';
+
+  const dragRef = useRef<{
+    id: DashboardWidgetId;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const hoverTargetRef = useRef<DropTarget | null>(null);
+  hoverTargetRef.current = hoverTarget;
+
+  useEffect(() => {
+    if (!editing) {
+      setSelectedId(null);
+      setDraggingId(null);
+      setDragOffset({ x: 0, y: 0 });
+      setHoverTarget(null);
+      dragRef.current = null;
+    }
+  }, [editing]);
 
   const visibleItems = useMemo(
     () =>
@@ -84,8 +111,8 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
 
   const totalRows = useMemo(() => {
     const maxRow = visibleItems.reduce((acc, w) => Math.max(acc, w.row), 1);
-    return editing && selectedId ? maxRow + 1 : maxRow;
-  }, [visibleItems, editing, selectedId]);
+    return editing && (selectedId || draggingId) ? maxRow + 1 : maxRow;
+  }, [visibleItems, editing, selectedId, draggingId]);
 
   const placeAt = (widgetId: DashboardWidgetId, targetCol: 1 | 2, targetRow: number) => {
     haptics.tap();
@@ -159,6 +186,83 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
     if (!visible && selectedId === id) setSelectedId(null);
   };
 
+  const startPointerDrag = (id: DashboardWidgetId, e: React.PointerEvent<HTMLDivElement>) => {
+    if (!editing) return;
+    if ((e.target as HTMLElement).closest('button')) return;
+
+    dragRef.current = {
+      id,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+    };
+
+    const hitTest = (clientX: number, clientY: number): DropTarget | null => {
+      const els = document.elementsFromPoint(clientX, clientY);
+      for (const el of els) {
+        const widgetEl = (el as HTMLElement).closest?.('[data-grid-widget]') as HTMLElement | null;
+        if (widgetEl) {
+          const targetId = widgetEl.dataset.gridWidget as DashboardWidgetId;
+          if (targetId && targetId !== id) {
+            return { type: 'widget', id: targetId };
+          }
+        }
+      }
+      for (const el of els) {
+        const slotEl = (el as HTMLElement).closest?.('[data-grid-slot]') as HTMLElement | null;
+        if (slotEl) {
+          const row = Number(slotEl.dataset.gridRow);
+          const col = Number(slotEl.dataset.gridCol) as 1 | 2;
+          if (row >= 1 && (col === 1 || col === 2)) {
+            return { type: 'slot', row, col };
+          }
+        }
+      }
+      return null;
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const dx = ev.clientX - cur.startX;
+      const dy = ev.clientY - cur.startY;
+      if (!cur.active) {
+        if (Math.hypot(dx, dy) < 8) return;
+        cur.active = true;
+        setDraggingId(cur.id);
+        setSelectedId(null);
+        haptics.tap();
+      }
+      setDragOffset({ x: dx, y: dy });
+      setHoverTarget(hitTest(ev.clientX, ev.clientY));
+    };
+
+    const onEnd = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+
+      const cur = dragRef.current;
+      dragRef.current = null;
+      if (cur?.active) {
+        suppressClickRef.current = true;
+        const target = hoverTargetRef.current;
+        if (target?.type === 'widget') {
+          swapWidgets(cur.id, target.id);
+        } else if (target?.type === 'slot') {
+          placeAt(cur.id, target.col, target.row);
+        }
+      }
+      setDraggingId(null);
+      setDragOffset({ x: 0, y: 0 });
+      setHoverTarget(null);
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  };
+
   return (
     <div className="space-y-3">
       {/* 2-Column True-Square Widget Grid */}
@@ -173,24 +277,27 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
           Array.from({ length: totalRows * GRID_COLUMNS }, (_, idx) => {
             const row = Math.floor(idx / GRID_COLUMNS) + 1;
             const col = ((idx % GRID_COLUMNS) + 1) as 1 | 2;
+            const isHoveredSlot =
+              hoverTarget?.type === 'slot' &&
+              hoverTarget.row === row &&
+              hoverTarget.col === col;
             return (
               <button
                 key={`slot_${row}_${col}`}
                 type="button"
+                data-grid-slot="true"
+                data-grid-row={row}
+                data-grid-col={col}
                 onClick={() => {
                   if (selectedId) placeAt(selectedId, col, row);
                 }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const draggedId = e.dataTransfer.getData('text/plain') as DashboardWidgetId;
-                  if (draggedId) placeAt(draggedId, col, row);
-                }}
                 style={{ gridColumn: `${col} / span 1`, gridRow: `${row} / span 1` }}
-                className={`aspect-square rounded-2xl border border-dashed ${
-                  selectedId
-                    ? 'border-[#5B8DEF]/45 bg-[#5B8DEF]/[0.06] hover:border-[#5B8DEF] hover:bg-[#5B8DEF]/15'
-                    : 'border-white/[0.08] bg-white/[0.015]'
+                className={`aspect-square rounded-2xl border border-dashed transition-colors ${
+                  isHoveredSlot
+                    ? 'border-[#9384FF] bg-[#9384FF]/15'
+                    : selectedId || draggingId
+                      ? 'border-[#5B8DEF]/45 bg-[#5B8DEF]/[0.06] hover:border-[#5B8DEF] hover:bg-[#5B8DEF]/15'
+                      : 'border-white/[0.08] bg-white/[0.015]'
                 }`}
               />
             );
@@ -201,16 +308,25 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
           const def = WIDGET_REGISTRY[item.id];
           if (!def) return null;
           const isSelected = editing && selectedId === item.id;
+          const isDragging = editing && draggingId === item.id;
+          const isHoveredTarget =
+            editing && hoverTarget?.type === 'widget' && hoverTarget.id === item.id;
           const canResize = def.allowedSpans.length > 1;
           const isSquare = item.colSpan === 1;
 
           return (
             <div
               key={item.id}
+              data-grid-widget={item.id}
+              onPointerDown={editing ? (e) => startPointerDrag(item.id, e) : undefined}
               onClick={
                 editing
                   ? (e) => {
                       e.stopPropagation();
+                      if (suppressClickRef.current) {
+                        suppressClickRef.current = false;
+                        return;
+                      }
                       haptics.tap();
                       if (selectedId && selectedId !== item.id) {
                         swapWidgets(selectedId, item.id);
@@ -223,8 +339,14 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               style={{
                 gridColumn: `${item.col} / span ${item.colSpan}`,
                 gridRow: `${item.row} / span 1`,
+                transform: isDragging
+                  ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) scale(1.03)`
+                  : undefined,
+                boxShadow: isDragging ? '0 18px 40px rgba(0, 0, 0, 0.5)' : undefined,
               }}
-              className={`relative z-10 min-w-0 select-none ${
+              className={`relative min-w-0 select-none ${
+                isDragging ? 'z-40 pointer-events-none' : 'z-10'
+              } ${
                 isSquare
                   ? 'aspect-square'
                   : item.id === 'quick_actions'
@@ -234,8 +356,10 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                     : ''
               } ${
                 editing
-                  ? `cursor-pointer rounded-2xl transition-transform duration-150 ${
-                      isSelected ? 'scale-[0.97]' : ''
+                  ? `touch-none cursor-grab rounded-2xl active:cursor-grabbing ${
+                      isDragging
+                        ? ''
+                        : `transition-transform duration-150 ${isSelected ? 'scale-[0.97]' : ''}`
                     }`
                   : ''
               }`}
@@ -243,8 +367,8 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               <div className={editing ? 'pointer-events-none h-full opacity-90' : 'h-full'}>
                 {def.render(handlers, item.colSpan)}
               </div>
-              {isSelected && (
-                <div className="pointer-events-none absolute inset-0 z-15 rounded-2xl border-2 border-[#9384FF]/90" />
+              {(isSelected || isHoveredTarget) && !isDragging && (
+                <div className="pointer-events-none absolute inset-0 z-15 rounded-2xl border-2 border-[#9384FF]/90 bg-[#9384FF]/[0.06]" />
               )}
 
               {/* Clean direct corner controls in Edit Mode (no jumping toolbars) */}
