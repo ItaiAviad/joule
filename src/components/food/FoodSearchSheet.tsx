@@ -147,7 +147,7 @@ export function FoodSearchSheet({
         haptics.tap();
         onSelectFood(food);
       }}
-      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:bg-white/[0.08]"
+      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/[0.05] px-3.5 py-2.5 text-left ring-1 ring-white/[0.06] transition active:scale-[0.99] hover:bg-white/[0.08]"
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
@@ -180,8 +180,19 @@ export function FoodSearchSheet({
           {food.per100g.calories}
           <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
         </div>
-        <div className="tabular text-[0.7rem] text-zinc-500">
-          P{food.per100g.protein} C{food.per100g.carbs} F{food.per100g.fat}
+        <div className="tabular flex items-center justify-end gap-1.5 text-[0.7rem] text-zinc-400">
+          <span>
+            <span className="font-medium text-[#38BDF8]/80">P</span>
+            {food.per100g.protein}
+          </span>
+          <span>
+            <span className="font-medium text-[#10E5A5]/80">C</span>
+            {food.per100g.carbs}
+          </span>
+          <span>
+            <span className="font-medium text-[#FFB82E]/80">F</span>
+            {food.per100g.fat}
+          </span>
         </div>
       </div>
     </button>
@@ -224,7 +235,7 @@ export function FoodSearchSheet({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search foods or brand"
-              className="h-11 w-full rounded-xl bg-white/[0.06] pr-9 pl-9 text-sm text-white placeholder:text-zinc-500 focus:bg-white/[0.09] focus:outline-none"
+              className="h-11 w-full rounded-xl bg-white/[0.07] pr-9 pl-9 text-sm text-white ring-1 ring-white/[0.08] placeholder:text-zinc-400 focus:bg-white/[0.1] focus:ring-[#7C6CF6]/50 focus:outline-none"
             />
             {loadingRemote && (
               <Loader2 className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-300" />
@@ -238,7 +249,7 @@ export function FoodSearchSheet({
             }}
             aria-label="Scan barcode"
             title="Scan barcode"
-            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-[#C4B5FD] active:scale-95 hover:bg-[#2B2540]"
+            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-[#27223B] text-[#C4B5FD] ring-1 ring-[#C4B5FD]/20 active:scale-95 hover:bg-[#312A4A]"
           >
             <ScanBarcode className="h-5 w-5" />
           </button>
@@ -251,7 +262,7 @@ export function FoodSearchSheet({
               }}
               aria-label="Quick Macros"
               title="Quick Macros"
-              className="flex h-11 w-11 shrink-0 snap-end items-center justify-center rounded-xl bg-[#252119] text-[#FCD34D] active:scale-95 hover:bg-[#2E291F]"
+              className="flex h-11 w-11 shrink-0 snap-end items-center justify-center rounded-xl bg-[#2B261C] text-[#FCD34D] ring-1 ring-[#FCD34D]/20 active:scale-95 hover:bg-[#352F22]"
             >
               <Zap className="h-4.5 w-4.5" />
             </button>
@@ -264,7 +275,7 @@ export function FoodSearchSheet({
             }}
             aria-label="Custom Food"
             title="Custom Food"
-            className="flex h-11 w-11 shrink-0 snap-end items-center justify-center rounded-xl bg-[#19232F] text-[#7DD3FC] active:scale-95 hover:bg-[#1F2C3B]"
+            className="flex h-11 w-11 shrink-0 snap-end items-center justify-center rounded-xl bg-[#1C2836] text-[#7DD3FC] ring-1 ring-[#7DD3FC]/20 active:scale-95 hover:bg-[#223244]"
           >
             <PlusCircle className="h-4.5 w-4.5" />
           </button>
@@ -322,8 +333,9 @@ export function FoodSearchSheet({
           <div className="space-y-4">
             {visibleSections.includes('recent') && recent.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[0.76rem] font-medium tracking-wider text-zinc-500 uppercase">
-                  Recent
+                <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]/80" />
+                  <span>Recent</span>
                 </div>
                 <div className="space-y-1.5">{recent.slice(0, 6).map(renderFoodRow)}</div>
               </div>
@@ -331,8 +343,9 @@ export function FoodSearchSheet({
 
             {visibleSections.includes('frequent') && frequent.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[0.76rem] font-medium tracking-wider text-zinc-500 uppercase">
-                  Frequent
+                <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]/80" />
+                  <span>Frequent</span>
                 </div>
                 <div className="space-y-1.5">{frequent.map(renderFoodRow)}</div>
               </div>
@@ -340,8 +353,9 @@ export function FoodSearchSheet({
 
             {visibleSections.includes('staples') && (
               <div className="space-y-2">
-                <div className="text-[0.76rem] font-medium tracking-wider text-zinc-500 uppercase">
-                  Staples
+                <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FFB82E]/80" />
+                  <span>Staples</span>
                 </div>
                 <div className="space-y-1.5">{localResults.map(renderFoodRow)}</div>
               </div>
