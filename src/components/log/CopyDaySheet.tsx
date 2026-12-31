@@ -178,45 +178,36 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                           {entry.servingLabel}
                         </span>
                       </div>
-                      <div className="tabular mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                        <span
-                          style={{
-                            backgroundColor: `${accents.calories}1c`,
-                            color: accents.calories,
-                          }}
-                          className="rounded-md px-1.5 py-0.5"
-                        >
+                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                        <span className="font-semibold text-[#F5A06E]">
                           {entry.nutrients.calories}
-                          <span className="ml-0.5 text-[9.5px] font-medium opacity-75">kcal</span>
+                          <span className="ml-0.5 text-[10px] font-normal text-zinc-500">kcal</span>
                         </span>
-                        <span
-                          style={{
-                            backgroundColor: `${accents.protein}18`,
-                            color: accents.protein,
-                          }}
-                          className="rounded-md px-1.5 py-0.5"
-                        >
-                          <span className="opacity-70">P </span>
+                        <span className="text-zinc-300">
+                          <span
+                            style={{ color: `${accents.protein}b3` }}
+                            className="mr-0.5 font-medium"
+                          >
+                            P
+                          </span>
                           {entry.nutrients.protein}
                         </span>
-                        <span
-                          style={{
-                            backgroundColor: `${accents.carbs}18`,
-                            color: accents.carbs,
-                          }}
-                          className="rounded-md px-1.5 py-0.5"
-                        >
-                          <span className="opacity-70">C </span>
+                        <span className="text-zinc-300">
+                          <span
+                            style={{ color: `${accents.carbs}b3` }}
+                            className="mr-0.5 font-medium"
+                          >
+                            C
+                          </span>
                           {entry.nutrients.carbs}
                         </span>
-                        <span
-                          style={{
-                            backgroundColor: `${accents.fat}18`,
-                            color: accents.fat,
-                          }}
-                          className="rounded-md px-1.5 py-0.5"
-                        >
-                          <span className="opacity-70">F </span>
+                        <span className="text-zinc-300">
+                          <span
+                            style={{ color: `${accents.fat}b3` }}
+                            className="mr-0.5 font-medium"
+                          >
+                            F
+                          </span>
                           {entry.nutrients.fat}
                         </span>
                       </div>

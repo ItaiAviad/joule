@@ -395,60 +395,53 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                               className="min-w-0 flex-1 text-left"
                             >
                               <div className="flex items-baseline justify-between gap-2">
-                                <div dir="auto" className="truncate text-[13px] font-medium text-white">
-                                  {entry.foodName}
-                                </div>
-                                <div className="tabular flex shrink-0 items-center gap-1.5 text-[11px] text-zinc-400">
+                                <div className="flex min-w-0 items-baseline gap-1.5">
                                   {profile.showExactLogTime && (
-                                    <span className="text-zinc-500">
+                                    <span className="tabular shrink-0 text-[11px] font-medium text-zinc-500">
                                       {formatTime(entry.hour, entry.minute)}
                                     </span>
                                   )}
-                                  <span>{portionText}</span>
+                                  <div dir="auto" className="truncate text-[13px] font-medium text-white">
+                                    {entry.foodName}
+                                  </div>
                                 </div>
+                                <span className="tabular shrink-0 text-[11px] text-zinc-400">
+                                  {portionText}
+                                </span>
                               </div>
 
-                              <div className="tabular mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                                <span
-                                  style={{
-                                    backgroundColor: `${accents.calories}1c`,
-                                    color: accents.calories,
-                                  }}
-                                  className="rounded-md px-1.5 py-0.5"
-                                >
+                              <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                                <span className="font-semibold text-[#F5A06E]">
                                   {entry.nutrients.calories}
-                                  <span className="ml-0.5 text-[9.5px] font-medium opacity-75">
+                                  <span className="ml-0.5 text-[10px] font-normal text-zinc-500">
                                     kcal
                                   </span>
                                 </span>
-                                <span
-                                  style={{
-                                    backgroundColor: `${accents.protein}18`,
-                                    color: accents.protein,
-                                  }}
-                                  className="rounded-md px-1.5 py-0.5"
-                                >
-                                  <span className="opacity-70">P </span>
+                                <span className="text-zinc-300">
+                                  <span
+                                    style={{ color: `${accents.protein}b3` }}
+                                    className="mr-0.5 font-medium"
+                                  >
+                                    P
+                                  </span>
                                   {entry.nutrients.protein}
                                 </span>
-                                <span
-                                  style={{
-                                    backgroundColor: `${accents.carbs}18`,
-                                    color: accents.carbs,
-                                  }}
-                                  className="rounded-md px-1.5 py-0.5"
-                                >
-                                  <span className="opacity-70">C </span>
+                                <span className="text-zinc-300">
+                                  <span
+                                    style={{ color: `${accents.carbs}b3` }}
+                                    className="mr-0.5 font-medium"
+                                  >
+                                    C
+                                  </span>
                                   {entry.nutrients.carbs}
                                 </span>
-                                <span
-                                  style={{
-                                    backgroundColor: `${accents.fat}18`,
-                                    color: accents.fat,
-                                  }}
-                                  className="rounded-md px-1.5 py-0.5"
-                                >
-                                  <span className="opacity-70">F </span>
+                                <span className="text-zinc-300">
+                                  <span
+                                    style={{ color: `${accents.fat}b3` }}
+                                    className="mr-0.5 font-medium"
+                                  >
+                                    F
+                                  </span>
                                   {entry.nutrients.fat}
                                 </span>
                               </div>
