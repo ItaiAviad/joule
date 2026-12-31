@@ -390,7 +390,7 @@ export function DateHeader({
 
         {/* Floating full calendar popover when tapping month/year */}
         {showCalendar && calendarOpen && (
-          <div className="absolute top-13 left-3.5 z-40 w-[300px] max-w-[calc(100%-1.75rem)] rounded-2xl bg-[#23283A]/88 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_48px_rgba(0,0,0,0.75)] backdrop-blur-2xl backdrop-saturate-150">
+          <div className="glass-floating animate-popover-in absolute top-13 left-3.5 z-40 w-[300px] max-w-[calc(100%-1.75rem)] rounded-2xl p-3">
             <CalendarPanel
               value={selectedDate}
               markedDates={loggedDateSet}

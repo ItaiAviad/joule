@@ -180,7 +180,7 @@ export function DatePickerRow({
 
       {open && (
         <div
-          className={`absolute z-40 rounded-2xl bg-[#23283A]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_18px_44px_rgba(0,0,0,0.75)] backdrop-blur-2xl backdrop-saturate-150 ${
+          className={`glass-floating animate-popover-in absolute z-40 rounded-2xl p-3 ${
             compact ? 'left-0 w-[280px] max-w-[calc(100vw-2rem)]' : 'right-0 left-0'
           } ${openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
         >

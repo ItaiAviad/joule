@@ -302,7 +302,7 @@ export function BottomNav({
       <div className="relative mx-auto max-w-2xl">
         {/* Floating direct-edit tray anchored above the dock (zero dock reflow) */}
         {editing && (
-          <div className="pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl bg-[#23283A]/92 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_38px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-150">
+          <div className="glass-floating animate-popover-in pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -376,7 +376,7 @@ export function BottomNav({
         )}
 
         {/* Slim Borderless Floating iOS Glass Dock with slightly overflowing center + FAB */}
-        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] bg-[#252B3D]/80 px-2 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_38px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-150">
+        <div className="glass-floating pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] px-2 py-1">
           <div className="flex items-center justify-around gap-1.5">
             {leftTabs.map(renderBtn)}
           </div>

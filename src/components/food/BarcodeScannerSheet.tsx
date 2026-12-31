@@ -125,7 +125,7 @@ export function BarcodeScannerSheet({
             </div>
           )}
           {scanning && !cameraError && (
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#1C2130]/80 px-3 py-1 text-[0.76rem] text-[#C4B5FD] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl">
+            <div className="glass-floating absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[0.76rem] text-[#C4B5FD]">
               <Loader2 className="h-3 w-3 animate-spin" />
               <span>Point at barcode</span>
             </div>

@@ -88,7 +88,7 @@ export function FloatingSelect<T extends string | number>({
 
       {open && (
         <div
-          className={`no-scrollbar absolute z-40 max-h-56 min-w-[140px] overflow-y-auto rounded-2xl bg-[#1E2333]/95 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_18px_44px_rgba(0,0,0,0.78)] backdrop-blur-2xl backdrop-saturate-150 ${
+          className={`glass-floating animate-popover-in no-scrollbar absolute z-40 max-h-56 min-w-[140px] overflow-y-auto rounded-2xl p-1.5 ${
             openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } ${align === 'right' ? 'right-0' : 'right-0 left-0'}`}
         >

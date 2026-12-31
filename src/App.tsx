@@ -625,7 +625,7 @@ export function App() {
               haptics.tap();
               setToast(null);
             }}
-            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#252B3D]/85 px-4 py-2 text-xs font-medium text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl backdrop-saturate-150 active:scale-95"
+            className="glass-floating animate-popover-in fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium text-zinc-100 active:scale-95"
           >
             {toast}
           </button>
