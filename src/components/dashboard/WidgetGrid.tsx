@@ -7,8 +7,8 @@ import {
   type DashboardWidgetId,
   type WidgetLayoutItem,
 } from '@/types/dashboard';
-import { HomeNutrientsPickerSheet } from './HomeNutrientsPickerSheet';
-import { NutritionBarsPickerSheet } from './NutritionBarsPickerSheet';
+import { DEFAULT_HOME_NUTRIENTS, DEFAULT_NUTRITION_CARD_BARS } from '@/core/nutrientsCatalog';
+import { NutrientPickerSheet } from './NutrientPickerSheet';
 import { QuickActionsPickerSheet, TodaysLogOptionsSheet } from './WidgetOptionsSheets';
 import { WIDGET_REGISTRY, type WidgetActionHandlers } from './registry';
 
@@ -455,7 +455,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
       {/* Hidden tiles tray */}
       {editing && hiddenItems.length > 0 && (
         <div className="space-y-2 pt-1">
-          <div className="px-0.5 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
+          <div className="px-0.5 section-label">
             Hidden
           </div>
           <div className="flex flex-wrap gap-2">
@@ -469,7 +469,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                   onClick={() => setVisible(item.id, true)}
                   className="glass-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <Plus className="h-3.5 w-3.5 text-accent-soft" />
                   <span>{def.title}</span>
                 </button>
               );
@@ -477,13 +477,21 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
           </div>
         </div>
       )}
-      <NutritionBarsPickerSheet
+      <NutrientPickerSheet
         open={customizingWidget === 'calories_macros'}
         onClose={() => setCustomizingWidget(null)}
+        selected={profile.nutritionCardNutrients ?? DEFAULT_NUTRITION_CARD_BARS}
+        defaults={DEFAULT_NUTRITION_CARD_BARS}
+        onChange={(next) => void updateProfile({ nutritionCardNutrients: next })}
+        max={4}
+        macros
       />
-      <HomeNutrientsPickerSheet
+      <NutrientPickerSheet
         open={customizingWidget === 'micronutrients'}
         onClose={() => setCustomizingWidget(null)}
+        selected={profile.pinnedHomeNutrients ?? DEFAULT_HOME_NUTRIENTS}
+        defaults={DEFAULT_HOME_NUTRIENTS}
+        onChange={(next) => void updateProfile({ pinnedHomeNutrients: next })}
       />
       <QuickActionsPickerSheet
         open={customizingWidget === 'quick_actions'}

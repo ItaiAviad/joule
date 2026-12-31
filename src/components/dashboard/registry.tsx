@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronRight, Clock, Flame, Plus, PlusCircle, Scale, ScanBarcode, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
@@ -6,6 +7,7 @@ import {
   DEFAULT_HOME_NUTRIENTS,
   DEFAULT_NUTRITION_CARD_BARS,
   NUTRIENT_META_BY_KEY,
+  nutrientTarget,
   type NutritionBarKey,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
@@ -13,8 +15,9 @@ import { useAppStore } from '@/store/useAppStore';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { formatWeightValue } from '@/core/units';
-import { MacroBar } from '@/components/ui/MacroBar';
-import { CalorieIntake, CalorieSummary } from '@/components/ui/CalorieSummary';
+import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
+import { NutrientBreakdownSheet, type SelectedNutrientInfo } from './NutrientBreakdownSheet';
+import { CalorieSummary } from '@/components/ui/CalorieSummary';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { DEFAULT_QUICK_ACTIONS, type QuickActionId } from './WidgetOptionsSheets';
 import type { DashboardWidgetId, NavTabId } from '@/types/dashboard';
@@ -40,10 +43,11 @@ function CaloriesMacrosWidget({
   onOpenNutrients,
   colSpan,
 }: {
-  onOpenNutrients: () => void;
+  onOpenNutrients: WidgetActionHandlers['onOpenNutrients'];
   colSpan: 1 | 2;
 }) {
   const { foodLogs, selectedDate, targets, profile } = useAppStore();
+  const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
@@ -51,24 +55,15 @@ function CaloriesMacrosWidget({
   const selectedBars: NutritionBarKey[] =
     profile.nutritionCardNutrients ?? DEFAULT_NUTRITION_CARD_BARS;
 
-  const resolveBarSpec = (key: NutritionBarKey) => {
-    if (key === 'protein') {
-      return { label: 'Protein', value: totals.protein, target: targets.protein, unit: 'g', color: accents.protein };
-    }
-    if (key === 'carbs') {
-      return { label: 'Carbs', value: totals.carbs, target: targets.carbs, unit: 'g', color: accents.carbs };
-    }
-    if (key === 'fat') {
-      return { label: 'Fat', value: totals.fat, target: targets.fat, unit: 'g', color: accents.fat };
-    }
-    if (key === 'fiber') {
-      return { label: 'Fiber', value: totals.fiber, target: targets.fiber, unit: 'g', color: accents.fiber };
-    }
-    const meta = NUTRIENT_META_BY_KEY[key];
+  const barFor = (key: NutritionBarKey) => {
+    const macro = macroTiles(totals, targets).find((t) => t.key === key);
+    if (macro) return macro;
+    const meta = NUTRIENT_META_BY_KEY[key as TrackableNutrientKey];
     return {
+      key,
       label: meta.shortLabel,
       value: Number(totals[key] ?? 0),
-      target: undefined,
+      target: nutrientTarget(targets, key),
       unit: meta.unit,
       color: accents.fiber,
     };
@@ -90,7 +85,7 @@ function CaloriesMacrosWidget({
             onOpenNutrients();
           }
         }}
-        className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
+        className="glass-tile-sky flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
       >
         <div className="flex w-full items-center justify-between">
           <span className="text-[0.76rem] leading-none font-semibold tracking-wide text-[#7DD3FC] uppercase">
@@ -115,51 +110,21 @@ function CaloriesMacrosWidget({
     );
   }
 
-  // 2×1 Wide Nutrition hero tile (entire card clickable)
+  // 2×1: the same tiles as Log and Nutrition, with the bars picked for this card
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => {
-        haptics.tap();
-        onOpenNutrients();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpenNutrients();
-        }
-      }}
-      className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between gap-4 rounded-2xl p-4 text-left active:scale-[0.99]"
-    >
-      <div className="flex w-full items-center justify-between gap-2">
-        <span className="text-[0.76rem] leading-none font-semibold tracking-wide text-[#7DD3FC] uppercase">
-          Nutrition
-        </span>
-        <div className="flex items-center gap-1">
-          <CalorieIntake value={totals.calories} target={targets.calories} />
-          <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/70" />
-        </div>
-      </div>
-
-      <CalorieSummary
-        value={totals.calories}
-        target={targets.calories}
-        color={accents.calories}
-        layout="inline"
+    <>
+      <MacroTiles
+        calories={totals.calories}
+        calorieTarget={targets.calories}
+        tiles={selectedBars.map(barFor)}
+        onSelect={setSelectedNutrient}
       />
-
-      <div className="flex gap-3.5">
-        {selectedBars.map((key) => {
-          const spec = resolveBarSpec(key);
-          return (
-            <div key={key} className="min-w-0 flex-1">
-              <MacroBar {...spec} stacked />
-            </div>
-          );
-        })}
-      </div>
-    </div>
+      <NutrientBreakdownSheet
+        nutrient={selectedNutrient}
+        dayLogs={dayLogs}
+        onClose={() => setSelectedNutrient(null)}
+      />
+    </>
   );
 }
 
@@ -180,11 +145,11 @@ function WeightTrendWidget({ onClick }: { onClick: () => void }) {
         <span className="text-[0.76rem] font-semibold tracking-wide text-[#DDD6FE] uppercase">
           Weight
         </span>
-        <Scale className="h-4 w-4 text-[#C4B5FD]" />
+        <Scale className="h-4 w-4 text-accent-pale" />
       </div>
 
       <div>
-        <div className="tabular text-2xl font-semibold tracking-tight text-white">
+        <div className="tabular text-2xl font-semibold text-white">
           {latest ? formatWeightValue(latest.trendKg, unit) : '—'}
           <span className="ml-1 text-xs font-normal text-zinc-500">{unit}</span>
         </div>
@@ -231,7 +196,7 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       </div>
 
       <div>
-        <div className="tabular text-2xl font-semibold tracking-tight text-white">
+        <div className="tabular text-2xl font-semibold text-white">
           {primaryKcal ? primaryKcal.toLocaleString() : '—'}
           <span className="ml-1 text-xs font-normal text-zinc-500">kcal</span>
         </div>
@@ -243,7 +208,7 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
       {smart ? (
         <div className="space-y-1.5">
           <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-            <div style={{ width: `${(smart.breakdown.bmr / smart.breakdown.total) * 100}%` }} className="bg-[#7C6CF6]" />
+            <div style={{ width: `${(smart.breakdown.bmr / smart.breakdown.total) * 100}%` }} className="bg-accent" />
             <div style={{ width: `${(smart.breakdown.neat / smart.breakdown.total) * 100}%` }} className="bg-[#2DD4BF]" />
             <div style={{ width: `${(smart.breakdown.eat / smart.breakdown.total) * 100}%` }} className="bg-[#FB7299]" />
             <div style={{ width: `${(smart.breakdown.tef / smart.breakdown.total) * 100}%` }} className="bg-[#FBBF24]" />
@@ -254,10 +219,8 @@ function TdeeSummaryWidget({ onClick }: { onClick: () => void }) {
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between border-t border-white/[0.06] pt-2 text-[0.76rem] text-zinc-500">
-          <span>Open Body</span>
-          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
-        </div>
+        // Same empty baseline as the Weight tile so both line up
+        <Sparkline values={[]} stroke={APP_CONFIG.theme.accents.expenditure} height={38} />
       )}
     </button>
   );
@@ -291,7 +254,7 @@ function QuickActionsWidget({
       label: 'Scan',
       icon: ScanBarcode,
       bg: 'glass-tile-violet',
-      iconCls: 'text-[#C4B5FD]',
+      iconCls: 'text-accent-pale',
       onClick: onOpenBarcode,
     },
     search: {
@@ -319,7 +282,7 @@ function QuickActionsWidget({
       label: 'Weigh-in',
       icon: Scale,
       bg: 'glass-tile-violet',
-      iconCls: 'text-[#A78BFA]',
+      iconCls: 'text-accent-soft',
       onClick: onOpenWeighIn,
     },
   };

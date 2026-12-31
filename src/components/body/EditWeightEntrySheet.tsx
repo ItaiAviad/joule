@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, Trash2, X } from 'lucide-react';
+import { Camera, Trash2, X } from 'lucide-react';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { selectInputSilently } from '@/components/ui/inputSelect';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
@@ -171,29 +173,13 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       onClose={onClose}
       size="tall"
       keepMounted
-      title="Weigh-in"
-      headerRight={
-        entry ? (
-          <button
-            type="button"
-            onClick={() => void handleDelete()}
-            aria-label="Delete weigh-in"
-            title="Delete"
-            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        ) : undefined
-      }
       footer={
-        <button
-          type="submit"
-          form="weigh-in-form"
-          aria-label="Save weigh-in"
-          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
+        <div className="flex gap-2.5">
+          {entry && (
+            <FooterIconButton icon={<Trash2 />} label="Delete weigh-in" tone="rose" onClick={() => void handleDelete()} />
+          )}
+          <SubmitButton label="Save weigh-in" form="weigh-in-form" />
+        </div>
       }
     >
       <form id="weigh-in-form" onSubmit={(e) => void handleSave(e)} className="space-y-3 pb-2">
@@ -287,7 +273,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
             title={photoDataUrl ? 'Replace photo' : 'Add photo'}
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
               photoDataUrl
-                ? 'glass-tile-violet text-[#C4B5FD]'
+                ? 'glass-tile-violet text-accent-pale'
                 : 'glass-btn text-zinc-200 hover:text-white'
             }`}
           >

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
 import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { MacroLine } from '@/components/ui/MacroLine';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 
@@ -16,7 +17,6 @@ interface CopyDaySheetProps {
 
 export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
   const { foodLogs, copyFoodLogsToDate } = useAppStore();
-  const accents = APP_CONFIG.theme.accents;
   const today = toDateKey();
 
   const loggedDateSet = useMemo(() => new Set(foodLogs.map((l) => l.date)), [foodLogs]);
@@ -86,7 +86,6 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
       open={open}
       onClose={onClose}
       size="medium"
-      title={`Copy to ${formatCompactDateLabel(targetDate, today)}`}
     >
       <div className="space-y-3">
         <DatePickerRow
@@ -162,7 +161,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                     onClick={() => toggleItem(entry.id)}
                     className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors active:scale-[0.99] ${
                       checked
-                        ? 'bg-[#7C6CF6]/18 text-white'
+                        ? 'bg-accent/18 text-white'
                         : 'bg-white/[0.03] text-zinc-400 opacity-60 hover:opacity-85'
                     }`}
                   >
@@ -180,44 +179,12 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                           {entry.servingLabel}
                         </span>
                       </div>
-                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
-                        <span className="font-semibold text-zinc-200">
-                          {entry.nutrients.calories}
-                          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
-                        </span>
-                        <span className="text-zinc-300">
-                          <span
-                            style={{ color: `${accents.protein}b3` }}
-                            className="mr-0.5 font-medium"
-                          >
-                            P
-                          </span>
-                          {displayAmount(entry.nutrients.protein)}
-                        </span>
-                        <span className="text-zinc-300">
-                          <span
-                            style={{ color: `${accents.carbs}b3` }}
-                            className="mr-0.5 font-medium"
-                          >
-                            C
-                          </span>
-                          {displayAmount(entry.nutrients.carbs)}
-                        </span>
-                        <span className="text-zinc-300">
-                          <span
-                            style={{ color: `${accents.fat}b3` }}
-                            className="mr-0.5 font-medium"
-                          >
-                            F
-                          </span>
-                          {displayAmount(entry.nutrients.fat)}
-                        </span>
-                      </div>
+                      <MacroLine nutrients={entry.nutrients} format={displayAmount} />
                     </div>
 
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors ${
-                        checked ? 'bg-[#7C6CF6] text-white' : 'bg-white/[0.08] text-transparent'
+                        checked ? 'bg-accent text-white' : 'bg-white/[0.08] text-transparent'
                       }`}
                     >
                       <Check className="h-3 w-3 stroke-[3]" />
@@ -229,16 +196,14 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
           </div>
         )}
 
-        <button
-          type="button"
+        <SubmitButton
+          label="Copy selected foods"
           onClick={() => void handleCopy()}
           disabled={selectedEntries.length === 0}
-          aria-label="Copy selected foods"
-          className="glass-accent-violet flex h-12 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
-        >
+          >
           <Check className="h-4 w-4 stroke-[2.6]" />
           <span>Copy {selectedEntries.length > 0 ? selectedEntries.length : ''}</span>
-        </button>
+        </SubmitButton>
       </div>
     </BottomSheet>
   );

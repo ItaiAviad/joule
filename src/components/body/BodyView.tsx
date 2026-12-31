@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Flame, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Flame, Plus } from 'lucide-react';
+import { formatCompactDateLabel } from '@/core/dates';
+import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { LabeledInput } from '@/components/ui/LabeledInput';
+import { ToggleRow } from '@/components/ui/ToggleRow';
+import { SwipeRow } from '@/components/ui/SwipeRow';
 import {
   computeSmartTdee,
   computeWeightTrend,
@@ -9,6 +14,7 @@ import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
+import { Segmented } from '@/components/ui/Segmented';
 import { ActivityControls } from './ActivityControls';
 import { EditWeightEntrySheet } from './EditWeightEntrySheet';
 import { TdeeComponentSheet, type TdeeComponentKey } from './TdeeComponentSheet';
@@ -61,22 +67,25 @@ export function BodyView() {
     setWeightSheetOpen(true);
   };
 
+  const hasBodyFat =
+    profile.bodyFatPercent !== undefined && profile.bodyFatPercent >= 3 && profile.bodyFatPercent <= 60;
+
   return (
     <div className="space-y-4">
       {/* Weight & Trend Chart */}
       <div className="card-weight rounded-2xl p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[0.76rem] font-semibold tracking-wider text-[#C4B5FD] uppercase">
+            <p className="text-[0.76rem] font-semibold tracking-wider text-accent-pale uppercase">
               Weight
             </p>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span className="tabular text-3xl font-semibold text-white">
+            <div className="mt-1 space-y-0.5">
+              <span className="tabular block text-3xl font-semibold text-white">
                 {latest ? formatWeightValue(latest.trendKg, weightUnit) : '—'}
                 <span className="ml-1 text-xs font-normal text-zinc-500">{weightUnit} trend</span>
               </span>
               {latest && (
-                <span className="tabular text-xs text-zinc-400">
+                <span className="tabular block text-xs text-zinc-400">
                   Scale {formatWeightValue(latest.scaleKg, weightUnit)} {weightUnit} (
                   {latest.deltaFromTrend >= 0 ? '+' : ''}
                   {formatWeightValue(latest.deltaFromTrend, weightUnit, 2)})
@@ -90,7 +99,7 @@ export function BodyView() {
             aria-label="Log weigh-in"
             className="glass-btn flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-white active:scale-95"
           >
-            <Plus className="h-3.5 w-3.5 stroke-[2.5] text-[#C4B5FD]" />
+            <Plus className="h-3.5 w-3.5 stroke-[2.5] text-accent-pale" />
             <span>Weigh-in</span>
           </button>
         </div>
@@ -200,7 +209,6 @@ export function BodyView() {
             onChangeWorkouts={(w) =>
               void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false })
             }
-            accent="energy"
           />
         </div>
 
@@ -212,114 +220,56 @@ export function BodyView() {
             className="flex w-full items-center justify-between py-1 text-[0.76rem] font-medium text-zinc-400 hover:text-zinc-200"
           >
             <span>Formula &amp; Manual Overrides</span>
-            {showAdvanced ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${showAdvanced ? 'rotate-180' : ''}`}
+            />
           </button>
 
           {showAdvanced && (
             <div className="mt-2.5 space-y-3">
               <div className="space-y-1.5">
                 <span className="text-[0.7rem] font-medium text-zinc-500 uppercase">BMR Formula</span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(
-                    [
-                      { id: 'auto', label: 'Auto' },
-                      { id: 'mifflin', label: 'Mifflin' },
-                      { id: 'katch', label: 'Katch (BF%)' },
-                    ] as const
-                  ).map((opt) => {
-                    const hasBf =
-                      typeof profile.bodyFatPercent === 'number' &&
-                      profile.bodyFatPercent >= 3 &&
-                      profile.bodyFatPercent <= 60;
-                    const disabled = opt.id === 'katch' && !hasBf;
-                    const active = !disabled && profile.bmrFormula === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={disabled}
-                        title={disabled ? 'Add Body Fat % to enable Katch' : undefined}
-                        onClick={() => {
-                          if (disabled) return;
-                          haptics.tap();
-                          void updateProfile({ bmrFormula: opt.id });
-                        }}
-                        className={`rounded-xl py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
-                          active
-                            ? 'glass-pill-violet'
-                            : disabled
-                              ? 'cursor-not-allowed bg-white/[0.03] text-zinc-600'
-                              : 'glass-btn text-zinc-300 hover:text-white'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[0.7rem] text-zinc-500 uppercase">Avg Workout (min)</label>
-                <input
-                  type="number"
-                  step="5"
-                  inputMode="numeric"
-                  value={profile.avgWorkoutMinutes ?? 50}
-                  onChange={(e) =>
-                    void updateProfile({
-                      avgWorkoutMinutes: Math.max(0, Number(e.target.value) || 0),
-                      useManualTdeeKcal: false,
-                    })
-                  }
-                  className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-xs text-white"
+                <Segmented
+                  label="BMR formula"
+                  options={[
+                    { id: 'auto', label: 'Auto' },
+                    { id: 'mifflin', label: 'Mifflin' },
+                    { id: 'katch', label: 'Katch (BF%)', disabled: !hasBodyFat },
+                  ]}
+                  value={profile.bmrFormula === 'katch' && !hasBodyFat ? 'auto' : profile.bmrFormula}
+                  onChange={(id) => void updateProfile({ bmrFormula: id })}
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  void updateProfile({ useManualTdeeKcal: !profile.useManualTdeeKcal });
-                }}
-                className="glass-btn flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs text-zinc-200 active:scale-[0.99]"
-              >
-                <span>Manual NEAT / EAT kcal</span>
-                <span className="font-semibold text-[#5B8DEF]">
-                  {profile.useManualTdeeKcal ? 'On' : 'Off'}
-                </span>
-              </button>
+              <LabeledInput
+                label="Avg Workout (min)"
+                step="5"
+                value={profile.avgWorkoutMinutes ?? 50}
+                onChange={(v) =>
+                  void updateProfile({ avgWorkoutMinutes: Math.max(0, Number(v) || 0), useManualTdeeKcal: false })
+                }
+              />
+
+              <div className="glass-btn overflow-hidden rounded-xl">
+                <ToggleRow
+                  label="Manual NEAT / EAT"
+                  checked={Boolean(profile.useManualTdeeKcal)}
+                  onChange={(v) => void updateProfile({ useManualTdeeKcal: v })}
+                />
+              </div>
 
               {profile.useManualTdeeKcal && (
                 <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[0.7rem] text-zinc-500 uppercase">NEAT kcal</label>
-                    <input
-                      type="number"
-                      value={profile.customNeatKcal ?? smart?.breakdown.neat ?? 450}
-                      onChange={(e) =>
-                        void updateProfile({
-                          customNeatKcal: Math.max(0, Number(e.target.value) || 0),
-                        })
-                      }
-                      className="glass-input tabular mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[0.7rem] text-zinc-500 uppercase">EAT kcal</label>
-                    <input
-                      type="number"
-                      value={profile.eatKcal}
-                      onChange={(e) =>
-                        void updateProfile({ eatKcal: Math.max(0, Number(e.target.value) || 0) })
-                      }
-                      className="glass-input tabular mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs text-white"
-                    />
-                  </div>
+                  <LabeledInput
+                    label="NEAT kcal"
+                    value={profile.customNeatKcal ?? smart?.breakdown.neat ?? 450}
+                    onChange={(v) => void updateProfile({ customNeatKcal: Math.max(0, Number(v) || 0) })}
+                  />
+                  <LabeledInput
+                    label="EAT kcal"
+                    value={profile.eatKcal}
+                    onChange={(v) => void updateProfile({ eatKcal: Math.max(0, Number(v) || 0) })}
+                  />
                 </div>
               )}
             </div>
@@ -331,7 +281,7 @@ export function BodyView() {
       {sortedHistory.length > 0 && (
         <div className="surface-card space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
+            <span className="section-label">
               History ({sortedHistory.length})
             </span>
             {sortedHistory.length > 10 && (
@@ -341,7 +291,7 @@ export function BodyView() {
                   haptics.tap();
                   setShowAllHistory((v) => !v);
                 }}
-                className="text-[0.76rem] font-medium text-[#A78BFA]"
+                className="text-[0.76rem] font-medium text-accent-soft"
               >
                 {showAllHistory ? 'Show recent' : 'Show all'}
               </button>
@@ -367,54 +317,47 @@ export function BodyView() {
                     <div className="tabular text-[0.7rem] leading-tight font-semibold text-white">
                       {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
                     </div>
-                    <div className="tabular text-[0.65rem] text-zinc-300">{w.date.slice(5)}</div>
+                    <div className="tabular text-[0.65rem] text-zinc-300">{formatCompactDateLabel(w.date)}</div>
                   </div>
                 </button>
               ))}
             </div>
           )}
 
-          <div className="divide-y divide-white/[0.05]">
-            {(showAllHistory ? sortedHistory : sortedHistory.slice(0, 10)).map((w) => (
-              <div key={w.id} className="flex items-center justify-between gap-2 py-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => openEditWeighIn(w)}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                >
-                  {w.photoDataUrl && (
-                    <img
-                      src={w.photoDataUrl}
-                      alt={w.date}
-                      className="h-9 w-9 shrink-0 rounded-lg object-cover"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="tabular text-zinc-400">{w.date}</span>
-                      <span className="tabular font-semibold text-white">
-                        {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
-                      </span>
-                      {w.bodyFatPercent !== undefined && (
-                        <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
+          <div key={String(showAllHistory)} className="divide-y divide-white/[0.05]">
+            <AnimatedRows>
+              {(showAllHistory ? sortedHistory : sortedHistory.slice(0, 10)).map((w) => (
+                <AnimatedRow key={w.id}>
+                  <SwipeRow onDelete={() => void deleteWeightEntry(w.id)}>
+                    <button
+                      type="button"
+                      onClick={() => openEditWeighIn(w)}
+                      className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left text-xs active:opacity-70"
+                    >
+                      {w.photoDataUrl && (
+                        <img
+                          src={w.photoDataUrl}
+                          alt={w.date}
+                          className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                        />
                       )}
-                    </div>
-                    {w.note && <p className="truncate text-[0.76rem] text-zinc-500">{w.note}</p>}
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.delete();
-                    void deleteWeightEntry(w.id);
-                  }}
-                  aria-label={`Delete ${w.date}`}
-                  className="glass-btn-rose flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="tabular min-w-18 text-zinc-400">{formatCompactDateLabel(w.date)}</span>
+                          <span className="tabular font-semibold text-white">
+                            {formatWeightValue(w.weightKg, weightUnit)} {weightUnit}
+                          </span>
+                          {w.bodyFatPercent !== undefined && (
+                            <span className="tabular text-zinc-500">{w.bodyFatPercent}%</span>
+                          )}
+                        </div>
+                        {w.note && <p className="truncate text-[0.76rem] text-zinc-500">{w.note}</p>}
+                      </div>
+                    </button>
+                  </SwipeRow>
+                </AnimatedRow>
+              ))}
+            </AnimatedRows>
           </div>
         </div>
       )}

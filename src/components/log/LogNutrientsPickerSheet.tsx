@@ -1,7 +1,7 @@
-import { Check } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { haptics } from '@/core/haptics';
+import { NutrientChips } from '@/components/ui/NutrientChips';
+import { NUTRIENT_META_BY_KEY } from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
 import { showsAllLogHours } from './logPrefs';
 
@@ -10,34 +10,17 @@ interface LogNutrientsPickerSheetProps {
   onClose: () => void;
 }
 
-const LOG_EXTRA_OPTIONS = [
-  { id: 'fiber', label: 'Fiber', unit: 'g' },
-  { id: 'sugar', label: 'Sugar', unit: 'g' },
-  { id: 'sodium', label: 'Sodium', unit: 'mg' },
-  { id: 'caffeine', label: 'Caffeine', unit: 'mg' },
-  { id: 'saturatedFat', label: 'Sat Fat', unit: 'g' },
-] as const;
+const LOG_EXTRA_KEYS = ['fiber', 'sugar', 'sodium', 'caffeine', 'saturatedFat'] as const;
 
 export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerSheetProps) {
   const { profile, updateProfile } = useAppStore();
   const current = profile.pinnedLogNutrients ?? [];
 
-  const toggle = (id: (typeof LOG_EXTRA_OPTIONS)[number]['id']) => {
-    haptics.tap();
-    const active = current.includes(id);
-    const next = active
-      ? current.filter((x) => x !== id)
-      : current.length < 3
-        ? [...current, id]
-        : current;
-    void updateProfile({ pinnedLogNutrients: next });
-  };
-
   return (
-    <BottomSheet open={open} onClose={onClose} title="Log Preferences">
+    <BottomSheet open={open} onClose={onClose}>
       <div className="space-y-4 pb-2">
         <div className="flex items-center justify-between px-0.5">
-          <span className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+          <span className="section-label">
             Summary bar nutrients
           </span>
           <span className="tabular text-xs font-medium text-zinc-400">
@@ -45,35 +28,15 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {LOG_EXTRA_OPTIONS.map((opt) => {
-            const active = current.includes(opt.id);
-            const disabled = !active && current.length >= 3;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => toggle(opt.id)}
-                className={`flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 ${
-                  active
-                    ? 'glass-pill-violet'
-                    : disabled
-                      ? 'cursor-not-allowed bg-[#1E2230] text-zinc-600'
-                      : 'glass-btn text-zinc-200'
-                }`}
-              >
-                <span>{opt.label}</span>
-                <span className={`text-[0.7rem] ${active ? 'text-white/70' : 'text-zinc-500'}`}>
-                  {opt.unit}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <NutrientChips
+          options={LOG_EXTRA_KEYS.map((key) => ({ ...NUTRIENT_META_BY_KEY[key], key }))}
+          selected={current}
+          max={3}
+          onChange={(next) => void updateProfile({ pinnedLogNutrients: next })}
+        />
 
         <div className="space-y-2">
-          <div className="px-0.5 text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+          <div className="px-0.5 section-label">
             Timeline
           </div>
           <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
@@ -103,18 +66,6 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
             />
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            onClose();
-          }}
-          className="glass-accent-violet flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
-        >
-          <Check className="h-4 w-4 stroke-[2.5]" />
-          <span>Done</span>
-        </button>
       </div>
     </BottomSheet>
   );

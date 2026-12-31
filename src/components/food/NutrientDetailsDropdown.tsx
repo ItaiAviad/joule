@@ -75,7 +75,7 @@ export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownPr
 
             return (
               <div key={section} className="space-y-1">
-                <div className="text-[0.7rem] font-semibold tracking-wide text-zinc-500 uppercase">
+                <div className="section-label">
                   {section}
                 </div>
                 <div className="divide-y divide-white/[0.04] rounded-xl bg-white/[0.03] px-3">

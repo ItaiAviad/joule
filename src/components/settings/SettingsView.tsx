@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
-  ArrowLeft,
   BookOpen,
   Calendar,
   ChevronRight,
@@ -14,10 +13,8 @@ import {
   Navigation,
   PieChart,
   Plus,
-  Sliders,
   Trash2,
   Upload,
-  User,
 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import {
@@ -30,11 +27,12 @@ import { toDateKey } from '@/core/dates';
 import { buildFoodsDatabase, isFoodsDatabaseFile, parseFoodsDatabase } from '@/core/foodDb';
 import { COLLECTED_FOODS } from '@/data/collectedFoods';
 import { haptics } from '@/core/haptics';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { useAppStore } from '@/store/useAppStore';
+import { SettingsRow } from '@/components/settings/SettingsRow';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
-import { renderMiddotText } from '@/components/ui/MiddotText';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
-import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
+import { resolveNavTabs, type NavTabId } from '@/types/dashboard';
 
 export type SettingsSection = 'root' | 'data' | 'plus';
 
@@ -47,24 +45,22 @@ const PLUS_ACTION_OPTIONS: { value: PlusButtonAction; label: string }[] = [
 ];
 
 interface SettingsViewProps {
+  /** Whether this tab is on screen; system back leaves a sub-page only then */
+  active: boolean;
   initialSection?: SettingsSection;
   resetKey?: number;
-  onOpenOnboarding: () => void;
-  onOpenTargets: () => void;
   onNavigateTab: (tab: NavTabId) => void;
   onStartEditNav: () => void;
 }
 
 export function SettingsView({
+  active,
   initialSection = 'root',
   resetKey = 0,
-  onOpenOnboarding,
-  onOpenTargets,
   onNavigateTab,
   onStartEditNav,
 }: SettingsViewProps) {
   const {
-    targets,
     profile,
     recipes,
     updateProfile,
@@ -92,6 +88,7 @@ export function SettingsView({
   useEffect(() => {
     setSection(initialSection);
   }, [initialSection, resetKey]);
+  useBackHandler(active && section !== 'root', () => setSection('root'));
 
   // Subpages always start at top; returning to Settings root restores where you were scrolled
   useEffect(() => {
@@ -118,9 +115,7 @@ export function SettingsView({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const pinnedTabs: NavTabId[] = profile.pinnedNavTabs?.length
-    ? profile.pinnedNavTabs
-    : DEFAULT_PINNED_TABS;
+  const pinnedTabs = resolveNavTabs(profile.pinnedNavTabs);
 
   const flash = (msg: string) => {
     setStatusMsg(msg);
@@ -171,6 +166,19 @@ export function SettingsView({
     flash(`Exported ${file.foods.length} foods`);
   };
 
+  const exports = [
+    { icon: FileJson, color: 'text-[#5B8DEF]', label: 'Export Full Backup (JSON)', run: handleExportJson },
+    { icon: FileText, color: 'text-violet-400', label: 'Export LLM / Human Report (Markdown)', run: handleExportMarkdown },
+    { icon: FileSpreadsheet, color: 'text-emerald-400', label: 'Export Food Logs (CSV)', run: handleExportCsv },
+    {
+      icon: Database,
+      color: 'text-amber-300',
+      label: 'Export Foods Database (JSON)',
+      hint: 'Foods only · no logs, weight or profile',
+      run: handleExportFoods,
+    },
+  ];
+
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -195,21 +203,9 @@ export function SettingsView({
   };
 
   const subHeader = (title: string, subtitle?: string) => (
-    <div className="flex items-center gap-2.5 pb-1">
-      <button
-        type="button"
-        onClick={() => {
-          haptics.tap();
-          setSection('root');
-        }}
-        className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-      >
-        <ArrowLeft className="h-4 w-4" />
-      </button>
-      <div>
-        <h2 className="text-sm font-semibold text-white">{title}</h2>
-        {subtitle && <p className="text-[0.76rem] text-zinc-500">{subtitle}</p>}
-      </div>
+    <div className="px-0.5 pb-1">
+      <h2 className="text-sm font-semibold text-white">{title}</h2>
+      {subtitle && <p className="text-[0.76rem] text-zinc-500">{subtitle}</p>}
     </div>
   );
 
@@ -256,55 +252,23 @@ export function SettingsView({
           </div>
         )}
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          <button
-            type="button"
-            onClick={() => void handleExportJson()}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/[0.02]"
-          >
-            <span className="flex items-center gap-2.5">
-              <FileJson className="h-4 w-4 text-[#5B8DEF]" />
-              Export Full Backup (JSON)
-            </span>
-            <Download className="h-4 w-4 text-zinc-500" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleExportMarkdown()}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/[0.02]"
-          >
-            <span className="flex items-center gap-2.5">
-              <FileText className="h-4 w-4 text-violet-400" />
-              Export LLM / Human Report (Markdown)
-            </span>
-            <Download className="h-4 w-4 text-zinc-500" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleExportCsv()}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/[0.02]"
-          >
-            <span className="flex items-center gap-2.5">
-              <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
-              Export Food Logs (CSV)
-            </span>
-            <Download className="h-4 w-4 text-zinc-500" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleExportFoods()}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/[0.02]"
-          >
-            <span className="flex items-center gap-2.5">
-              <Database className="h-4 w-4 text-amber-300" />
-              <span>
-                Export Foods Database (JSON)
-                <span className="mt-0.5 block text-[0.7rem] font-normal text-zinc-500">
-                  Foods only · no logs, weight or profile
+          {exports.map(({ icon: Icon, color, label, hint, run }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => void run()}
+              className="flex w-full items-center justify-between px-4 py-3.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/[0.02]"
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className={`h-4 w-4 ${color}`} />
+                <span>
+                  {label}
+                  {hint && <span className="mt-0.5 block text-[0.7rem] font-normal text-zinc-500">{hint}</span>}
                 </span>
               </span>
-            </span>
-            <Download className="h-4 w-4 text-zinc-500" />
-          </button>
+              <Download className="h-4 w-4 text-zinc-500" />
+            </button>
+          ))}
           <input
             ref={fileInputRef}
             type="file"
@@ -344,60 +308,15 @@ export function SettingsView({
   }
 
   // --- ROOT CATEGORIZED HUB ---
-  const Row = ({
-    icon: Icon,
-    title,
-    subtitle,
-    onClick,
-    badge,
-    tint = 'bg-white/[0.06] text-zinc-300',
-  }: {
-    icon: typeof Sliders;
-    title: string;
-    subtitle: string;
-    onClick: () => void;
-    badge?: string;
-    tint?: string;
-  }) => (
-    <button
-      type="button"
-      onClick={() => {
-        haptics.tap();
-        onClick();
-      }}
-      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-white/[0.03]"
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tint}`}>
-          <Icon className="h-4 w-4" />
-        </div>
-        <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-zinc-100">{title}</div>
-          <div className="truncate text-[0.76rem] text-zinc-500">
-            {renderMiddotText(subtitle, 'text-zinc-600')}
-          </div>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {badge && (
-          <span className="tabular rounded-md bg-white/[0.06] px-2 py-0.5 text-[0.7rem] font-medium text-zinc-400">
-            {badge}
-          </span>
-        )}
-        <ChevronRight className="h-4 w-4 text-zinc-600" />
-      </div>
-    </button>
-  );
-
   return (
     <div ref={rootRef} className="space-y-5">
       {/* Section 1: Library */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 section-label">
           Library
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          <Row
+          <SettingsRow
             icon={BookOpen}
             title="Recipes"
             subtitle="Saved recipes"
@@ -405,15 +324,15 @@ export function SettingsView({
             onClick={() => onNavigateTab('recipes')}
           />
           {!pinnedTabs.includes('nutrients') && (
-            <Row
+            <SettingsRow
               icon={PieChart}
-              title="Nutrients"
-              subtitle="Macros and micronutrients"
+              title="Nutrition"
+              subtitle="Macros, nutrients, targets"
               onClick={() => onNavigateTab('nutrients')}
             />
           )}
           {!pinnedTabs.includes('body') && (
-            <Row
+            <SettingsRow
               icon={Activity}
               title="Body"
               subtitle="Weight and expenditure"
@@ -421,7 +340,7 @@ export function SettingsView({
             />
           )}
           {!pinnedTabs.includes('log') && (
-            <Row
+            <SettingsRow
               icon={Clock}
               title="Log"
               subtitle="Hourly food log"
@@ -431,56 +350,26 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* Section 2: Nutrition */}
+      {/* Section 2: General */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
-          Nutrition
+        <div className="px-1 section-label">
+          General
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          <Row
-            icon={Sliders}
-            title="Daily Targets"
-            subtitle={`${targets.calories} kcal · P${targets.protein} C${targets.carbs} F${targets.fat}`}
-            onClick={onOpenTargets}
-          />
-        </div>
-      </div>
-
-      {/* Section 3: Profile */}
-      <div className="space-y-1.5">
-        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
-          Profile
-        </div>
-        <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          <Row
-            icon={User}
-            title="Body Profile"
-            subtitle="Birth date, height, BF%, activity"
-            onClick={onOpenOnboarding}
-          />
-        </div>
-      </div>
-
-      {/* Section 4: Appearance */}
-      <div className="space-y-1.5">
-        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
-          Appearance
-        </div>
-        <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          <Row
+          <SettingsRow
             icon={Navigation}
             title="Navigation"
-            subtitle="Bottom dock tabs"
+            subtitle="The first tab opens at start"
             onClick={onStartEditNav}
           />
-          <Row
+          <SettingsRow
             icon={Plus}
             title="Center + Button"
             subtitle={`Tap: ${actionLabel(plusActions.tap)} · Up: ${actionLabel(plusActions.swipeUp)}`}
             onClick={() => openSubSection('plus')}
           />
           <div>
-            <Row
+            <SettingsRow
               icon={Calendar}
               title="Week Starts On"
               subtitle="Calendar start day"
@@ -523,11 +412,11 @@ export function SettingsView({
 
       {/* Section 5: Data */}
       <div className="space-y-1.5">
-        <div className="px-1 text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="px-1 section-label">
           Data
         </div>
         <div className="surface-card divide-y divide-white/[0.06] rounded-2xl">
-          <Row
+          <SettingsRow
             icon={Database}
             title="Backup & Export"
             subtitle="JSON · Markdown · CSV"

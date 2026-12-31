@@ -126,7 +126,7 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} keepMounted title="Barcode">
+    <BottomSheet open={open} onClose={onClose} keepMounted>
       <div className="space-y-4">
         <CameraViewport
           videoRef={videoRef}
@@ -142,12 +142,12 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             placeholder="Barcode (EAN / UPC)"
-            className="h-11 flex-1 rounded-xl bg-[#31374B] px-3.5 text-sm text-white placeholder:text-zinc-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.22)] focus:bg-[#373E54] focus:outline-none"
+            className="glass-input h-11 min-w-0 flex-1 rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500"
           />
           <button
             type="submit"
             aria-label="Look up barcode"
-            className="glass-fab flex h-11 w-12 shrink-0 items-center justify-center rounded-xl text-[#161A25] transition duration-100 active:scale-95"
+            className="glass-btn flex h-11 w-12 shrink-0 items-center justify-center rounded-xl text-accent-pale active:scale-95"
           >
             <Search className="h-4 w-4 stroke-[2.4]" />
           </button>

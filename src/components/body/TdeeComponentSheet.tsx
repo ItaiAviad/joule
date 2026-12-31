@@ -202,7 +202,7 @@ export function TdeeComponentSheet({
 
           {/* Formula & Live Substitution */}
           <div className="surface-card space-y-2 rounded-2xl px-4 py-3">
-            <div className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+            <div className="section-label">
               Formula
             </div>
             <div className="tabular text-xs font-medium text-zinc-300">{equation}</div>

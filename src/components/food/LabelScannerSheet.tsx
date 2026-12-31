@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Aperture, ImageUp, Loader2, RotateCcw } from 'lucide-react';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { parseNutritionLabel, type ParsedLabel } from '@/core/labelParser';
 import { haptics } from '@/core/haptics';
@@ -119,7 +120,7 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} size="tall" title="Scan Label" subtitle="Reads on this device · Hebrew & English">
+    <BottomSheet open={open} onClose={onClose} size="tall">
       <div className="space-y-4">
         <CameraViewport
           videoRef={videoRef}
@@ -143,13 +144,13 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
               {phase === 'reading' ? (
                 <div className="glass-floating relative flex w-[70%] flex-col items-center gap-2.5 rounded-2xl px-4 py-3.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-zinc-100">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C4B5FD]" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-pale" />
                     <span>Reading label</span>
                     <span className="tabular text-zinc-400">{Math.round(progress * 100)}%</span>
                   </div>
                   <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
                     <div
-                      className="h-full rounded-full bg-[#7C6CF6] transition-[width] duration-200"
+                      className="h-full rounded-full bg-accent transition-[width] duration-200"
                       style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }}
                     />
                   </div>
@@ -179,25 +180,19 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
             <ImageUp className="h-5 w-5" />
           </button>
           {phase === 'failed' ? (
-            <button
-              type="button"
-              onClick={reset}
-              className="glass-accent-violet flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
-            >
+            <SubmitButton label="Try again" onClick={reset}>
               <RotateCcw className="h-4 w-4" />
               <span>Try Again</span>
-            </button>
+            </SubmitButton>
           ) : (
-            <button
-              type="button"
+            <SubmitButton
+              label="Capture label"
               onClick={capture}
               disabled={camera.status !== 'live' || phase === 'reading'}
-              aria-label="Capture label"
-              className="glass-accent-violet flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
-            >
+              >
               <Aperture className="h-4.5 w-4.5" />
               <span>Capture</span>
-            </button>
+            </SubmitButton>
           )}
           <span aria-hidden="true" />
         </div>

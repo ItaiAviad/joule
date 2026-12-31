@@ -1,100 +1,41 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, Sliders } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
 import { APP_CONFIG } from '@/config/app';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
-import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
+import {
+  NUTRIENT_SECTION_ORDER,
+  TRACKABLE_NUTRIENTS,
+  nutrientTarget,
+  type TrackableNutrientKey,
+} from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
-import { MacroBar } from '@/components/ui/MacroBar';
-import { CalorieSummary } from '@/components/ui/CalorieSummary';
 import {
   NutrientBreakdownSheet,
   type SelectedNutrientInfo,
 } from './NutrientBreakdownSheet';
-import type { NutrientProfile } from '@/types/nutrition';
 
 interface NutrientsViewProps {
   focusNutrient?: TrackableNutrientKey | null;
-  onBack: () => void;
-  onEditTargets: () => void;
 }
 
-interface NutrientRowDef {
-  key: keyof NutrientProfile;
-  label: string;
-  unit: string;
-  refValue?: number; // Optional general label reference for subtle bar context
-}
+const NUTRIENT_SECTIONS = NUTRIENT_SECTION_ORDER.map((title) => ({
+  title,
+  defaultOpen: title === 'Carbs & Lipids' || title === 'Minerals & Electrolytes',
+  items: TRACKABLE_NUTRIENTS.filter((n) => n.section === title),
+}));
 
-interface NutrientSectionDef {
-  id: string;
-  title: string;
-  defaultOpen: boolean;
-  items: NutrientRowDef[];
-}
-
-const NUTRIENT_SECTIONS: NutrientSectionDef[] = [
-  {
-    id: 'carbs_fats',
-    title: 'Carbs & Lipids',
-    defaultOpen: true,
-    items: [
-      { key: 'fiber', label: 'Dietary Fiber', unit: 'g' },
-      { key: 'sugar', label: 'Total Sugars', unit: 'g' },
-      { key: 'addedSugar', label: 'Added Sugars', unit: 'g' },
-      { key: 'saturatedFat', label: 'Saturated Fat', unit: 'g', refValue: 20 },
-      { key: 'monounsaturatedFat', label: 'Monounsaturated Fat', unit: 'g' },
-      { key: 'polyunsaturatedFat', label: 'Polyunsaturated Fat', unit: 'g' },
-      { key: 'transFat', label: 'Trans Fat', unit: 'g' },
-      { key: 'cholesterol', label: 'Cholesterol', unit: 'mg', refValue: 300 },
-    ],
-  },
-  {
-    id: 'minerals',
-    title: 'Minerals & Electrolytes',
-    defaultOpen: true,
-    items: [
-      { key: 'sodium', label: 'Sodium', unit: 'mg', refValue: 2300 },
-      { key: 'potassium', label: 'Potassium', unit: 'mg', refValue: 3400 },
-      { key: 'calcium', label: 'Calcium', unit: 'mg', refValue: 1000 },
-      { key: 'iron', label: 'Iron', unit: 'mg', refValue: 18 },
-      { key: 'magnesium', label: 'Magnesium', unit: 'mg', refValue: 400 },
-      { key: 'zinc', label: 'Zinc', unit: 'mg', refValue: 11 },
-    ],
-  },
-  {
-    id: 'vitamins',
-    title: 'Vitamins',
-    defaultOpen: false,
-    items: [
-      { key: 'vitaminD', label: 'Vitamin D', unit: 'mcg', refValue: 15 },
-      { key: 'vitaminC', label: 'Vitamin C', unit: 'mg', refValue: 90 },
-      { key: 'vitaminA', label: 'Vitamin A', unit: 'mcg', refValue: 900 },
-      { key: 'vitaminB12', label: 'Vitamin B12', unit: 'mcg', refValue: 2.4 },
-      { key: 'folate', label: 'Folate', unit: 'mcg', refValue: 400 },
-    ],
-  },
-  {
-    id: 'other',
-    title: 'Other',
-    defaultOpen: false,
-    items: [
-      { key: 'caffeine', label: 'Caffeine', unit: 'mg', refValue: 400 },
-      { key: 'alcohol', label: 'Alcohol', unit: 'g' },
-    ],
-  },
-];
-
-export function NutrientsView({ focusNutrient, onBack, onEditTargets }: NutrientsViewProps) {
-  const { foodLogs, selectedDate, targets } = useAppStore();
-  const [hideZero, setHideZero] = useState(false);
+export function NutrientsView({ focusNutrient }: NutrientsViewProps) {
+  const { foodLogs, selectedDate, targets, profile } = useAppStore();
+  const hideZero = profile.hideZeroNutrients !== false;
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
-    const initial = Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.id, s.defaultOpen]));
+    const initial = Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.title, s.defaultOpen]));
     if (focusNutrient) {
       const match = NUTRIENT_SECTIONS.find((s) => s.items.some((it) => it.key === focusNutrient));
-      if (match) initial[match.id] = true;
+      if (match) initial[match.title] = true;
     }
     return initial;
   });
@@ -103,9 +44,8 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
     if (!focusNutrient) return;
     const match = NUTRIENT_SECTIONS.find((s) => s.items.some((it) => it.key === focusNutrient));
     if (match) {
-      setOpenSections((prev) => ({ ...prev, [match.id]: true }));
+      setOpenSections((prev) => ({ ...prev, [match.title]: true }));
     }
-    setHideZero(false);
     setHighlightedKey(focusNutrient);
 
     const scrollTimer = window.setTimeout(() => {
@@ -123,6 +63,14 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
   const totals = sumLogEntries(dayLogs);
   const accents = APP_CONFIG.theme.accents;
 
+  // Hiding zeros also hides a section that has nothing left to show
+  const sections = NUTRIENT_SECTIONS.map((sec) => ({
+    ...sec,
+    rows: sec.items
+      .map((it) => ({ ...it, val: totals[it.key] ?? 0, target: nutrientTarget(targets, it.key) }))
+      .filter((it) => !hideZero || it.val > 0 || it.key === focusNutrient),
+  })).filter((sec) => sec.rows.length > 0);
+
   const toggleSection = (id: string) => {
     haptics.tap();
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -130,115 +78,28 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
 
   return (
     <div className="space-y-4">
-      {/* Clean minimal header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onBack();
-            }}
-            aria-label="Back"
-            className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <h1 className="text-sm font-semibold text-white">Macros &amp; Nutrients</h1>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            onEditTargets();
-          }}
-          className="glass-btn flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
-        >
-          <Sliders className="h-3.5 w-3.5" />
-          <span>Targets</span>
-        </button>
-      </div>
-
-      {/* Primary Macros Card */}
-      <div className="surface-card space-y-4 rounded-2xl p-4">
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            setSelectedNutrient({
-              key: 'calories',
-              label: 'Calories',
-              unit: 'kcal',
-              color: accents.calories,
-              target: targets.calories,
-            });
-          }}
-          className="block w-full text-left active:scale-[0.99]"
-        >
-          <CalorieSummary value={totals.calories} target={targets.calories} color={accents.calories} />
-        </button>
-
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              { key: 'protein', label: 'Protein', value: totals.protein, target: targets.protein, color: accents.protein },
-              { key: 'carbs', label: 'Carbs', value: totals.carbs, target: targets.carbs, color: accents.carbs },
-              { key: 'fat', label: 'Fat', value: totals.fat, target: targets.fat, color: accents.fat },
-              { key: 'fiber', label: 'Fiber', value: totals.fiber, target: targets.fiber, color: accents.fiber },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setSelectedNutrient({
-                  key: m.key,
-                  label: m.label,
-                  unit: 'g',
-                  color: m.color,
-                  target: m.target,
-                });
-              }}
-              className="glass-tile rounded-xl p-2.5 text-left active:scale-[0.98]"
-            >
-              <MacroBar label={m.label} value={m.value} target={m.target} color={m.color} stacked />
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Calories and macros: each tile opens its breakdown */}
+      <MacroTiles
+        calories={totals.calories}
+        calorieTarget={targets.calories}
+        tiles={macroTiles(totals, targets)}
+        onSelect={setSelectedNutrient}
+      />
 
       {/* Modular Collapsible Nutrient Sections */}
-      <div className="flex items-center justify-between px-1">
-        <span className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
-          Label Nutrients
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            setHideZero((v) => !v);
-          }}
-          className="text-[0.76rem] font-medium text-[#5B8DEF]"
-        >
-          {hideZero ? 'Show all' : 'Hide 0 values'}
-        </button>
-      </div>
-
       <div className="space-y-2.5">
-        {NUTRIENT_SECTIONS.map((sec) => {
-          const isOpen = Boolean(openSections[sec.id]);
-          const rows = sec.items
-            .map((it) => ({ ...it, val: totals[it.key] ?? 0 }))
-            .filter((it) => (!hideZero ? true : it.val > 0));
+        {sections.length === 0 && (
+          <div className="surface-card rounded-2xl px-4 py-3 text-xs text-zinc-500">No nutrients logged</div>
+        )}
+        {sections.map(({ rows, ...sec }) => {
+          const isOpen = Boolean(openSections[sec.title]);
           const nonZeroCount = sec.items.filter((it) => (totals[it.key] ?? 0) > 0).length;
 
           return (
-            <div key={sec.id} className="surface-card overflow-hidden rounded-2xl">
+            <div key={sec.title} className="surface-card overflow-hidden rounded-2xl">
               <button
                 type="button"
-                onClick={() => toggleSection(sec.id)}
+                onClick={() => toggleSection(sec.title)}
                 className="flex w-full items-center justify-between px-4 py-3 text-left transition active:bg-white/[0.02]"
               >
                 <div className="flex items-center gap-2">
@@ -249,53 +110,47 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
                     </span>
                   )}
                 </div>
-                {isOpen ? (
-                  <ChevronDown className="h-4 w-4 text-zinc-500" />
-                ) : (
-                  <ChevronRight className="h-4 w-4 text-zinc-500" />
-                )}
+                <ChevronDown
+                  className={`h-4 w-4 text-zinc-500 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {isOpen && (
                 <div className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
-                  {rows.length === 0 ? (
-                    <div className="px-4 py-3 text-xs text-zinc-500">None logged today</div>
-                  ) : (
-                    rows.map((r) => (
-                      <button
-                        key={r.key}
-                        data-nutrient-key={r.key}
-                        type="button"
-                        onClick={() => {
-                          haptics.tap();
-                          setSelectedNutrient({
-                            key: r.key,
-                            label: r.label,
-                            unit: r.unit,
-                            color: accents.fiber,
-                            target: r.key === 'fiber' ? targets.fiber : r.refValue,
-                          });
-                        }}
-                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors active:bg-white/[0.04] hover:bg-white/[0.03] ${
-                          highlightedKey === r.key ? 'bg-[#7C6CF6]/20' : ''
-                        }`}
-                      >
-                        <span className="text-xs text-zinc-300">{r.label}</span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="tabular text-xs font-semibold text-white">
-                            {r.val}
-                            <span className="ml-0.5 font-normal text-zinc-500">{r.unit}</span>
-                            {r.refValue && (
-                              <span className="ml-1.5 font-normal text-zinc-600">
-                                / {r.refValue}
-                              </span>
-                            )}
-                          </span>
-                          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                  {rows.map((r) => (
+                    <button
+                      key={r.key}
+                      data-nutrient-key={r.key}
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        setSelectedNutrient({
+                          key: r.key,
+                          label: r.label,
+                          unit: r.unit,
+                          color: accents.fiber,
+                          target: r.target,
+                        });
+                      }}
+                      className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors active:bg-white/[0.04] hover:bg-white/[0.03] ${
+                        highlightedKey === r.key ? 'bg-accent/20' : ''
+                      }`}
+                    >
+                      <span className="text-xs text-zinc-300">{r.label}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="tabular text-xs font-semibold text-white">
+                          {r.val}
+                          <span className="ml-0.5 font-normal text-zinc-500">{r.unit}</span>
+                          {r.target && (
+                            <span className="ml-1.5 font-normal text-zinc-600">
+                              / {r.target}
+                            </span>
+                          )}
                         </span>
-                      </button>
-                    ))
-                  )}
+                        <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -306,7 +161,6 @@ export function NutrientsView({ focusNutrient, onBack, onEditTargets }: Nutrient
       <NutrientBreakdownSheet
         nutrient={selectedNutrient}
         dayLogs={dayLogs}
-        dateLabel={selectedDate}
         onClose={() => setSelectedNutrient(null)}
       />
     </div>

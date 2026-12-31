@@ -1,5 +1,8 @@
-import { Check, Plus, PlusCircle, RotateCcw, Scale, ScanBarcode, Zap } from 'lucide-react';
+import { Plus, PlusCircle, RotateCcw, Scale, ScanBarcode, Zap } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
+import { ToggleRow } from '@/components/ui/ToggleRow';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Segmented } from '@/components/ui/Segmented';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -13,11 +16,11 @@ const QUICK_ACTION_OPTIONS: {
   icon: typeof ScanBarcode;
   iconColor: string;
 }[] = [
-  { id: 'barcode', label: 'Scan', icon: ScanBarcode, iconColor: 'text-[#C4B5FD]' },
+  { id: 'barcode', label: 'Scan', icon: ScanBarcode, iconColor: 'text-accent-pale' },
   { id: 'search', label: 'Search', icon: Plus, iconColor: 'text-[#7DD3FC]' },
   { id: 'quick_add', label: 'Quick Add', icon: Zap, iconColor: 'text-[#FCD34D]' },
   { id: 'custom_food', label: 'New Food', icon: PlusCircle, iconColor: 'text-[#38BDF8]' },
-  { id: 'weigh_in', label: 'Weigh-in', icon: Scale, iconColor: 'text-[#A78BFA]' },
+  { id: 'weigh_in', label: 'Weigh-in', icon: Scale, iconColor: 'text-accent-soft' },
 ];
 
 export function QuickActionsPickerSheet({
@@ -40,23 +43,20 @@ export function QuickActionsPickerSheet({
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Quick Actions">
+    <BottomSheet open={open} onClose={onClose}>
       <div className="space-y-4 pb-2">
         <div className="flex items-center justify-between">
           <span className="tabular text-xs font-medium text-zinc-400">
             {selected.length} / 4
           </span>
-          <button
-            type="button"
+          <IconButton
+            icon={<RotateCcw className="h-3.5 w-3.5" />}
+            label="Reset quick actions"
             onClick={() => {
               haptics.tap();
               void updateProfile({ pinnedQuickActions: [...DEFAULT_QUICK_ACTIONS] });
             }}
-            aria-label="Reset quick actions"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2B3144] text-zinc-300 active:scale-95 hover:text-white"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -72,8 +72,8 @@ export function QuickActionsPickerSheet({
                 onClick={() => toggle(opt.id)}
                 className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors active:scale-95 disabled:opacity-35 ${
                   active
-                    ? 'bg-[#7C6CF6] text-white'
-                    : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
+                    ? 'glass-pill-violet'
+                    : 'glass-btn text-zinc-300'
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? 'text-white' : opt.iconColor}`} />
@@ -82,28 +82,16 @@ export function QuickActionsPickerSheet({
             );
           })}
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            onClose();
-          }}
-          aria-label="Done"
-          className="glass-accent-violet flex h-11 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
       </div>
     </BottomSheet>
   );
 }
 
 const LOG_LIMIT_OPTIONS = [
-  { value: 3, label: '3' },
-  { value: 5, label: '5' },
-  { value: 8, label: '8' },
-  { value: 0, label: 'All' },
+  { id: 3, label: '3' },
+  { id: 5, label: '5' },
+  { id: 8, label: '8' },
+  { id: 0, label: 'All' },
 ] as const;
 
 export function TodaysLogOptionsSheet({
@@ -118,65 +106,27 @@ export function TodaysLogOptionsSheet({
   const showMacros = profile.todaysLogShowMacros ?? false;
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Today's Log">
+    <BottomSheet open={open} onClose={onClose}>
       <div className="space-y-4 pb-2">
         <div className="space-y-2">
-          <div className="text-[0.76rem] font-semibold tracking-wider text-zinc-500 uppercase">
+          <div className="section-label">
             Items Shown
           </div>
-          <div className="grid grid-cols-4 gap-2">
-            {LOG_LIMIT_OPTIONS.map((opt) => {
-              const active = limit === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    void updateProfile({ todaysLogLimit: opt.value });
-                  }}
-                  className={`tabular h-10 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${
-                    active
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-[#31374B] text-zinc-300 hover:bg-[#31374B]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <Segmented
+            label="Items shown"
+            options={LOG_LIMIT_OPTIONS}
+            value={limit}
+            onChange={(n) => void updateProfile({ todaysLogLimit: n })}
+          />
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            void updateProfile({ todaysLogShowMacros: !showMacros });
-          }}
-          className="flex h-12 w-full items-center justify-between rounded-xl bg-[#31374B] px-4 text-xs font-semibold text-zinc-200 active:scale-[0.99]"
-        >
-          <span>Show Macros (P · C · F)</span>
-          <span
-            className={`rounded-lg px-2.5 py-1 text-[0.76rem] font-semibold ${
-              showMacros ? 'bg-[#7C6CF6] text-white' : 'bg-white/[0.06] text-zinc-400'
-            }`}
-          >
-            {showMacros ? 'On' : 'Off'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            onClose();
-          }}
-          aria-label="Done"
-          className="glass-accent-violet flex h-11 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
+        <div className="surface-card rounded-2xl">
+          <ToggleRow
+            label="Show macros"
+            checked={showMacros}
+            onChange={(v) => void updateProfile({ todaysLogShowMacros: v })}
+          />
+        </div>
       </div>
     </BottomSheet>
   );

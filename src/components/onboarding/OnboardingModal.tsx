@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
-import { computeFormulaTdee, resolveDailySteps } from '@/core/tdee';
-import { toDateKey } from '@/core/dates';
+import { SubmitButton } from '@/components/ui/SubmitButton';
+import { Segmented } from '@/components/ui/Segmented';
 import {
   cmToFeetInches,
   feetInchesToCm,
-  fromKg,
-  toKg,
   type UnitSystem,
 } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
-import { ActivityControls } from '@/components/body/ActivityControls';
 import type { BiologicalSex } from '@/types/biometric';
 
 interface OnboardingModalProps {
@@ -23,10 +19,10 @@ interface OnboardingModalProps {
 
 /**
  * Fully optional, skippable body profile setup.
- * User can skip immediately, fill only what they want, or return anytime in Settings.
+ * Holds only facts that live nowhere else: weight, body fat and activity belong to the Body page.
  */
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
-  const { profile, updateProfile, upsertWeightEntry } = useAppStore();
+  const { profile, updateProfile } = useAppStore();
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile.unitSystem ?? 'metric');
   const [sex, setSex] = useState<BiologicalSex>(profile.sex ?? 'male');
   const [birthDate, setBirthDate] = useState(profile.birthDate ?? '');
@@ -37,10 +33,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   const [heightIn, setHeightIn] = useState(() =>
     profile.heightCm ? String(cmToFeetInches(profile.heightCm).inches) : ''
   );
-  const [weight, setWeight] = useState('');
-  const [bf, setBf] = useState(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
-  const [dailySteps, setDailySteps] = useState<number>(() => resolveDailySteps(profile));
-  const [workoutsPerWeek, setWorkoutsPerWeek] = useState<number>(profile.workoutsPerWeek ?? 3);
 
   useEffect(() => {
     if (!open) return;
@@ -57,30 +49,19 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       setHeightFt('');
       setHeightIn('');
     }
-    setWeight('');
-    setBf(profile.bodyFatPercent ? String(profile.bodyFatPercent) : '');
-    setDailySteps(resolveDailySteps(profile));
-    setWorkoutsPerWeek(profile.workoutsPerWeek ?? 3);
   }, [open, profile]);
 
   const switchUnitSystem = (next: UnitSystem) => {
     if (next === unitSystem) return;
-    haptics.tap();
     if (next === 'imperial') {
       if (heightCm && Number(heightCm) > 0) {
         const fi = cmToFeetInches(Number(heightCm));
         setHeightFt(String(fi.feet));
         setHeightIn(String(fi.inches));
       }
-      if (weight && Number(weight) > 0) {
-        setWeight(String(fromKg(Number(weight), 'lb')));
-      }
     } else {
       if (heightFt || heightIn) {
         setHeightCm(String(feetInchesToCm(Number(heightFt) || 0, Number(heightIn) || 0)));
-      }
-      if (weight && Number(weight) > 0) {
-        setWeight(String(fromKg(toKg(Number(weight), 'lb'), 'kg')));
       }
     }
     setUnitSystem(next);
@@ -95,26 +76,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         ? Number(heightCm)
         : undefined;
 
-  const resolvedWeightKg =
-    weight && Number(weight) > 0
-      ? unitSystem === 'imperial'
-        ? toKg(Number(weight), 'lb')
-        : Number(weight)
-      : undefined;
-
-  const previewTdee = computeFormulaTdee(
-    {
-      ...profile,
-      sex,
-      birthDate: birthDate || undefined,
-      heightCm: resolvedHeightCm,
-      bodyFatPercent: bf ? Number(bf) : undefined,
-      dailySteps,
-      workoutsPerWeek,
-    },
-    resolvedWeightKg
-  );
-
   const handleSkip = async () => {
     haptics.tap();
     await updateProfile({ onboardingDismissed: true });
@@ -123,31 +84,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
 
   const handleSave = async () => {
     haptics.success();
-    const bfNum = bf ? Number(bf) : undefined;
-    const validBf = bfNum && bfNum >= 3 && bfNum <= 60 ? bfNum : undefined;
-
     await updateProfile({
       unitSystem,
       weightUnit: unitSystem === 'imperial' ? 'lb' : 'kg',
       sex,
       birthDate: birthDate || undefined,
       heightCm: resolvedHeightCm,
-      bodyFatPercent: validBf,
-      dailySteps,
-      workoutsPerWeek,
       onboardingDismissed: true,
     });
-
-    if (resolvedWeightKg && resolvedWeightKg >= 25 && resolvedWeightKg <= 350) {
-      const today = toDateKey();
-      await upsertWeightEntry({
-        id: `w_${today}`,
-        date: today,
-        weightKg: Math.round(resolvedWeightKg * 100) / 100,
-        bodyFatPercent: validBf,
-        createdAt: new Date().toISOString(),
-      });
-    }
 
     onClose();
   };
@@ -160,7 +104,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       open={open}
       onClose={() => void handleSkip()}
       size="tall"
-      title="Body Profile"
+      title={profile.onboardingDismissed ? undefined : 'Profile'}
       headerRight={
         !profile.onboardingDismissed ? (
           <button
@@ -172,46 +116,31 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           </button>
         ) : undefined
       }
+      footer={
+        <SubmitButton label="Save profile" onClick={() => void handleSave()} />
+      }
     >
       <div className="space-y-3.5 pb-2">
         {/* Sex + Units segmented controls */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="glass-tile grid grid-cols-2 gap-1 rounded-2xl p-1">
-            {(['male', 'female'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSex(s);
-                }}
-                className={`h-9 rounded-xl text-xs font-semibold capitalize active:scale-95 ${
-                  sex === s ? 'glass-pill-violet' : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <div className="glass-tile grid grid-cols-2 gap-1 rounded-2xl p-1">
-            {(
-              [
-                { id: 'metric', label: 'Metric' },
-                { id: 'imperial', label: 'Imperial' },
-              ] as const
-            ).map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                onClick={() => switchUnitSystem(u.id)}
-                className={`h-9 rounded-xl text-xs font-semibold active:scale-95 ${
-                  unitSystem === u.id ? 'glass-pill-violet' : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {u.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Sex"
+            options={[
+              { id: 'male', label: 'Male' },
+              { id: 'female', label: 'Female' },
+            ]}
+            value={sex}
+            onChange={setSex}
+          />
+          <Segmented
+            label="Units"
+            options={[
+              { id: 'metric', label: 'Metric' },
+              { id: 'imperial', label: 'Imperial' },
+            ]}
+            value={unitSystem}
+            onChange={switchUnitSystem}
+          />
         </div>
 
         {/* Date of Birth */}
@@ -225,8 +154,8 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           hideSteppers
         />
 
-        {/* Height, Weight, BF% with subtle inline unit indicators */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Height with subtle inline unit indicators */}
+        <div>
           {unitSystem === 'metric' ? (
             <div className="relative">
               <input
@@ -281,85 +210,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
               </div>
             </div>
           )}
-
-          <div className="relative">
-            <input
-              type="number"
-              step="0.1"
-              inputMode="decimal"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-              placeholder="Weight"
-              className={`${inputCls} ${weight ? 'pr-10' : 'pr-14'}`}
-            />
-            {weight ? (
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-400">
-                {unitSystem === 'imperial' ? 'lb' : 'kg'}
-              </span>
-            ) : (
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-                optional
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="relative">
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={bf}
-            onChange={(e) => setBf(e.target.value)}
-            placeholder="Body Fat"
-            className={`${inputCls} ${bf ? 'pr-9' : 'pr-16'}`}
-          />
-          {bf ? (
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-400">
-              %
-            </span>
-          ) : (
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-              optional
-            </span>
-          )}
-        </div>
-
-        <ActivityControls
-          steps={dailySteps}
-          workouts={workoutsPerWeek}
-          onChangeSteps={setDailySteps}
-          onChangeWorkouts={setWorkoutsPerWeek}
-          accent="violet"
-        />
-
-        {previewTdee && (
-          <div className="surface-elevated flex items-center justify-between rounded-2xl px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-violet-400" />
-              <div>
-                <div className="text-xs font-medium text-zinc-200">Formula TDEE</div>
-                <div className="tabular text-[0.76rem] text-zinc-500">
-                  BMR {previewTdee.bmr} + NEAT {previewTdee.neat} + EAT {previewTdee.eat} + TEF{' '}
-                  {previewTdee.tef}
-                </div>
-              </div>
-            </div>
-            <span className="tabular text-lg font-semibold text-white">
-              {previewTdee.total}
-            </span>
-          </div>
-        )}
-
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            aria-label="Done"
-            className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
-          >
-            <Check className="h-5 w-5 stroke-[2.6]" />
-          </button>
         </div>
       </div>
     </BottomSheet>

@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Plus, ScanBarcode, ScanText, Trash2 } from 'lucide-react';
+import { SubmitButton } from '@/components/ui/SubmitButton';
+import { Segmented } from '@/components/ui/Segmented';
+import {
+  ChevronDown,
+  Plus,
+  ScanBarcode,
+  ScanText,
+  Trash2,
+} from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { cleanBarcode, sameBarcode } from '@/core/barcode';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
@@ -250,7 +259,7 @@ export function CustomFoodSheet({
 
   const inputCls =
     'glass-input w-full rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-zinc-500';
-  const scannedCls = 'ring-1 ring-[#A78BFA]/70';
+  const scannedCls = 'ring-1 ring-accent-soft/70';
   const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
   const boundFromMiss = !initialFood && Boolean(initialBarcode);
 
@@ -287,48 +296,32 @@ export function CustomFoodSheet({
       onClose={onClose}
       size="tall"
       keepMounted
-      title={initialFood ? 'Edit Food' : 'New Food'}
-      subtitle={
-        initialFood && !isStoredCustom ? 'Saved as your own copy' : undefined
-      }
-      headerRight={
-        initialFood && isStoredCustom ? (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.delete();
-              void deleteCustomFood(initialFood.id);
-              onClose();
-            }}
-            aria-label="Delete food"
-            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        ) : undefined
-      }
+      title={initialFood && !isStoredCustom ? 'Saved as your own copy' : undefined}
       tall
       footer={
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={!canSubmit}
+        <div className="flex gap-2.5">
+          {initialFood && isStoredCustom && (
+            <FooterIconButton
+              icon={<Trash2 />}
+              label="Delete food"
+              tone="rose"
+              onClick={() => {
+                haptics.delete();
+                void deleteCustomFood(initialFood.id);
+                onClose();
+              }}
+            />
+          )}
+          <SubmitButton
+            label="Save food"
             onClick={() => void handleAction(false)}
-            aria-label="Save food"
-            className="glass-btn flex h-12 items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
-          >
-            <Check className="h-5 w-5 stroke-[2.6]" />
-          </button>
-          <button
-            type="button"
             disabled={!canSubmit}
-            onClick={() => void handleAction(true)}
-            aria-label="Log food"
-            className="glass-accent-violet flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
-          >
+            tone="secondary"
+          />
+          <SubmitButton label="Log food" onClick={() => void handleAction(true)} disabled={!canSubmit}>
             <Plus className="h-4 w-4 stroke-[2.5]" />
             <span>Log</span>
-          </button>
+            </SubmitButton>
         </div>
       }
     >
@@ -342,7 +335,7 @@ export function CustomFoodSheet({
           }}
           className="glass-tile-violet flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left active:scale-[0.99]"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#D4CCFF]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-light">
             <ScanText className="h-4.5 w-4.5" />
           </span>
           <span className="min-w-0 flex-1">
@@ -402,7 +395,7 @@ export function CustomFoodSheet({
               }}
               aria-label="Scan barcode"
               title="Scan barcode"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-[#C4B5FD] active:scale-95 hover:bg-[#2B2540]"
+              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-accent-pale active:scale-95 hover:bg-[#2B2540]"
             >
               <ScanBarcode className="h-4 w-4" />
             </button>
@@ -434,28 +427,15 @@ export function CustomFoodSheet({
         </div>
 
         {/* Nutrition entry basis toggle */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white/[0.04] p-1">
-          {(
-            [
-              { id: 'per100g', label: 'Per 100g' },
-              { id: 'perServing', label: 'Per Serving' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setBasis(opt.id);
-              }}
-              className={`rounded-lg py-2 text-xs font-semibold ${
-                basis === opt.id ? 'bg-white/15 text-white' : 'text-zinc-400'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Nutrition values"
+          options={[
+            { id: 'per100g', label: 'Per 100g' },
+            { id: 'perServing', label: 'Per Serving' },
+          ]}
+          value={basis}
+          onChange={setBasis}
+        />
 
         {/* Core macros */}
         <div className="grid grid-cols-2 gap-2">{CORE_FIELDS.map(numberInput)}</div>
@@ -471,11 +451,9 @@ export function CustomFoodSheet({
             className="flex h-11 w-full items-center justify-between px-3.5 text-xs font-semibold text-zinc-300"
           >
             <span>More Nutrients</span>
-            {showMore ? (
-              <ChevronUp className="h-4 w-4 text-zinc-500" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-zinc-500" />
-            )}
+            <ChevronDown
+              className={`h-4 w-4 text-zinc-500 transition-transform duration-150 ${showMore ? 'rotate-180' : ''}`}
+            />
           </button>
 
           {showMore && (

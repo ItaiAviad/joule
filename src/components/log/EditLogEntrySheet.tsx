@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Trash2 } from 'lucide-react';
+import { Copy, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { displayAmount, scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { LabeledInput } from '@/components/ui/LabeledInput';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { selectInputSilently } from '@/components/ui/inputSelect';
@@ -53,7 +56,7 @@ function derivePer100g(entry: FoodLogEntry): NutrientProfile {
 }
 
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
-  const { addFoodLog, deleteFoodLog, copyFoodLogsToDate } = useAppStore();
+  const { addFoodLog, rememberPortion, deleteFoodLog, copyFoodLogsToDate } = useAppStore();
   // Keep last entry mounted during BottomSheet exit animation so AnimatePresence runs smoothly
   const lastEntryRef = useRef<FoodLogEntry | null>(null);
   if (entry) lastEntryRef.current = entry;
@@ -131,6 +134,15 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       nutrients: preview,
     };
     await addFoodLog(updated);
+    // A corrected amount becomes the one offered next time
+    if (!isQuick && updated.grams !== activeEntry.grams) {
+      await rememberPortion(updated.foodId, {
+        amount: numericAmount,
+        unitKey: `std:${activeUnit.id}`,
+        label: updated.servingLabel,
+        grams: updated.grams,
+      });
+    }
     onClose();
   };
 
@@ -156,37 +168,12 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       keepMounted
       title={activeEntry.foodName}
       subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
-      headerRight={
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => void handleDuplicate()}
-            aria-label="Duplicate entry"
-            title="Duplicate"
-            className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-          >
-            <Copy className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleDelete()}
-            aria-label="Delete entry"
-            title="Delete"
-            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      }
       footer={
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          aria-label="Save entry"
-          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
+        <div className="flex gap-2.5">
+          <FooterIconButton icon={<Trash2 />} label="Delete entry" tone="rose" onClick={() => void handleDelete()} />
+          <SubmitButton label="Save entry" onClick={() => void handleSave()} />
+          <FooterIconButton icon={<Copy />} label="Duplicate entry" onClick={() => void handleDuplicate()} />
+        </div>
       }
     >
       <div className="space-y-3.5">
@@ -216,60 +203,11 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[0.7rem] text-zinc-500 uppercase">Calories</label>
-              <input
-                type="number"
-                value={qCal}
-                onFocus={(e) => selectInputSilently(e.currentTarget)}
-                onChange={(e) => setQCal(e.target.value)}
-                className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="text-[0.7rem] text-zinc-500 uppercase">Protein (g)</label>
-              <input
-                type="number"
-                step="0.5"
-                value={qP}
-                onFocus={(e) => selectInputSilently(e.currentTarget)}
-                onChange={(e) => setQP(e.target.value)}
-                className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="text-[0.7rem] text-zinc-500 uppercase">Carbs (g)</label>
-              <input
-                type="number"
-                step="0.5"
-                value={qC}
-                onFocus={(e) => selectInputSilently(e.currentTarget)}
-                onChange={(e) => setQC(e.target.value)}
-                className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="text-[0.7rem] text-zinc-500 uppercase">Fat (g)</label>
-              <input
-                type="number"
-                step="0.5"
-                value={qF}
-                onFocus={(e) => selectInputSilently(e.currentTarget)}
-                onChange={(e) => setQF(e.target.value)}
-                className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="text-[0.7rem] text-zinc-500 uppercase">Fiber (g)</label>
-              <input
-                type="number"
-                step="0.5"
-                value={qFib}
-                onFocus={(e) => selectInputSilently(e.currentTarget)}
-                onChange={(e) => setQFib(e.target.value)}
-                className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
-              />
-            </div>
+            <LabeledInput label="Calories" value={qCal} onChange={setQCal} />
+            <LabeledInput label="Protein (g)" step="0.5" value={qP} onChange={setQP} />
+            <LabeledInput label="Carbs (g)" step="0.5" value={qC} onChange={setQC} />
+            <LabeledInput label="Fat (g)" step="0.5" value={qF} onChange={setQF} />
+            <LabeledInput label="Fiber (g)" step="0.5" value={qFib} onChange={setQFib} />
           </div>
         ) : (
           <div className="flex items-center gap-2">

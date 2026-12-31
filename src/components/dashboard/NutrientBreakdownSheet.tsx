@@ -1,6 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { nutrientTint } from '@/components/ui/MacroTiles';
+import { IconButton } from '@/components/ui/IconButton';
+import { Segmented } from '@/components/ui/Segmented';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { useAppStore } from '@/store/useAppStore';
 import type { BreakdownTablePrefs } from '@/types/biometric';
@@ -19,11 +22,16 @@ export interface SelectedNutrientInfo {
 interface NutrientBreakdownSheetProps {
   nutrient: SelectedNutrientInfo | null;
   dayLogs: FoodLogEntry[];
-  dateLabel: string;
   onClose: () => void;
 }
 
 type SortMode = 'highest' | 'lowest' | 'time';
+
+const SORT_OPTIONS = [
+  { id: 'highest', label: 'Highest' },
+  { id: 'lowest', label: 'Lowest' },
+  { id: 'time', label: 'Time' },
+] as const;
 
 function formatAmount(val: number): string {
   if (val === 0) return '0';
@@ -34,7 +42,6 @@ function formatAmount(val: number): string {
 export function NutrientBreakdownSheet({
   nutrient,
   dayLogs,
-  dateLabel,
   onClose,
 }: NutrientBreakdownSheetProps) {
   const lastNutrientRef = useRef<SelectedNutrientInfo | null>(null);
@@ -48,7 +55,7 @@ export function NutrientBreakdownSheet({
 
   // Table display preferences (persisted with the profile)
   const prefs = profile.breakdownTablePrefs ?? {};
-  const showRank = prefs.showRank !== false;
+  const showRank = prefs.showRank === true;
   const showBars = prefs.showBars !== false;
   const showDetails = prefs.showDetails !== false;
   const groupRepeats = prefs.groupRepeats !== false;
@@ -109,31 +116,12 @@ export function NutrientBreakdownSheet({
       onClose={onClose}
       size="tall"
       expandable
-      title={activeNutrient?.label}
-      subtitle={`${dateLabel} · ${dayLogs.length} logged`}
-      headerRight={
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            setShowPrefs((v) => !v);
-          }}
-          aria-label="Table preferences"
-          aria-expanded={showPrefs}
-          title="Table preferences"
-          className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
-            showPrefs ? 'glass-pill-violet text-[#D4CCFF]' : 'glass-btn text-zinc-300 hover:text-white'
-          }`}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-        </button>
-      }
     >
       {activeNutrient && (
         <div className="space-y-4 pb-2">
           {/* Summary Banner */}
           <div
-            className={`glass-tile grid rounded-2xl ${
+            className={`${nutrientTint(activeNutrient.key)} grid rounded-2xl ${
               activeNutrient.target && activeNutrient.target > 0
                 ? 'grid-cols-2 divide-x divide-white/[0.07]'
                 : 'grid-cols-1'
@@ -141,7 +129,7 @@ export function NutrientBreakdownSheet({
           >
             <div className="px-4 py-3">
               <div className="text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
-                Today
+                {activeNutrient.label}
               </div>
               <div className="tabular mt-1 text-xl leading-tight font-semibold text-white">
                 {formatAmount(total)}
@@ -167,6 +155,26 @@ export function NutrientBreakdownSheet({
                 </div>
               </div>
             )}
+          </div>
+
+          <div className="flex gap-2">
+            <Segmented
+              label="Sort foods"
+              options={SORT_OPTIONS}
+              value={sortMode}
+              onChange={setSortMode}
+              className="min-w-0 flex-1"
+            />
+            <IconButton
+              icon={<SlidersHorizontal className="h-4 w-4" />}
+              label="Table preferences"
+              size="lg"
+              active={showPrefs}
+              onClick={() => {
+                haptics.tap();
+                setShowPrefs((v) => !v);
+              }}
+            />
           </div>
 
           {/* Table display preferences */}
@@ -198,58 +206,6 @@ export function NutrientBreakdownSheet({
               />
             </div>
           )}
-
-          {/* Sort Controls: Highest / Lowest / Time */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex gap-1.5">
-              {(
-                [
-                  { id: 'highest', label: 'Highest', icon: ArrowDownWideNarrow },
-                  { id: 'lowest', label: 'Lowest', icon: ArrowUpNarrowWide },
-                  { id: 'time', label: 'Time', icon: Clock },
-                ] as const
-              ).map((opt) => {
-                const Icon = opt.icon;
-                const active = sortMode === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-label={`Sort by ${opt.label.toLowerCase()}`}
-                    title={opt.label}
-                    onClick={() => {
-                      haptics.tap();
-                      setSortMode(opt.id);
-                    }}
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
-                      active
-                        ? 'glass-pill-violet text-[#D4CCFF]'
-                        : 'glass-btn text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </button>
-                );
-              })}
-            </div>
-
-            {zeroCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setShowZeroItems((v) => !v);
-                }}
-                className={`rounded-xl px-2.5 py-1.5 text-[0.74rem] font-medium active:scale-95 ${
-                  showZeroItems
-                    ? 'glass-pill-violet text-[#D4CCFF]'
-                    : 'glass-btn text-zinc-300 hover:text-white'
-                }`}
-              >
-                {showZeroItems ? 'Hide 0s' : `+${zeroCount} zero`}
-              </button>
-            )}
-          </div>
 
           {/* Contributor Table */}
           {rows.length === 0 ? (
@@ -345,6 +301,23 @@ export function NutrientBreakdownSheet({
                 })}
               </div>
             </div>
+          )}
+
+          {zeroCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                setShowZeroItems((v) => !v);
+              }}
+              className={`mx-auto block h-9 rounded-xl px-3 text-xs font-medium active:scale-95 ${
+                showZeroItems
+                  ? 'glass-pill-violet text-accent-light'
+                  : 'glass-btn text-zinc-300 hover:text-white'
+              }`}
+            >
+              {showZeroItems ? 'Hide zeros' : `Show ${zeroCount} with 0 ${activeNutrient.unit}`}
+            </button>
           )}
         </div>
       )}

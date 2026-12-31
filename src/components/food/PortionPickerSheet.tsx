@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { displayAmount, scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, type MeasurementUnitId } from '@/core/units';
 import { currentTimeSlot } from '@/core/dates';
-import { portionLabel, resolveQuickPortion } from '@/core/portions';
+import { lastPortionsByFood, portionLabel, resolveQuickPortion } from '@/core/portions';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { selectInputSilently } from '@/components/ui/inputSelect';
@@ -44,8 +46,9 @@ export function PortionPickerSheet({
 }: PortionPickerSheetProps) {
   const { selectedDate, foodLogs, lastPortions, addFoodLog, cacheFood, rememberPortion } =
     useAppStore();
-  const lastPortionsRef = useRef(lastPortions);
-  lastPortionsRef.current = lastPortions;
+  // Read through a ref: a new log must not reset the amount while the sheet is open
+  const historyRef = useRef({ foodLogs, lastPortions });
+  historyRef.current = { foodLogs, lastPortions };
   const lastFoodRef = useRef<FoodItem | null>(null);
   if (food) lastFoodRef.current = food;
   const activeFood = food ?? lastFoodRef.current;
@@ -55,11 +58,6 @@ export function PortionPickerSheet({
   const [logDate, setLogDate] = useState<string>(selectedDate);
   const [hour, setHour] = useState<number>(defaultHour ?? currentTimeSlot().hour);
   const [minute, setMinute] = useState<number>(currentTimeSlot().minute);
-
-  const lastLogForFood = useMemo(() => {
-    if (!food) return undefined;
-    return foodLogs.find((l) => l.foodId === food.id && l.grams > 0);
-  }, [food, foodLogs]);
 
   // Combine food-specific servings (excluding plain 100g) + all standard units (g, oz, lb, ml, tbsp, tsp, cup)
   const unitOptions = useMemo<ActiveUnit[]>(() => {
@@ -87,16 +85,16 @@ export function PortionPickerSheet({
       (s) => s.isDefault && s.label.toLowerCase() !== '100g' && s.label.toLowerCase() !== '100ml'
     );
     setUnitKey('std:g');
-    const remembered = lastPortionsRef.current[food.id];
+    const remembered = lastPortionsByFood(historyRef.current.foodLogs, historyRef.current.lastPortions)[food.id];
     if (initialGrams !== undefined && initialGrams > 0) {
       setAmount(String(initialGrams));
-    } else if (remembered && !onConfirmIngredient) {
+    } else if (remembered && onConfirmIngredient) {
+      setAmount(String(remembered.grams));
+    } else if (remembered) {
       // Reopen with the exact amount AND unit this food was last logged with
       const portion = resolveQuickPortion(food, remembered);
       setUnitKey(portion.unitKey);
       setAmount(String(portion.amount));
-    } else if (lastLogForFood) {
-      setAmount(String(lastLogForFood.grams));
     } else if (defServing && defServing.grams > 0) {
       setAmount(String(Math.round(defServing.grams)));
     } else {
@@ -106,7 +104,7 @@ export function PortionPickerSheet({
     setLogDate(selectedDate);
     setHour(defaultHour ?? slot.hour);
     setMinute(defaultHour !== undefined && defaultHour !== slot.hour ? 0 : slot.minute);
-  }, [food, defaultHour, lastLogForFood, selectedDate]);
+  }, [food, defaultHour, selectedDate]);
 
   if (!activeFood) {
     return <BottomSheet open={false} onClose={onClose}>{null}</BottomSheet>;
@@ -184,44 +182,35 @@ export function PortionPickerSheet({
       keepMounted
       title={activeFood.name}
       subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
-      headerRight={
-        onDeleteIngredient ? (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.delete();
-              onDeleteIngredient();
-            }}
-            aria-label="Remove ingredient"
-            className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        ) : onEditFood && !activeFood.isRecipe && activeFood.source !== 'recipe' ? (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onEditFood(activeFood);
-            }}
-            aria-label="Edit food"
-            title="Edit food"
-            className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </button>
-        ) : undefined
-      }
       footer={
-        <button
-          type="button"
-          onClick={() => void handleLog()}
-          disabled={numericGrams <= 0}
-          aria-label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
-          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
+        <div className="flex gap-2.5">
+          {onDeleteIngredient && (
+            <FooterIconButton
+              icon={<Trash2 />}
+              label="Remove ingredient"
+              tone="rose"
+              onClick={() => {
+                haptics.delete();
+                onDeleteIngredient();
+              }}
+            />
+          )}
+          <SubmitButton
+            label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
+            onClick={() => void handleLog()}
+            disabled={numericGrams <= 0}
+          />
+          {!onDeleteIngredient && onEditFood && !activeFood.isRecipe && activeFood.source !== 'recipe' && (
+            <FooterIconButton
+              icon={<Pencil />}
+              label="Edit food"
+              onClick={() => {
+                haptics.tap();
+                onEditFood(activeFood);
+              }}
+            />
+          )}
+        </div>
       }
     >
       <div className="space-y-3.5">

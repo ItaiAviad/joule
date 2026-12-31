@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { BookOpen, Check, Plus, Trash2, Utensils } from 'lucide-react';
+import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { MacroLine } from '@/components/ui/MacroLine';
+import { IconButton } from '@/components/ui/IconButton';
+import { SubmitButton } from '@/components/ui/SubmitButton';
+import { Segmented } from '@/components/ui/Segmented';
+import { BookOpen, Plus, Trash2, Utensils } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { computeRecipeNutrition, recipeToFoodItem, scaleNutrients } from '@/core/nutrition';
 import { lookupBarcodeUnified } from '@/providers/registry';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { SwipeRow } from '@/components/ui/SwipeRow';
 import { BarcodeScannerSheet } from '@/components/food/BarcodeScannerSheet';
 import { CustomFoodSheet } from '@/components/food/CustomFoodSheet';
@@ -153,44 +159,22 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
   return (
     <>
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex rounded-xl bg-[#1A1D29] p-1">
-          {(
-            [
-              { id: 'recipes', label: 'Recipes', count: recipes.length },
-              { id: 'foods', label: 'Foods', count: customFoods.length },
-            ] as const
-          ).map((t) => {
-            const active = subTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSubTab(t.id);
-                }}
-                className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  active ? 'glass-pill-violet' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <span>{t.label}</span>
-                {t.count > 0 && (
-                  <span
-                    className={`tabular text-[0.7rem] ${
-                      active ? 'text-white/80' : 'text-zinc-500'
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
+      <div className="flex gap-2">
+        <Segmented
+          label="Library"
+          options={[
+            { id: 'recipes', label: 'Recipes', count: recipes.length },
+            { id: 'foods', label: 'Foods', count: customFoods.length },
+          ]}
+          value={subTab}
+          onChange={setSubTab}
+          className="min-w-0 flex-1"
+        />
+        <IconButton
+          icon={<Plus className="h-4.5 w-4.5 stroke-[2.5]" />}
+          label={subTab === 'recipes' ? 'New recipe' : 'New food'}
+          size="lg"
+          tone="violet"
           onClick={() => {
             haptics.tap();
             if (subTab === 'recipes') {
@@ -200,11 +184,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
               setFoodSheetOpen(true);
             }
           }}
-          aria-label={subTab === 'recipes' ? 'New recipe' : 'New food'}
-          className="glass-accent-violet flex h-9 w-9 items-center justify-center rounded-xl text-white active:scale-95"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-        </button>
+        />
       </div>
 
       {subTab === 'foods' ? (
@@ -214,86 +194,55 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
             <p className="text-sm font-medium text-zinc-300">No custom foods</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {customFoods.map((f) => {
-              const customSrv = f.servings.find((s) => s.id !== '100g');
-              return (
-                <SwipeRow key={f.id} onDelete={() => void deleteCustomFood(f.id)}>
-                  <div className="surface-card flex items-center justify-between gap-2.5 rounded-2xl px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        setEditingFood(f);
-                        setFoodSheetOpen(true);
-                      }}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span dir="auto" className="truncate text-[0.84rem] font-semibold text-white">
-                          {f.name}
-                        </span>
-                        {f.brand && (
-                          <span dir="auto" className="truncate text-[0.76rem] text-zinc-500">
-                            {f.brand}
+          <div className="-mb-2">
+            <AnimatedRows>
+              {customFoods.map((f) => {
+                const customSrv = f.servings.find((s) => s.id !== '100g');
+                return (
+                  <AnimatedRow key={f.id} className="pb-2">
+                    <SwipeRow onDelete={() => void deleteCustomFood(f.id)}>
+                      <div className="surface-card flex items-center justify-between gap-2.5 rounded-2xl px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            haptics.tap();
+                            setEditingFood(f);
+                            setFoodSheetOpen(true);
+                          }}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span dir="auto" className="truncate text-[0.84rem] font-semibold text-white">
+                              {f.name}
+                            </span>
+                            {f.brand && (
+                              <span dir="auto" className="truncate text-[0.76rem] text-zinc-500">
+                                {f.brand}
+                              </span>
+                            )}
+                          </div>
+                          <MacroLine nutrients={f.per100g}>
+                            <span className="text-[0.7rem] text-zinc-500">
+                            / 100g{customSrv ? ` · ${customSrv.label}` : ''}
                           </span>
-                        )}
+                          </MacroLine>
+                        </button>
+  
+                        <IconButton
+                          icon={<Plus className="h-4 w-4" />}
+                          label={`Log ${f.name}`}
+                          size="md"
+                          onClick={() => {
+                            haptics.tap();
+                            onLogRecipe(f);
+                          }}
+                        />
                       </div>
-                      <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
-                        <span className="font-semibold text-zinc-200">
-                          {f.per100g.calories}
-                          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">
-                            kcal
-                          </span>
-                        </span>
-                        <span className="text-zinc-300">
-                          <span
-                            style={{ color: `${accents.protein}b3` }}
-                            className="mr-0.5 font-medium"
-                          >
-                            P
-                          </span>
-                          {f.per100g.protein}
-                        </span>
-                        <span className="text-zinc-300">
-                          <span
-                            style={{ color: `${accents.carbs}b3` }}
-                            className="mr-0.5 font-medium"
-                          >
-                            C
-                          </span>
-                          {f.per100g.carbs}
-                        </span>
-                        <span className="text-zinc-300">
-                          <span
-                            style={{ color: `${accents.fat}b3` }}
-                            className="mr-0.5 font-medium"
-                          >
-                            F
-                          </span>
-                          {f.per100g.fat}
-                        </span>
-                        <span className="text-[0.7rem] text-zinc-500">
-                          / 100g{customSrv ? ` · ${customSrv.label}` : ''}
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        onLogRecipe(f);
-                      }}
-                      aria-label={`Log ${f.name}`}
-                      className="glass-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95 hover:text-white"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </SwipeRow>
-              );
-            })}
+                    </SwipeRow>
+                  </AnimatedRow>
+                );
+              })}
+            </AnimatedRows>
           </div>
         )
       ) : recipes.length === 0 ? (
@@ -302,71 +251,73 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           <p className="text-sm font-medium text-zinc-300">No recipes</p>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {recipes.map((r) => {
-            const stats = computeRecipeNutrition(r);
-            return (
-              <div key={r.id} className="surface-card rounded-2xl p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(r)}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <div dir="auto" className="truncate text-sm font-semibold text-white">
-                      {r.name}
+        <div className="-mb-2.5">
+          <AnimatedRows>
+            {recipes.map((r) => {
+              const stats = computeRecipeNutrition(r);
+              return (
+                <AnimatedRow key={r.id} className="pb-2.5">
+                  <div className="surface-card rounded-2xl p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(r)}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div dir="auto" className="truncate text-sm font-semibold text-white">
+                          {r.name}
+                        </div>
+                        <div className="tabular mt-0.5 text-[0.76rem] text-zinc-500">
+                          {r.servingsCount} servings ({stats.servingGrams}g/srv) · {r.ingredients.length} items
+                        </div>
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            haptics.tap();
+                            onLogRecipe(recipeToFoodItem(r));
+                          }}
+                          className="flex items-center gap-1 glass-btn rounded-xl px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
+                        >
+                          <Utensils className="h-3.5 w-3.5" />
+                          <span>Log</span>
+                        </button>
+                        <IconButton
+                          icon={<Trash2 className="h-3.5 w-3.5" />}
+                          label="Delete recipe"
+                          tone="rose"
+                          onClick={() => {
+                            haptics.delete();
+                            void deleteRecipe(r.id);
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="tabular mt-0.5 text-[0.76rem] text-zinc-500">
-                      {r.servingsCount} servings ({stats.servingGrams}g/srv) · {r.ingredients.length} items
+  
+                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-[0.76rem]">
+                      <div>
+                        <span className="text-zinc-500">Per serving: </span>
+                        <span className="tabular font-semibold text-zinc-200">
+                          {stats.perServing.calories} kcal
+                        </span>
+                        <span className="tabular text-zinc-400">
+                          {' '}
+                          (P{stats.perServing.protein} C{stats.perServing.carbs} F{stats.perServing.fat})
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-zinc-500">Per 100g: </span>
+                        <span className="tabular font-semibold text-zinc-200">
+                          {stats.per100g.calories} kcal
+                        </span>
+                      </div>
                     </div>
-                  </button>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        onLogRecipe(recipeToFoodItem(r));
-                      }}
-                      className="flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
-                    >
-                      <Utensils className="h-3.5 w-3.5" />
-                      <span>Log</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.delete();
-                        void deleteRecipe(r.id);
-                      }}
-                      aria-label="Delete recipe"
-                      className="glass-btn-rose flex h-8 w-8 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
                   </div>
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-[0.76rem]">
-                  <div>
-                    <span className="text-zinc-500">Per serving: </span>
-                    <span className="tabular font-semibold text-zinc-200">
-                      {stats.perServing.calories} kcal
-                    </span>
-                    <span className="tabular text-zinc-400">
-                      {' '}
-                      (P{stats.perServing.protein} C{stats.perServing.carbs} F{stats.perServing.fat})
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-zinc-500">Per 100g: </span>
-                    <span className="tabular font-semibold text-zinc-200">
-                      {stats.per100g.calories} kcal
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                </AnimatedRow>
+              );
+            })}
+          </AnimatedRows>
         </div>
       )}
     </div>
@@ -375,33 +326,26 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         size="tall"
-        title={editingId ? 'Edit Recipe' : 'New Recipe'}
-        headerRight={
-          editingId ? (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.delete();
-                void deleteRecipe(editingId);
-                setEditorOpen(false);
-              }}
-              aria-label="Delete recipe"
-              className="glass-btn-rose flex h-9 w-9 items-center justify-center rounded-xl text-rose-300 active:scale-95 hover:text-rose-200"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          ) : undefined
-        }
         footer={
-          <button
-            type="submit"
-            form="recipe-editor-form"
-            disabled={!name.trim() || ingredients.length === 0}
-            aria-label="Save recipe"
-            className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
-          >
-            <Check className="h-5 w-5 stroke-[2.6]" />
-          </button>
+          <div className="flex gap-2.5">
+            {editingId && (
+              <FooterIconButton
+                icon={<Trash2 />}
+                label="Delete recipe"
+                tone="rose"
+                onClick={() => {
+                  haptics.delete();
+                  void deleteRecipe(editingId);
+                  setEditorOpen(false);
+                }}
+              />
+            )}
+            <SubmitButton
+              label="Save recipe"
+              form="recipe-editor-form"
+              disabled={!name.trim() || ingredients.length === 0}
+            />
+          </div>
         }
       >
         <form id="recipe-editor-form" onSubmit={(e) => void saveRecipe(e)} className="space-y-3.5 pb-2">
@@ -416,7 +360,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+              <label className="section-label">
                 Servings
               </label>
               <input
@@ -430,7 +374,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
               />
             </div>
             <div>
-              <label className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+              <label className="section-label">
                 Cooked Weight
               </label>
               <div className="relative mt-1">
@@ -494,20 +438,18 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           {/* Ingredients section using full Add Food + Portion Picker sheets */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-0.5">
-              <span className="text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+              <span className="section-label">
                 Ingredients{ingredients.length > 0 ? ` · ${ingredients.length}` : ''}
               </span>
-              <button
-                type="button"
+              <IconButton
+                icon={<Plus className="h-4 w-4 stroke-[2.5]" />}
+                label="Add ingredient"
+                tone="violet"
                 onClick={() => {
                   haptics.tap();
                   setIngSearchOpen(true);
                 }}
-                aria-label="Add ingredient"
-                className="glass-btn flex h-8 w-8 items-center justify-center rounded-xl text-[#C4B5FD] active:scale-95 hover:text-white"
-              >
-                <Plus className="h-4 w-4 stroke-[2.5]" />
-              </button>
+              />
             </div>
 
             {ingredients.length === 0 ? (
@@ -515,68 +457,37 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                 No ingredients
               </div>
             ) : (
-              <div className="space-y-1.5">
-                {ingredients.map((ing) => {
-                  const n = scaleNutrients(ing.per100g, ing.grams);
-                  return (
-                    <SwipeRow
-                      key={ing.id}
-                      onDelete={() =>
-                        setIngredients((prev) => prev.filter((x) => x.id !== ing.id))
-                      }
-                    >
-                      <button
-                        type="button"
-                        onClick={() => openEditIngredient(ing)}
-                        className="glass-tile w-full rounded-xl px-3.5 py-2.5 text-left active:scale-[0.99]"
-                      >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">
-                            {ing.foodName}
-                          </span>
-                          <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
-                            {Math.round(ing.grams)}g
-                          </span>
-                        </div>
-                        <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
-                          <span className="font-semibold text-zinc-200">
-                            {n.calories}
-                            <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">
-                              kcal
-                            </span>
-                          </span>
-                          <span className="text-zinc-300">
-                            <span
-                              style={{ color: `${accents.protein}b3` }}
-                              className="mr-0.5 font-medium"
-                            >
-                              P
-                            </span>
-                            {n.protein}
-                          </span>
-                          <span className="text-zinc-300">
-                            <span
-                              style={{ color: `${accents.carbs}b3` }}
-                              className="mr-0.5 font-medium"
-                            >
-                              C
-                            </span>
-                            {n.carbs}
-                          </span>
-                          <span className="text-zinc-300">
-                            <span
-                              style={{ color: `${accents.fat}b3` }}
-                              className="mr-0.5 font-medium"
-                            >
-                              F
-                            </span>
-                            {n.fat}
-                          </span>
-                        </div>
-                      </button>
-                    </SwipeRow>
-                  );
-                })}
+              <div className="-mb-1.5">
+                <AnimatedRows>
+                  {ingredients.map((ing) => {
+                    const n = scaleNutrients(ing.per100g, ing.grams);
+                    return (
+                      <AnimatedRow key={ing.id} className="pb-1.5">
+                        <SwipeRow
+                          onDelete={() =>
+                            setIngredients((prev) => prev.filter((x) => x.id !== ing.id))
+                          }
+                        >
+                          <button
+                            type="button"
+                            onClick={() => openEditIngredient(ing)}
+                            className="glass-tile w-full rounded-xl px-3.5 py-2.5 text-left active:scale-[0.99]"
+                          >
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">
+                                {ing.foodName}
+                              </span>
+                              <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
+                                {Math.round(ing.grams)}g
+                              </span>
+                            </div>
+                            <MacroLine nutrients={n} />
+                          </button>
+                        </SwipeRow>
+                      </AnimatedRow>
+                    );
+                  })}
+                </AnimatedRows>
               </div>
             )}
           </div>
@@ -587,7 +498,6 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
       {/* Full Add Food + Portion Picker sheets reused for recipe ingredients */}
       <FoodSearchSheet
         open={ingSearchOpen}
-        title="Add Ingredient"
         onClose={() => setIngSearchOpen(false)}
         onSelectFood={(food) => {
           setIngSearchOpen(false);

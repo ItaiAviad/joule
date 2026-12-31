@@ -1,7 +1,11 @@
 import type { ReactNode, RefObject } from 'react';
 import { Camera, Flashlight, FlashlightOff } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
+import { Segmented } from '@/components/ui/Segmented';
 import { haptics } from '@/core/haptics';
 import { ZOOM_STEPS, type CameraController } from '@/hooks/useCamera';
+
+const ZOOM_OPTIONS = ZOOM_STEPS.map((z) => ({ id: z, label: `${z}×` }));
 
 interface CameraViewportProps {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -20,7 +24,7 @@ interface CameraViewportProps {
 
 /** Four corner brackets: reads as a viewfinder without boxing the subject in. */
 function CornerFrame({ className }: { className: string }) {
-  const corner = 'absolute h-5 w-5 border-[#C4B5FD]';
+  const corner = 'absolute h-5 w-5 border-accent-pale';
   return (
     <div className={`relative ${className}`}>
       <span className={`${corner} top-0 left-0 rounded-tl-xl border-t-2 border-l-2`} />
@@ -34,7 +38,7 @@ function CornerFrame({ className }: { className: string }) {
 /**
  * Shared scanner viewport for the barcode and nutrition-label scanners:
  * live preview, calm dark placeholder while the camera starts, corner-bracket
- * guide, iOS-style zoom selector and torch toggle.
+ * guide, zoom selector and torch toggle.
  */
 export function CameraViewport({
   videoRef,
@@ -71,7 +75,7 @@ export function CameraViewport({
           >
             <CornerFrame className={`h-full w-full ${live ? 'opacity-100' : 'opacity-40'}`} />
             {live && frame === 'barcode' && (
-              <span className="camera-scanline absolute inset-x-3 top-1/2 h-px bg-gradient-to-r from-transparent via-[#C4B5FD] to-transparent" />
+              <span className="camera-scanline absolute inset-x-3 top-1/2 h-px bg-gradient-to-r from-transparent via-accent-pale to-transparent" />
             )}
           </div>
         </div>
@@ -80,7 +84,7 @@ export function CameraViewport({
       {/* Warm-up placeholder */}
       {!live && !failed && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5">
-          <div className="camera-pulse flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-[#C4B5FD] ring-1 ring-white/10">
+          <div className="camera-pulse flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10">
             <Camera className="h-5 w-5" />
           </div>
           <span className="text-[0.74rem] font-medium tracking-wide text-zinc-400">{idleLabel}</span>
@@ -97,7 +101,7 @@ export function CameraViewport({
           }}
           className="absolute inset-0 flex w-full flex-col items-center justify-center gap-3 p-6 text-center active:scale-[0.99]"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-[#C4B5FD] ring-1 ring-white/10">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10">
             <Camera className="h-5 w-5" />
           </div>
           <div className="space-y-1">
@@ -122,53 +126,30 @@ export function CameraViewport({
               {hint}
             </div>
           )}
-          <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between">
-            {/* iOS-style zoom selector: the active step grows and carries the × */}
-            <div className="flex items-center gap-0.5 rounded-full bg-black/35 p-1 backdrop-blur-md">
-              {ZOOM_STEPS.map((z) => {
-                const active = Math.abs(camera.zoom - z) < 0.05;
-                return (
-                  <button
-                    key={z}
-                    type="button"
-                    aria-label={`Zoom ${z}x`}
-                    aria-pressed={active}
-                    onClick={() => {
-                      haptics.tap();
-                      camera.setZoom(z);
-                    }}
-                    className="flex h-9 w-9 items-center justify-center active:scale-95"
-                  >
-                    <span
-                      className={`tabular flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-[0.74rem] font-semibold transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-                        active ? 'scale-100 text-[#FCD34D]' : 'scale-[0.76] text-white'
-                      }`}
-                    >
-                      {active ? `${z}×` : z}
-                    </span>
-                  </button>
-                );
-              })}
+          {/* Zoom sits in the center, the flashlight on the right */}
+          <div className="absolute inset-x-2.5 bottom-2.5 grid grid-cols-[1fr_auto_1fr] items-center">
+            <div className="col-start-2 w-48 rounded-xl bg-[#161A25]/70 backdrop-blur-md">
+              <Segmented
+                label="Zoom"
+                size="sm"
+                options={ZOOM_OPTIONS}
+                value={ZOOM_STEPS.find((z) => Math.abs(camera.zoom - z) < 0.05) ?? 1}
+                onChange={camera.setZoom}
+              />
             </div>
             {camera.torchSupported && (
-              <button
-                type="button"
-                aria-label={camera.torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
-                aria-pressed={camera.torchOn}
-                onClick={() => {
-                  haptics.tap();
-                  camera.toggleTorch();
-                }}
-                className={`glass-floating flex h-8 w-8 items-center justify-center rounded-full active:scale-95 ${
-                  camera.torchOn ? 'text-[#FCD34D]' : 'text-zinc-300'
-                }`}
-              >
-                {camera.torchOn ? (
-                  <Flashlight className="h-4 w-4" />
-                ) : (
-                  <FlashlightOff className="h-4 w-4" />
-                )}
-              </button>
+              <div className="justify-self-end rounded-xl bg-[#161A25]/70 backdrop-blur-md">
+                <IconButton
+                  icon={camera.torchOn ? <Flashlight className="h-4 w-4" /> : <FlashlightOff className="h-4 w-4" />}
+                  label={camera.torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
+                  size="md"
+                  active={camera.torchOn}
+                  onClick={() => {
+                    haptics.tap();
+                    camera.toggleTorch();
+                  }}
+                />
+              </div>
             )}
           </div>
         </>

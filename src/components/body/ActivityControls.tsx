@@ -16,7 +16,6 @@ interface ActivityControlsProps {
   workouts: number;
   onChangeSteps: (steps: number) => void;
   onChangeWorkouts: (workouts: number) => void;
-  accent?: 'energy' | 'violet';
 }
 
 export function ActivityControls({
@@ -24,7 +23,6 @@ export function ActivityControls({
   workouts,
   onChangeSteps,
   onChangeWorkouts,
-  accent = 'violet',
 }: ActivityControlsProps) {
   const [presetsOpen, setPresetsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -40,22 +38,15 @@ export function ActivityControls({
     return () => window.removeEventListener('pointerdown', onDown);
   }, [presetsOpen]);
 
-  const activePresetCls =
-    accent === 'energy' ? 'bg-[#FB7299] text-black' : 'bg-[#7C6CF6] text-white';
-  const focusRingCls =
-    accent === 'energy'
-      ? 'focus-within:ring-[#FB7299]/50'
-      : 'focus-within:ring-[#7C6CF6]/60';
-
   return (
     <div className="grid grid-cols-2 gap-2">
       <div ref={rootRef} className="relative">
         <div
-          className={`glass-input flex items-center justify-between gap-1 rounded-xl px-3 py-2.5 focus-within:ring-2 ${focusRingCls}`}
+          className="glass-input flex items-center justify-between gap-1 rounded-xl px-3 py-2.5 focus-within:ring-2 focus-within:ring-accent/60"
         >
           <div className="min-w-0 flex-1">
             <label className="block truncate text-[0.7rem] font-medium text-zinc-400">
-              Steps / Day
+              Steps / day
             </label>
             <input
               type="number"
@@ -86,7 +77,7 @@ export function ActivityControls({
         </div>
 
         {presetsOpen && (
-          <div className="absolute right-0 left-0 z-30 mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)]">
+          <div className="animate-popover-in absolute right-0 left-0 z-30 mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)]">
             {STEP_PRESETS.map((s) => {
               const active = steps === s;
               return (
@@ -100,7 +91,7 @@ export function ActivityControls({
                   }}
                   className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
                     active
-                      ? activePresetCls
+                      ? 'glass-pill-violet'
                       : 'bg-white/[0.05] text-zinc-200 hover:bg-white/[0.12]'
                   }`}
                 >
@@ -113,7 +104,7 @@ export function ActivityControls({
       </div>
 
       <FloatingSelect
-        label="Workouts / Week"
+        label="Workouts / wk"
         value={workouts}
         displayValue={String(workouts)}
         options={WORKOUT_OPTIONS}

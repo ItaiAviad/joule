@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
@@ -86,16 +87,11 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
       onClose={onClose}
       size="tall"
       keepMounted
-      title="Quick Add"
       footer={
-        <button
-          type="submit"
-          form="quick-add-form"
-          className="glass-accent-violet flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
-        >
+        <SubmitButton label="Log quick add" form="quick-add-form">
           <Check className="h-4 w-4 stroke-[2.5]" />
           <span>Add {Math.round(computedKcal)} kcal</span>
-        </button>
+        </SubmitButton>
       }
     >
       <form id="quick-add-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
