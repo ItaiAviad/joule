@@ -499,8 +499,13 @@ export function App() {
 
   if (!hydrated) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-[#161A25] text-xs text-zinc-400">
-        Loading Joule...
+      <div className="flex h-dvh flex-col items-center justify-center bg-[#161A25] bg-[radial-gradient(90%_55%_at_50%_42%,rgba(124,108,246,0.14),transparent_70%)]">
+        <div className="glass-tile flex h-16 w-16 items-center justify-center rounded-[20px]">
+          <span className="relative text-[28px] leading-none font-bold tracking-tight text-white">
+            J
+            <span className="absolute -top-0.5 -right-2 h-2 w-2 rounded-full bg-[#FF7A2F] shadow-[0_0_10px_rgba(255,122,47,0.85)]" />
+          </span>
+        </div>
       </div>
     );
   }

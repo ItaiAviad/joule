@@ -46,6 +46,8 @@ interface AppState {
   resetAllData: () => Promise<void>;
 }
 
+let hydratePromise: Promise<void> | null = null;
+
 export const useAppStore = create<AppState>((set, get) => ({
   hydrated: false,
   selectedDate: toDateKey(),
@@ -60,8 +62,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   cachedFoods: [],
 
   async hydrate() {
-    const snap = await storageAdapter.loadAll();
-    set({ ...snap, hydrated: true });
+    if (get().hydrated) return;
+    if (!hydratePromise) {
+      hydratePromise = storageAdapter.loadAll().then((snap) => {
+        set({ ...snap, hydrated: true });
+      });
+    }
+    await hydratePromise;
   },
 
   setSelectedDate(date) {
