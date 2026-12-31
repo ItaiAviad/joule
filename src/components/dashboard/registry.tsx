@@ -321,35 +321,35 @@ function QuickActionsWidget({
     barcode: {
       label: 'Scan',
       icon: ScanBarcode,
-      bg: 'bg-[#201E30] hover:bg-[#27243A]',
+      bg: 'glass-tile-violet',
       iconCls: 'text-[#C4B5FD]',
       onClick: onOpenBarcode,
     },
     search: {
       label: 'Search',
       icon: Plus,
-      bg: 'bg-[#19232F] hover:bg-[#1F2C3B]',
+      bg: 'glass-tile-sky',
       iconCls: 'text-[#7DD3FC]',
       onClick: onOpenSearch,
     },
     quick_add: {
       label: 'Quick Add',
       icon: Zap,
-      bg: 'bg-[#252119] hover:bg-[#2E291F]',
+      bg: 'glass-tile-amber',
       iconCls: 'text-[#FCD34D]',
       onClick: onOpenQuickAdd,
     },
     custom_food: {
       label: 'New Food',
       icon: PlusCircle,
-      bg: 'bg-[#19232F] hover:bg-[#1F2C3B]',
+      bg: 'glass-tile-sky',
       iconCls: 'text-[#38BDF8]',
       onClick: onOpenCustomFood,
     },
     weigh_in: {
       label: 'Weigh-in',
       icon: Scale,
-      bg: 'bg-[#1F1C2E] hover:bg-[#262238]',
+      bg: 'glass-tile-violet',
       iconCls: 'text-[#A78BFA]',
       onClick: onOpenWeighIn,
     },
@@ -386,7 +386,7 @@ function QuickActionsWidget({
               haptics.tap();
               cfg.onClick();
             }}
-            className={`flex h-full flex-col items-center justify-center gap-1.5 rounded-2xl font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 ${
+            className={`flex h-full flex-col items-center justify-center gap-1.5 rounded-2xl font-semibold text-white active:scale-95 ${
               largeTile ? 'text-[0.84rem]' : 'text-xs'
             } ${cfg.bg} ${spanTwo ? 'col-span-2' : ''}`}
           >

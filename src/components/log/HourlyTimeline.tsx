@@ -191,7 +191,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'kcal',
             pct: Math.min(100, Math.round((totals.calories / Math.max(1, targets.calories)) * 100)),
             color: accents.calories,
-            bg: 'rgba(255, 122, 47, 0.14)',
+            tileCls: 'glass-tile-coral',
           },
           {
             key: 'protein' as const,
@@ -203,7 +203,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'g',
             pct: Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100)),
             color: accents.protein,
-            bg: 'rgba(56, 189, 248, 0.14)',
+            tileCls: 'glass-tile-sky',
           },
           {
             key: 'carbs' as const,
@@ -215,7 +215,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'g',
             pct: Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100)),
             color: accents.carbs,
-            bg: 'rgba(16, 229, 165, 0.14)',
+            tileCls: 'glass-tile-emerald',
           },
           {
             key: 'fat' as const,
@@ -227,7 +227,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
             unit: 'g',
             pct: Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100)),
             color: accents.fat,
-            bg: 'rgba(255, 184, 46, 0.14)',
+            tileCls: 'glass-tile-amber',
           },
         ].map((tile) => (
           <button
@@ -237,8 +237,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               haptics.tap();
               onOpenNutrients();
             }}
-            style={{ backgroundColor: tile.bg }}
-            className="flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left shadow-md shadow-black/25 active:scale-95"
+            className={`${tile.tileCls} flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left active:scale-95`}
           >
             <div className="truncate text-[0.7rem] font-semibold tracking-wide text-zinc-400">
               {tile.short}
@@ -275,11 +274,10 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   haptics.tap();
                   onOpenNutrients(key);
                 }}
-                style={isFiber ? { backgroundColor: 'rgba(178, 124, 255, 0.14)' } : undefined}
-                className={`tabular flex items-baseline gap-1.5 rounded-xl px-3 py-2 text-xs shadow-md shadow-black/25 active:scale-95 ${
+                className={`tabular flex items-baseline gap-1.5 rounded-xl px-3 py-2 text-xs active:scale-95 ${
                   isFiber
-                    ? 'text-zinc-200 ring-1 ring-[#B27CFF]/25'
-                    : 'bg-[#262B3B] text-zinc-300 ring-1 ring-white/[0.09] hover:bg-[#2E3447]'
+                    ? 'glass-tile-violet text-zinc-200'
+                    : 'glass-tile text-zinc-300'
                 }`}
               >
                 <span className={`text-[0.76rem] font-medium ${isFiber ? 'text-[#D4B8FF]' : 'text-zinc-400'}`}>
