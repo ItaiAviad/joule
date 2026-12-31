@@ -69,6 +69,7 @@ export function App() {
   const [logNutrientsOpen, setLogNutrientsOpen] = useState(false);
   const [quickWeighInOpen, setQuickWeighInOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
+  const [settingsResetTick, setSettingsResetTick] = useState(0);
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -87,6 +88,7 @@ export function App() {
     setEditingGrid(false);
     setEditingNav(false);
     setSettingsSection('root');
+    if (tab === 'settings') setSettingsResetTick((n) => n + 1);
     if (tab !== 'nutrients') setFocusNutrient(null);
     setActiveTab(tab);
   };
@@ -313,6 +315,7 @@ export function App() {
     return (
       <SettingsView
         initialSection={settingsSection}
+        resetKey={settingsResetTick}
         onOpenOnboarding={() => setOnboardingOpen(true)}
         onOpenTargets={() => setTargetsOpen(true)}
         onNavigateTab={navigateTab}

@@ -47,6 +47,7 @@ const PLUS_ACTION_OPTIONS: { value: PlusButtonAction; label: string }[] = [
 
 interface SettingsViewProps {
   initialSection?: SettingsSection;
+  resetKey?: number;
   onOpenOnboarding: () => void;
   onOpenTargets: () => void;
   onNavigateTab: (tab: NavTabId) => void;
@@ -55,6 +56,7 @@ interface SettingsViewProps {
 
 export function SettingsView({
   initialSection = 'root',
+  resetKey = 0,
   onOpenOnboarding,
   onOpenTargets,
   onNavigateTab,
@@ -75,7 +77,7 @@ export function SettingsView({
 
   useEffect(() => {
     setSection(initialSection);
-  }, [initialSection]);
+  }, [initialSection, resetKey]);
 
   // Reset scroll to top whenever navigating between Settings sections (fixes scroll bleed)
   useEffect(() => {
