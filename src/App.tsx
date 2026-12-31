@@ -110,23 +110,28 @@ export function App() {
   useEffect(() => {
     const win = window as Window & {
       __jouleShortcut?: (action: string) => void;
-      __joulePendingShortcut?: string;
+      JouleAndroid?: { consumePendingShortcut?: () => string | null };
     };
     const runShortcut = (action: string) => {
       if (action === 'add-food') {
+        setBarcodeOpen(false);
+        setQuickWeighInOpen(false);
         setLogHour(undefined);
         setSearchResetKey((k) => k + 1);
         setSearchOpen(true);
       } else if (action === 'barcode') {
+        setSearchOpen(false);
+        setQuickWeighInOpen(false);
         setBarcodeOpen(true);
       } else if (action === 'weigh-in') {
+        setSearchOpen(false);
+        setBarcodeOpen(false);
         setQuickWeighInOpen(true);
       }
     };
     win.__jouleShortcut = runShortcut;
-    if (win.__joulePendingShortcut) {
-      const pending = win.__joulePendingShortcut;
-      delete win.__joulePendingShortcut;
+    const pending = win.JouleAndroid?.consumePendingShortcut?.();
+    if (pending) {
       runShortcut(pending);
     }
     return () => {
