@@ -53,7 +53,7 @@ export function LogNutrientsPickerSheet({ open, onClose }: LogNutrientsPickerShe
                     ? 'bg-[#7C6CF6] text-white'
                     : disabled
                       ? 'cursor-not-allowed bg-[#1E2230] text-zinc-600'
-                      : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
+                      : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
                 }`}
               >
                 <span>{opt.label}</span>

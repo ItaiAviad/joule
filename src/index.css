@@ -3,11 +3,11 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-canvas: #0d0f15;
-    --surface: #191c26;
-    --surface-elevated: #232736;
-    --border-hairline: rgba(255, 255, 255, 0.06);
-    --border-strong: rgba(255, 255, 255, 0.14);
+    --bg-canvas: #161922;
+    --surface: #212533;
+    --surface-elevated: #2b3042;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
   }
 
   html {
@@ -115,28 +115,28 @@
 }
 
 .surface-card {
-  background-color: #181b25;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  background-color: #212533;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card-nutrition {
-  background-color: #162129;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  background-color: #1e2c37;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card-weight {
-  background-color: #1f1c2e;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  background-color: #28243a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .card-expenditure {
-  background-color: #241c1a;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  background-color: #2f2522;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .surface-elevated {
-  background-color: #222634;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  background-color: #2b3042;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 /* Apple-style continuous curvature corners (smooth ease-in from straight edge) */

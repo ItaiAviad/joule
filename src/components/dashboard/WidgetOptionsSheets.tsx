@@ -73,7 +73,7 @@ export function QuickActionsPickerSheet({
                 className={`flex h-11 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors active:scale-95 disabled:opacity-35 ${
                   active
                     ? 'bg-[#7C6CF6] text-white'
-                    : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
+                    : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? 'text-white' : opt.iconColor}`} />
@@ -138,7 +138,7 @@ export function TodaysLogOptionsSheet({
                   className={`tabular h-10 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${
                     active
                       ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
+                      : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
                   }`}
                 >
                   {opt.label}
@@ -154,7 +154,7 @@ export function TodaysLogOptionsSheet({
             haptics.tap();
             void updateProfile({ todaysLogShowMacros: !showMacros });
           }}
-          className="flex h-12 w-full items-center justify-between rounded-xl bg-[#232736] px-4 text-xs font-semibold text-zinc-200 active:scale-[0.99]"
+          className="flex h-12 w-full items-center justify-between rounded-xl bg-[#2B3042] px-4 text-xs font-semibold text-zinc-200 active:scale-[0.99]"
         >
           <span>Show Macros (P · C · F)</span>
           <span

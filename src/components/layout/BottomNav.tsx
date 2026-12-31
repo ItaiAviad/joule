@@ -279,7 +279,7 @@ export function BottomNav({
       <div className="relative mx-auto max-w-2xl">
         {/* Floating direct-edit tray anchored above the dock (zero dock reflow) */}
         {editing && (
-          <div className="pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl bg-[#1C202E] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+          <div className="pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl bg-[#252A3A] px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -353,7 +353,7 @@ export function BottomNav({
         )}
 
         {/* Slim Borderless Floating Bottom Dock with slightly overflowing center + FAB */}
-        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] bg-[#1A1E2B]/95 px-2 py-1 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] bg-[#222736]/95 px-2 py-1 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
           <div className="flex items-center justify-around gap-1.5">
             {leftTabs.map(renderBtn)}
           </div>
@@ -369,7 +369,7 @@ export function BottomNav({
                   onDoneEditing?.();
                 }}
                 aria-label="Done editing navigation"
-                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.55)] ring-4 ring-[#0D0F15] active:scale-92"
+                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.55)] ring-4 ring-[#161922] active:scale-92"
               >
                 <Check className="h-6 w-6 stroke-[2.5]" />
               </button>
@@ -385,7 +385,7 @@ export function BottomNav({
                   transform: plusLift > 0 ? `translate3d(0, -${plusLift}px, 0) scale(1.04)` : undefined,
                 }}
                 aria-label="Quick action"
-                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#0D0F15] shadow-[0_10px_24px_rgba(0,0,0,0.55)] ring-4 ring-[#0D0F15] transition-transform duration-100 active:scale-92"
+                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#161922] shadow-[0_10px_24px_rgba(0,0,0,0.55)] ring-4 ring-[#161922] transition-transform duration-100 active:scale-92"
               >
                 <Plus className="h-6 w-6 stroke-[2.5]" />
               </button>

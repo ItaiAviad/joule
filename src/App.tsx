@@ -334,7 +334,7 @@ export function App() {
 
   if (!hydrated) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-[#0D0F15] text-xs text-zinc-400">
+      <div className="flex h-dvh items-center justify-center bg-[#161922] text-xs text-zinc-400">
         Loading Joule...
       </div>
     );
@@ -345,7 +345,7 @@ export function App() {
 
   return (
     <MobilePreviewFrame>
-      <div className="min-h-dvh bg-[#0D0F15] text-zinc-100">
+      <div className="min-h-dvh bg-[#161922] text-zinc-100">
         <DateHeader
           activeTab={activeTab}
           editingGrid={editingGrid}
@@ -409,7 +409,7 @@ export function App() {
               haptics.tap();
               setToast(null);
             }}
-            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#1C202E] px-4 py-2 text-xs font-medium text-zinc-100 shadow-[0_10px_28px_rgba(0,0,0,0.6)] ring-1 ring-white/10 active:scale-95"
+            className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#252A3A] px-4 py-2 text-xs font-medium text-zinc-100 shadow-[0_10px_28px_rgba(0,0,0,0.6)] ring-1 ring-white/10 active:scale-95"
           >
             {toast}
           </button>

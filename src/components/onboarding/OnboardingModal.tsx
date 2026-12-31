@@ -153,7 +153,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   };
 
   const inputCls =
-    'tabular h-12 w-full rounded-xl bg-[#232736] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
+    'tabular h-12 w-full rounded-xl bg-[#2B3042] px-3 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
 
   return (
     <BottomSheet

@@ -281,7 +281,7 @@ export function SettingsView({
             {activeGramPresets.map((g) => (
               <div
                 key={g}
-                className="tabular flex h-9 items-center gap-1 rounded-xl bg-[#232736] pr-1.5 pl-3 text-xs font-semibold text-white"
+                className="tabular flex h-9 items-center gap-1 rounded-xl bg-[#2B3042] pr-1.5 pl-3 text-xs font-semibold text-white"
               >
                 <span>
                   {g}
@@ -316,7 +316,7 @@ export function SettingsView({
                 placeholder="Add grams"
                 value={newPresetInput}
                 onChange={(e) => setNewPresetInput(e.target.value)}
-                className="tabular h-11 w-full rounded-xl bg-[#232736] pr-9 pl-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                className="tabular h-11 w-full rounded-xl bg-[#2B3042] pr-9 pl-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
               />
               {newPresetInput && (
                 <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
@@ -590,7 +590,7 @@ export function SettingsView({
                       className={`rounded-xl py-2.5 text-[0.76rem] font-semibold active:scale-95 ${
                         active
                           ? 'bg-white text-black'
-                          : 'bg-[#232736] text-zinc-400 hover:text-white'
+                          : 'bg-[#2B3042] text-zinc-400 hover:text-white'
                       }`}
                     >
                       {label}

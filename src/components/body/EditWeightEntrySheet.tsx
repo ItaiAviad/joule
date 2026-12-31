@@ -122,7 +122,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
   };
 
   const inputCls =
-    'tabular h-12 w-full rounded-xl bg-[#232736] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
+    'tabular h-12 w-full rounded-xl bg-[#2B3042] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
 
   return (
     <BottomSheet
@@ -185,7 +185,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             onChange={(e) => setWeight(e.target.value)}
             placeholder="Weight"
             required
-            className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#232736] px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+            className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#2B3042] px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
           />
           <div className="w-[78px] shrink-0">
             <FloatingSelect
@@ -232,7 +232,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
               photoDataUrl
                 ? 'bg-[#7C6CF6]/25 text-[#C4B5FD] hover:bg-[#7C6CF6]/35'
-                : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042] hover:text-white'
+                : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042] hover:text-white'
             }`}
           >
             <Camera className="h-4 w-4" />

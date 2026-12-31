@@ -73,7 +73,7 @@ export function TimeSlotPicker({
         onClick={toggleOpen}
         aria-expanded={open}
         aria-label="Select time"
-        className="flex h-11 w-full items-center gap-2 rounded-xl bg-[#232736] px-3 text-left transition-colors hover:bg-[#2A2F42] active:scale-[0.99]"
+        className="flex h-11 w-full items-center gap-2 rounded-xl bg-[#2B3042] px-3 text-left transition-colors hover:bg-[#2A2F42] active:scale-[0.99]"
       >
         <Clock className="h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
         <span className="tabular text-xs font-semibold text-white">

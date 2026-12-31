@@ -66,7 +66,7 @@ export function HomeNutrientsPickerSheet({ open, onClose }: HomeNutrientsPickerS
                       className={`flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 ${
                         active
                           ? 'bg-[#7C6CF6] text-white'
-                          : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042]'
+                          : 'bg-[#2B3042] text-zinc-300 hover:bg-[#2B3042]'
                       }`}
                     >
                       <span>{item.shortLabel}</span>

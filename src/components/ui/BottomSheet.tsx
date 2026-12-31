@@ -295,7 +295,7 @@ export function BottomSheet({
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
               : 'sheetIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         }}
-        className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.55)] ${heightCls}`}
+        className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#212533] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.45)] ${heightCls}`}
       >
         {/* Swipe-down handle + header zone with clear top breathing room */}
         <div

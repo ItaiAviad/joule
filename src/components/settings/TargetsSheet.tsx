@@ -62,7 +62,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                     calories: Math.max(0, Number(e.target.value) || 0),
                   })
                 }
-                className="tabular h-12 w-full rounded-xl bg-[#232736] pr-12 pl-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                className="tabular h-12 w-full rounded-xl bg-[#2B3042] pr-12 pl-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
               />
               <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-zinc-500">
                 kcal
@@ -88,7 +88,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                     next.calories = calcMacroCalories(next.protein, next.carbs, next.fat);
                     void updateTargets(next);
                   }}
-                  className="tabular h-12 w-full rounded-xl bg-[#232736] pr-10 pl-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                  className="tabular h-12 w-full rounded-xl bg-[#2B3042] pr-10 pl-3.5 text-sm font-semibold text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
                 />
                 <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-zinc-500">
                   {f.unit}
@@ -118,7 +118,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
                   const n = Math.max(0, Number(raw) || 0);
                   void updateTargets({ ...targets, fiber: n > 0 ? n : undefined });
                 }}
-                className="tabular h-12 w-full rounded-xl bg-[#232736] pr-10 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+                className="tabular h-12 w-full rounded-xl bg-[#2B3042] pr-10 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
               />
               {hasFiber && (
                 <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-zinc-500">

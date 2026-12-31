@@ -136,7 +136,7 @@ export function BarcodeScannerSheet({
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             placeholder="Barcode (EAN / UPC)"
-            className="h-11 flex-1 rounded-xl bg-[#232736] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+            className="h-11 flex-1 rounded-xl bg-[#2B3042] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
           />
           <button
             type="submit"
