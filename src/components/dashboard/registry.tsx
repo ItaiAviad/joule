@@ -333,7 +333,7 @@ function QuickActionsWidget({
     ? profile.pinnedQuickActions
     : DEFAULT_QUICK_ACTIONS;
   const layout = profile.quickActionsLayout ?? 'row';
-  const padCls = layout === 'grid' ? 'py-6' : 'py-5.5';
+  const isTall = layout === 'grid';
 
   const map: Record<
     QuickActionId,
@@ -377,7 +377,7 @@ function QuickActionsWidget({
   };
 
   const colsCls =
-    layout === 'grid' && actions.length >= 2
+    isTall && actions.length >= 2
       ? 'grid-cols-2'
       : actions.length === 1
         ? 'grid-cols-1'
@@ -388,12 +388,17 @@ function QuickActionsWidget({
             : 'grid-cols-3';
 
   return (
-    <div className={`grid h-full gap-2.5 ${colsCls}`}>
+    <div
+      className={`grid gap-2.5 ${colsCls} ${
+        isTall ? 'min-h-[168px] auto-rows-fr' : 'h-[82px]'
+      }`}
+    >
       {actions.map((id, idx) => {
         const cfg = map[id];
         if (!cfg) return null;
         const Icon = cfg.icon;
-        const spanTwo = layout === 'grid' && actions.length === 3 && idx === 2;
+        const spanTwo = isTall && actions.length === 3 && idx === 2;
+        const largeTile = isTall && actions.length <= 2;
         return (
           <button
             key={id}
@@ -402,11 +407,11 @@ function QuickActionsWidget({
               haptics.tap();
               cfg.onClick();
             }}
-            className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 ${padCls} ${cfg.bg} ${
-              spanTwo ? 'col-span-2' : ''
-            }`}
+            className={`flex h-full flex-col items-center justify-center gap-1.5 rounded-2xl font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.3)] active:scale-95 ${
+              largeTile ? 'text-[13px]' : 'text-xs'
+            } ${cfg.bg} ${spanTwo ? 'col-span-2' : ''}`}
           >
-            <Icon className={`h-5 w-5 ${cfg.iconCls}`} />
+            <Icon className={`${largeTile ? 'h-6 w-6' : 'h-5 w-5'} ${cfg.iconCls}`} />
             <span className="truncate">{cfg.label}</span>
           </button>
         );

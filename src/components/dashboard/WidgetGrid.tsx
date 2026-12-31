@@ -213,7 +213,13 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                 gridColumn: `${item.col} / span ${item.colSpan}`,
                 gridRow: `${item.row} / span 1`,
               }}
-              className={`relative z-10 min-w-0 ${isSquare ? 'aspect-square' : ''} ${
+              className={`relative z-10 min-w-0 ${
+                isSquare
+                  ? 'aspect-square'
+                  : item.id === 'quick_actions' && !quickActionsIsGrid
+                    ? 'self-start'
+                    : ''
+              } ${
                 editing
                   ? `cursor-grab rounded-2xl ${
                       isSelected
