@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
@@ -44,6 +44,9 @@ export function CalendarPanel({
     const d = fromDateKey(hasValue ? activeKey : allowYearPicker ? '1998-01-01' : today);
     return { year: d.getFullYear(), month: d.getMonth() };
   });
+  const [dragX, setDragX] = useState(0);
+  const swipeRef = useRef<{ x: number; y: number; horizontal: boolean } | null>(null);
+  const suppressDayClick = useRef(false);
 
   const years = useMemo(() => {
     const current = new Date().getFullYear() + 1;
@@ -190,7 +193,51 @@ export function CalendarPanel({
           })}
         </div>
       ) : (
-        <div className="grid grid-cols-7 gap-1 text-center">
+        <div
+          style={{
+            touchAction: 'pan-y',
+            transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
+            transition: dragX === 0 ? 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+          }}
+          onPointerDown={(e) => {
+            if (!e.isPrimary) return;
+            e.stopPropagation();
+            suppressDayClick.current = false;
+            swipeRef.current = { x: e.clientX, y: e.clientY, horizontal: false };
+          }}
+          onPointerMove={(e) => {
+            const s = swipeRef.current;
+            if (!s || !e.isPrimary) return;
+            const dx = e.clientX - s.x;
+            const dy = e.clientY - s.y;
+            if (!s.horizontal) {
+              if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                s.horizontal = true;
+              } else {
+                return;
+              }
+            }
+            e.stopPropagation();
+            setDragX(Math.max(-52, Math.min(52, dx * 0.45)));
+          }}
+          onPointerUp={(e) => {
+            const s = swipeRef.current;
+            swipeRef.current = null;
+            setDragX(0);
+            if (!s || !e.isPrimary) return;
+            const dx = e.clientX - s.x;
+            const dy = e.clientY - s.y;
+            if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              suppressDayClick.current = true;
+              shiftMonth(dx < 0 ? 1 : -1);
+            }
+          }}
+          onPointerCancel={() => {
+            swipeRef.current = null;
+            setDragX(0);
+          }}
+          className="grid select-none grid-cols-7 gap-1 text-center"
+        >
           {orderedWeekdays.map((d) => (
             <div key={d} className="py-1 text-[10px] font-medium text-zinc-500">
               {d}
@@ -207,6 +254,10 @@ export function CalendarPanel({
                 key={key}
                 type="button"
                 onClick={() => {
+                  if (suppressDayClick.current) {
+                    suppressDayClick.current = false;
+                    return;
+                  }
                   haptics.tap();
                   onSelect(key);
                 }}
