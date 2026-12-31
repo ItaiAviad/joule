@@ -15,3 +15,13 @@ export function selectInputSilently(el: HTMLInputElement): void {
     el.select();
   });
 }
+
+/** Every number field in the app selects its value on focus, so typing replaces it. */
+export function installNumberFieldSelect(): void {
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (el instanceof HTMLInputElement && (el.type === 'number' || el.inputMode === 'decimal')) {
+      selectInputSilently(el);
+    }
+  });
+}

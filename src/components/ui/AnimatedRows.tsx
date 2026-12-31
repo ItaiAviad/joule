@@ -13,12 +13,21 @@ export function AnimatedRows({ children }: { children: ReactNode }) {
 const CLOSED = { height: 0, opacity: 0, overflow: 'hidden' };
 
 /** Put the gap between rows in `className` as bottom padding, so it opens and closes with the row. */
-export function AnimatedRow({ children, className }: { children: ReactNode; className?: string }) {
+export function AnimatedRow({
+  children,
+  className,
+  instant = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Appear and disappear without motion, for rows that only exist during a gesture */
+  instant?: boolean;
+}) {
   return (
     <motion.div
-      initial={CLOSED}
+      initial={instant ? false : CLOSED}
       animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-      exit={CLOSED}
+      exit={instant ? { opacity: 0, height: 0, overflow: 'hidden', transition: { duration: 0 } } : CLOSED}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className={className}>{children}</div>

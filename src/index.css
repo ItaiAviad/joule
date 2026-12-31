@@ -572,3 +572,13 @@ a:focus-visible,
 .animate-pane-in-right {
   animation: pane-in-right 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* The selection bar in the timeline takes the nav bar's place */
+[data-selecting] nav {
+  visibility: hidden;
+}
+
+/* Bars with text that float over other text: nothing may show through */
+.glass-floating.glass-solid {
+  background-color: #2a3046;
+}

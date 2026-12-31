@@ -1,5 +1,4 @@
 import type { InputHTMLAttributes } from 'react';
-import { selectInputSilently } from './inputSelect';
 
 interface LabeledInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'className'> {
   label: string;
@@ -15,7 +14,6 @@ export function LabeledInput({ label, onChange, ...input }: LabeledInputProps) {
         type="number"
         inputMode="decimal"
         {...input}
-        onFocus={(e) => selectInputSilently(e.currentTarget)}
         onChange={(e) => onChange(e.target.value)}
         className="glass-input tabular mt-1 w-full rounded-xl px-3 py-2 text-sm text-white"
       />

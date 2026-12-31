@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
 import { APP_CONFIG } from '@/config/app';
 
+interface Macros {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
 interface MacroLineProps {
-  nutrients: { calories: number; protein: number; carbs: number; fat: number };
+  nutrients: Macros;
   /** How to print protein, carbs and fat; the plain number by default */
   format?: (value: number) => ReactNode;
-  /** Small text after the values, such as "/ 100g" */
-  children?: ReactNode;
 }
 
 const { accents } = APP_CONFIG.theme;
@@ -17,7 +22,7 @@ const MACROS = [
 ] as const;
 
 /** "210 kcal  P 12  C 20  F 8" under a food name in a list */
-export function MacroLine({ nutrients, format = (v) => v, children }: MacroLineProps) {
+export function MacroLine({ nutrients, format = (v) => v }: MacroLineProps) {
   return (
     <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
       <span className="font-semibold text-zinc-200">
@@ -32,7 +37,26 @@ export function MacroLine({ nutrients, format = (v) => v, children }: MacroLineP
           {format(nutrients[key])}
         </span>
       ))}
-      {children}
     </div>
+  );
+}
+
+/** The same line in fixed-width cells: rows under each other line up, whatever their values. */
+export function MacroColumns({ nutrients, format = (v) => v }: MacroLineProps) {
+  return (
+    <span className="tabular flex items-center gap-1.5 text-[0.74rem] text-zinc-300">
+      <span className="w-[4rem] text-right font-semibold whitespace-nowrap text-zinc-200">
+        {nutrients.calories}
+        <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-500">kcal</span>
+      </span>
+      {MACROS.map(({ key, letter, color }) => (
+        <span key={key} className="w-[2.35rem] pl-1 whitespace-nowrap">
+          <span style={{ color: `${color}b3` }} className="inline-block w-[0.7rem] font-medium">
+            {letter}
+          </span>
+          {format(nutrients[key])}
+        </span>
+      ))}
+    </span>
   );
 }

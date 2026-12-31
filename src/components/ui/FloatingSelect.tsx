@@ -91,7 +91,7 @@ export function FloatingSelect<T extends string | number>({
 
       {open && (
         <div
-          className={`glass-floating animate-popover-in no-scrollbar absolute z-40 max-h-56 min-w-[140px] overflow-y-auto rounded-2xl p-1.5 ${
+          className={`glass-floating animate-popover-in no-scrollbar absolute z-40 max-h-56 w-max min-w-[140px] max-w-[72vw] overflow-y-auto rounded-2xl p-1.5 ${
             openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } ${align === 'right' ? 'right-0' : 'right-0 left-0'}`}
         >
@@ -112,7 +112,7 @@ export function FloatingSelect<T extends string | number>({
                     : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
-                <span className="tabular truncate">{opt.label}</span>
+                <span dir="auto" className="tabular text-left break-words">{opt.label}</span>
                 {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent-soft" />}
               </button>
             );

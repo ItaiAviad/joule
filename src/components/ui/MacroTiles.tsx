@@ -59,7 +59,7 @@ export function MacroTiles({ calories, calorieTarget, tiles, onSelect }: MacroTi
   };
 
   return (
-    <div className="space-y-2">
+    <div data-day-tiles className="relative z-10 space-y-2">
       <button
         type="button"
         onClick={() =>

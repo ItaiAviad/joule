@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import { fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 
 interface CalendarPanelProps {
   value: string; // YYYY-MM-DD (or '' when unset)
@@ -32,7 +32,7 @@ export function CalendarPanel({
   allowYearPicker = false,
   markedDates,
 }: CalendarPanelProps) {
-  const { profile } = useAppStore();
+  const { profile } = useStorePick('profile');
   const weekStart = profile.weekStartDay ?? 0;
   const today = toDateKey();
   const hasValue = Boolean(value);

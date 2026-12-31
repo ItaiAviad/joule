@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
 import { APP_CONFIG } from '@/config/app';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
-import { useAppStore } from '@/store/useAppStore';
+import { useStorePick } from '@/store/useAppStore';
 import type { TrendWeightPoint } from '@/types/biometric';
 
 interface WeightTrendChartProps {
@@ -21,7 +21,7 @@ const RANGES: { id: ChartRangeId; label: string }[] = [
 ];
 
 export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps) {
-  const { profile } = useAppStore();
+  const { profile } = useStorePick('profile');
   const unit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
   const [range, setRange] = useState<ChartRangeId>('30d');
 

@@ -138,89 +138,75 @@ export function BottomSheet({
 
   useBackHandler(open, () => onBackOrCloseRef.current());
 
+  /** Undo everything the keyboard changed. Only while the sheet is off screen, so it never jumps. */
+  const resetKeyboardAdjust = () => {
+    const sheetEl = sheetRef.current;
+    if (sheetEl) {
+      sheetEl.style.height = '';
+      sheetEl.style.removeProperty('--sheet-kb');
+    }
+    scrollRef.current?.style.removeProperty('--sheet-kb-pad');
+  };
+
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+
   // When the soft keyboard opens while an input inside this sheet is focused,
   // scroll the sheet body ONLY if the focused input is actually covered by the keyboard.
-  // Lock the sheet height first so adding inner scroll padding never causes auto-height sheets to jump.
+  // A closing sheet stops listening: its footer stays where it is and slides out with the sheet.
   useEffect(() => {
-    const resetKeyboardAdjust = () => {
+    if (!open) return;
+    let keyboardPx = 0;
+
+    const onKeyboard = (px: number) => {
       const sheetEl = sheetRef.current;
       const scrollEl = scrollRef.current;
-      if (sheetEl && sheetEl.dataset.kbLocked === '1') {
-        sheetEl.style.height = '';
-        delete sheetEl.dataset.kbLocked;
-      }
-      if (scrollEl && scrollEl.dataset.kbPad === '1') {
-        scrollEl.style.removeProperty('--sheet-kb-pad');
-        delete scrollEl.dataset.kbPad;
-      }
-    };
+      if (!sheetEl || !scrollEl || dismissedByDrag.current) return;
+      const active = document.activeElement;
+      sheetEl.style.setProperty('--sheet-kb', `${px}px`);
 
-    if (!open) {
-      resetKeyboardAdjust();
-      return;
-    }
-
-    let prevKbPx = 0;
-    const ensureFocusedVisible = (kbPx: number) => {
-      if (kbPx <= 0) {
-        if (prevKbPx > 0) {
-          const active = document.activeElement;
-          const container = containerRef.current;
-          if (active instanceof HTMLElement && container?.contains(active)) {
-            active.blur();
-          }
+      if (px <= 0) {
+        if (keyboardPx > 0) {
+          if (active instanceof HTMLElement && containerRef.current?.contains(active)) active.blur();
           window.getSelection()?.removeAllRanges();
         }
-        prevKbPx = 0;
-        resetKeyboardAdjust();
+        keyboardPx = 0;
+        sheetEl.style.height = '';
+        scrollEl.style.removeProperty('--sheet-kb-pad');
         return;
       }
-      prevKbPx = kbPx;
-      const scrollEl = scrollRef.current;
-      const sheetEl = sheetRef.current;
-      if (!scrollEl || !sheetEl) return;
+      keyboardPx = px;
+      // Lock the height first, so the extra scroll room below never resizes an auto-height sheet
+      if (!sheetEl.style.height) sheetEl.style.height = `${sheetEl.offsetHeight}px`;
+      scrollEl.style.setProperty('--sheet-kb-pad', `${px}px`);
 
-      // Reserve scroll room below the lifted sticky footer (or keyboard) without changing sheet height
-      if (sheetEl.dataset.kbLocked !== '1') {
-        sheetEl.style.height = `${sheetEl.offsetHeight}px`;
-        sheetEl.dataset.kbLocked = '1';
-      }
-      scrollEl.style.setProperty('--sheet-kb-pad', `${kbPx}px`);
-      scrollEl.dataset.kbPad = '1';
-
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || !scrollEl.contains(active)) {
-        return;
-      }
+      if (!(active instanceof HTMLElement) || !scrollEl.contains(active)) return;
       window.setTimeout(() => {
-        const rect = active.getBoundingClientRect();
-        const footerEl = footerRef.current;
-        // Use where the footer will rest: it is still sliding up when the keyboard has just opened
-        const visibleBottom = window.innerHeight - kbPx - (footerEl?.offsetHeight ?? 0) - 24;
-        if (rect.bottom > visibleBottom) {
-          scrollEl.scrollBy({ top: rect.bottom - visibleBottom, behavior: 'smooth' });
-        }
+        // Sheet and footer can still be sliding in: compare the places where both will rest
+        const restTop = window.innerHeight - sheetEl.offsetHeight + (expandedRef.current ? 0 : getRestOffset());
+        const stillToMove = sheetEl.getBoundingClientRect().top - restTop;
+        const bottom = active.getBoundingClientRect().bottom - stillToMove;
+        const visibleBottom = window.innerHeight - px - (footerRef.current?.offsetHeight ?? 0) - 24;
+        if (bottom > visibleBottom) scrollEl.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
       }, 40);
     };
-    const onKb = (e: Event) => {
-      const kbPx = (e as CustomEvent<number>).detail ?? 0;
-      ensureFocusedVisible(kbPx);
+
+    const currentInset = () =>
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset')) || 0;
+    const onKb = (e: Event) => onKeyboard((e as CustomEvent<number>).detail ?? 0);
+    const onFocusIn = () => {
+      const px = currentInset();
+      if (px > 0) onKeyboard(px);
     };
-    const onFocusIn = (e: FocusEvent) => {
-      const kbStr = getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset');
-      const kbPx = parseFloat(kbStr) || 0;
-      if (kbPx > 0 && e.target instanceof HTMLElement) {
-        ensureFocusedVisible(kbPx);
-      }
-    };
+    sheetRef.current?.style.setProperty('--sheet-kb', `${currentInset()}px`);
     window.addEventListener('joule-keyboard', onKb);
     const scrollEl = scrollRef.current;
     scrollEl?.addEventListener('focusin', onFocusIn);
     return () => {
       window.removeEventListener('joule-keyboard', onKb);
       scrollEl?.removeEventListener('focusin', onFocusIn);
-      resetKeyboardAdjust();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const resolvedSize = size ?? (tall ? 'tall' : 'auto');
@@ -256,6 +242,9 @@ export function BottomSheet({
 
     if (open) {
       dismissedByDrag.current = false;
+      resetKeyboardAdjust();
+      // A pre-warmed sheet keeps its old scroll position; every opening starts at the top
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
       const targetY = expanded ? 0 : getRestOffset();
 
       if (container) {
@@ -310,6 +299,7 @@ export function BottomSheet({
       if (keepMounted && container) {
         container.style.visibility = 'hidden';
         container.style.pointerEvents = 'none';
+        resetKeyboardAdjust();
       }
     }, exitMs.current);
     return () => window.clearTimeout(t);
@@ -625,15 +615,15 @@ export function BottomSheet({
 
           {(title || headerRight) && (
             <div className="flex items-center justify-between gap-2 px-4 pt-0.5 pb-3">
-              {/* Title and subtitle share one line; a long subtitle wraps below */}
+              {/* Title and subtitle share one line when they fit. Long names wrap: never cut them off */}
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 {title && (
-                  <h2 className="max-w-full truncate text-[0.95rem] font-semibold text-white">
+                  <h2 dir="auto" className="max-w-full text-[0.95rem] leading-snug font-semibold text-pretty break-words text-white">
                     {renderMiddotText(title)}
                   </h2>
                 )}
                 {subtitle && (
-                  <p className="max-w-full truncate text-[0.76rem] text-zinc-400">
+                  <p dir="auto" className="max-w-full text-[0.76rem] leading-snug break-words text-zinc-400">
                     {renderMiddotText(subtitle, 'text-zinc-600')}
                   </p>
                 )}
@@ -663,12 +653,11 @@ export function BottomSheet({
           <div
             ref={footerRef}
             style={{
-              transform: !open
-                ? 'translate3d(0, 0, 0)'
-                : expandable && !expanded
-                  ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--keyboard-inset, 0px))), 0)`
-                  : 'translate3d(0, calc(-1 * var(--keyboard-inset, 0px)), 0)',
-              transition: open ? 'transform 160ms cubic-bezier(0.2, 0, 0, 1)' : 'none',
+              transform:
+                expandable && !expanded
+                  ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--sheet-kb, 0px))), 0)`
+                  : 'translate3d(0, calc(-1 * var(--sheet-kb, 0px)), 0)',
+              transition: 'transform 160ms cubic-bezier(0.2, 0, 0, 1)',
               willChange: 'transform',
               backfaceVisibility: 'hidden',
             }}
