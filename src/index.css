@@ -120,7 +120,8 @@
 }
 
 .card-nutrition {
-  background-color: #233340;
+  background: linear-gradient(155deg, #263c4d 0%, #1f3040 100%);
+  border: 1px solid rgba(125, 211, 252, 0.14);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
 }
 

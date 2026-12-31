@@ -155,11 +155,20 @@ function CaloriesMacrosWidget({
       }}
       className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
     >
-      <div className="flex w-full items-center justify-between">
+      <div className="flex w-full items-center justify-between gap-2">
         <span className="text-[0.76rem] font-semibold tracking-wide text-[#7DD3FC] uppercase">
           Nutrition
         </span>
-        <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/60" />
+        <div className="flex items-center gap-1">
+          <span className="tabular text-[0.76rem] font-semibold text-zinc-100">
+            {totals.calories.toLocaleString()}
+            <span className="font-normal text-zinc-400">
+              {' '}
+              / {targets.calories.toLocaleString()} kcal
+            </span>
+          </span>
+          <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/70" />
+        </div>
       </div>
 
       <div className="mt-3 flex items-center gap-4">
@@ -171,7 +180,7 @@ function CaloriesMacrosWidget({
             setShowRemaining((v) => !v);
           }}
           aria-label="Toggle remaining or consumed calories"
-          className="shrink-0 rounded-full active:scale-95"
+          className="shrink-0 rounded-full bg-black/15 p-1 active:scale-95"
         >
           <RingGauge
             value={totals.calories}
@@ -185,16 +194,6 @@ function CaloriesMacrosWidget({
         </button>
 
         <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="flex items-baseline justify-between border-b border-white/[0.06] pb-1.5">
-            <span className="text-[0.76rem] text-zinc-400">Target</span>
-            <span className="tabular text-xs font-semibold text-zinc-200">
-              {totals.calories.toLocaleString()}
-              <span className="font-normal text-zinc-400">
-                {' '}
-                / {targets.calories.toLocaleString()} kcal
-              </span>
-            </span>
-          </div>
           {selectedBars.map((key) => {
             const spec = resolveBarSpec(key);
             return (
