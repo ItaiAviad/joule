@@ -223,9 +223,9 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                     : ''
               } ${
                 editing
-                  ? `cursor-grab rounded-2xl transition-shadow ${
+                  ? `cursor-grab rounded-2xl transition ${
                       isSelected
-                        ? 'shadow-[0_0_0_2px_rgba(124,108,246,0.85),0_12px_28px_rgba(124,108,246,0.28)]'
+                        ? 'ring-2 ring-[#9384FF]/90 ring-offset-2 ring-offset-[#161A25]'
                         : ''
                     }`
                   : ''
