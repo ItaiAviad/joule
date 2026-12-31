@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronRight, Clock, Flame, Plus, PlusCircle, Scale, ScanBarcode, Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { haptics } from '@/core/haptics';
@@ -44,7 +44,6 @@ function CaloriesMacrosWidget({
   colSpan: 1 | 2;
 }) {
   const { foodLogs, selectedDate, targets, profile } = useAppStore();
-  const [showRemaining, setShowRemaining] = useState(true);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
@@ -76,12 +75,13 @@ function CaloriesMacrosWidget({
     };
   };
 
-  const ringTop = showRemaining
-    ? Math.abs(remaining).toLocaleString()
-    : totals.calories.toLocaleString();
-  const ringSub = showRemaining ? (remaining >= 0 ? 'left' : 'over') : 'eaten';
+  const ringTop =
+    remaining < 0
+      ? `−${Math.abs(remaining).toLocaleString()}`
+      : remaining.toLocaleString();
+  const ringSub = 'left';
 
-  // 1×1 Square Nutrition tile (entire card clickable except inner ring toggle)
+  // 1×1 Square Nutrition tile (entire card clickable)
   if (colSpan === 1) {
     return (
       <div
@@ -107,26 +107,15 @@ function CaloriesMacrosWidget({
         </div>
 
         <div className="flex flex-1 items-center justify-center py-1">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              haptics.tap();
-              setShowRemaining((v) => !v);
-            }}
-            aria-label="Toggle remaining or consumed calories"
-            className="rounded-full active:scale-95"
-          >
-            <RingGauge
-              value={totals.calories}
-              max={targets.calories}
-              size={86}
-              strokeWidth={7}
-              color={accents.calories}
-              centerTop={ringTop}
-              centerBottom={ringSub}
-            />
-          </button>
+          <RingGauge
+            value={totals.calories}
+            max={targets.calories}
+            size={86}
+            strokeWidth={7}
+            color={accents.calories}
+            centerTop={ringTop}
+            centerBottom={ringSub}
+          />
         </div>
 
         <div className="tabular flex items-center justify-between border-t border-white/[0.06] pt-2 text-[0.7rem] font-medium text-zinc-400">
@@ -138,7 +127,7 @@ function CaloriesMacrosWidget({
     );
   }
 
-  // 2×1 Wide Nutrition hero tile (entire card clickable except inner ring toggle)
+  // 2×1 Wide Nutrition hero tile (entire card clickable)
   return (
     <div
       role="button"
@@ -172,16 +161,7 @@ function CaloriesMacrosWidget({
       </div>
 
       <div className="mt-3 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            haptics.tap();
-            setShowRemaining((v) => !v);
-          }}
-          aria-label="Toggle remaining or consumed calories"
-          className="shrink-0 rounded-full active:scale-95"
-        >
+        <div className="shrink-0">
           <RingGauge
             value={totals.calories}
             max={targets.calories}
@@ -191,7 +171,7 @@ function CaloriesMacrosWidget({
             centerTop={ringTop}
             centerBottom={ringSub}
           />
-        </button>
+        </div>
 
         <div className="min-w-0 flex-1 space-y-2.5">
           {selectedBars.map((key) => {
