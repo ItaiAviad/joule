@@ -186,7 +186,7 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
             onChange={(e) => setWeight(e.target.value)}
             placeholder="Weight"
             required
-            className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#31374B] px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
+            className="glass-input tabular h-12 min-w-0 flex-1 rounded-xl px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500"
           />
           <div className="w-[78px] shrink-0">
             <FloatingSelect
