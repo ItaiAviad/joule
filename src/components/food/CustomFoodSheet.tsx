@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Plus, ScanBarcode } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
@@ -10,6 +10,7 @@ import type { FoodItem, NutrientProfile } from '@/types/nutrition';
 interface CustomFoodSheetProps {
   open: boolean;
   initialBarcode?: string;
+  initialFood?: FoodItem | null;
   onClose: () => void;
   onSaved: (food: FoodItem) => void;
   onSaveAndLog: (food: FoodItem) => void;
@@ -18,11 +19,12 @@ interface CustomFoodSheetProps {
 export function CustomFoodSheet({
   open,
   initialBarcode = '',
+  initialFood = null,
   onClose,
   onSaved,
   onSaveAndLog,
 }: CustomFoodSheetProps) {
-  const { upsertCustomFood } = useAppStore();
+  const { upsertCustomFood, deleteCustomFood } = useAppStore();
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -55,8 +57,42 @@ export function CustomFoodSheet({
   const [caffeine, setCaffeine] = useState('');
 
   useEffect(() => {
-    if (open) setBarcode(initialBarcode);
-  }, [open, initialBarcode]);
+    if (!open) return;
+    if (initialFood) {
+      setName(initialFood.name);
+      setBrand(initialFood.brand ?? '');
+      setBarcode(initialFood.barcode ?? '');
+      setBasis('per100g');
+      const customSrv = initialFood.servings.find((s) => s.id !== '100g');
+      if (customSrv) {
+        setServingLabel(customSrv.label.replace(/\s*\(\d+(?:\.\d+)?g\)\s*$/, ''));
+        setServingGrams(String(customSrv.grams));
+      } else {
+        setServingLabel('');
+        setServingGrams('');
+      }
+      const p100 = initialFood.per100g;
+      setCalories(String(p100.calories));
+      setProtein(String(p100.protein));
+      setCarbs(String(p100.carbs));
+      setFat(String(p100.fat));
+      setFiber(p100.fiber ? String(p100.fiber) : '');
+      setSugar(p100.sugar !== undefined ? String(p100.sugar) : '');
+      setAddedSugar(p100.addedSugar !== undefined ? String(p100.addedSugar) : '');
+      setSatFat(p100.saturatedFat !== undefined ? String(p100.saturatedFat) : '');
+      setTransFat(p100.transFat !== undefined ? String(p100.transFat) : '');
+      setCholesterol(p100.cholesterol !== undefined ? String(p100.cholesterol) : '');
+      setSodium(p100.sodium !== undefined ? String(p100.sodium) : '');
+      setPotassium(p100.potassium !== undefined ? String(p100.potassium) : '');
+      setCalcium(p100.calcium !== undefined ? String(p100.calcium) : '');
+      setIron(p100.iron !== undefined ? String(p100.iron) : '');
+      setCaffeine(p100.caffeine !== undefined ? String(p100.caffeine) : '');
+      setShowMore(false);
+    } else {
+      resetForm();
+      setBarcode(initialBarcode);
+    }
+  }, [open, initialFood, initialBarcode]);
 
   const p = Number(protein) || 0;
   const c = Number(carbs) || 0;
@@ -135,7 +171,7 @@ export function CustomFoodSheet({
     }
 
     return {
-      id: `custom_${Date.now()}`,
+      id: initialFood?.id ?? `custom_${Date.now()}`,
       name: name.trim(),
       brand: brand.trim() || undefined,
       barcode: barcode.trim() || undefined,
@@ -166,7 +202,28 @@ export function CustomFoodSheet({
 
   return (
     <>
-    <BottomSheet open={open} onClose={onClose} title="New Food" tall>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={initialFood ? 'Edit Food' : 'New Food'}
+      headerRight={
+        initialFood ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptics.delete();
+              void deleteCustomFood(initialFood.id);
+              onClose();
+            }}
+            aria-label="Delete food"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        ) : undefined
+      }
+      tall
+    >
       <div className="space-y-3.5">
         {/* Identity */}
         <input
