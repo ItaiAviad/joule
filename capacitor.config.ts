@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'app.joule.tracker',
   appName: 'Joule',
   webDir: 'dist',
-  backgroundColor: '#0D0F15',
+  backgroundColor: '#161A25',
   android: {
-    backgroundColor: '#0D0F15',
+    backgroundColor: '#161A25',
     allowMixedContent: false,
   },
 };

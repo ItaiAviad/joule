@@ -85,9 +85,14 @@ export function App() {
   }, [hydrate]);
 
   useEffect(() => {
-    if (hydrated && !profile.onboardingDismissed) {
+    if (!hydrated) return;
+    if (!profile.onboardingDismissed) {
       setOnboardingOpen(true);
     }
+    requestAnimationFrame(() => {
+      const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
+      bridge?.notifyReady?.();
+    });
   }, [hydrated, profile.onboardingDismissed]);
 
   const navigateTab = (tab: AppTab, recordHistory = true) => {
