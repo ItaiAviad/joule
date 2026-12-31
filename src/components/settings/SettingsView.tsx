@@ -74,16 +74,43 @@ export function SettingsView({
 
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const rootScrollRef = useRef(0);
+  const prevSectionRef = useRef<SettingsSection>(initialSection);
+
+  const getScrollParent = () =>
+    (rootRef.current?.closest('.overflow-y-auto, [data-scroll-container]') as HTMLElement | null) ??
+    null;
+
+  const openSubSection = (next: SettingsSection) => {
+    const sp = getScrollParent();
+    rootScrollRef.current = sp ? sp.scrollTop : window.scrollY;
+    setSection(next);
+  };
 
   useEffect(() => {
     setSection(initialSection);
   }, [initialSection, resetKey]);
 
-  // Reset scroll to top whenever navigating between Settings sections (fixes scroll bleed)
+  // Subpages always start at top; returning to Settings root restores where you were scrolled
   useEffect(() => {
-    window.scrollTo(0, 0);
-    const scrollParent = rootRef.current?.closest('.overflow-y-auto, [data-scroll-container]');
-    if (scrollParent) scrollParent.scrollTop = 0;
+    const prev = prevSectionRef.current;
+    prevSectionRef.current = section;
+    const sp = getScrollParent();
+
+    if (section !== 'root') {
+      if (sp) sp.scrollTop = 0;
+      else window.scrollTo(0, 0);
+      return;
+    }
+
+    if (prev !== 'root') {
+      const targetY = rootScrollRef.current;
+      requestAnimationFrame(() => {
+        const container = getScrollParent();
+        if (container) container.scrollTop = targetY;
+        else window.scrollTo(0, targetY);
+      });
+    }
   }, [section]);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -423,7 +450,7 @@ export function SettingsView({
             icon={RotateCcw}
             title="Default Portions"
             subtitle={`${(profile.customGramPresets ?? APP_CONFIG.defaults.gramPresets).join('g, ')}g`}
-            onClick={() => setSection('presets')}
+            onClick={() => openSubSection('presets')}
           />
         </div>
       </div>
@@ -459,7 +486,7 @@ export function SettingsView({
             icon={Plus}
             title="Center + Button"
             subtitle={`Tap: ${actionLabel(plusActions.tap)} · Up: ${actionLabel(plusActions.swipeUp)}`}
-            onClick={() => setSection('plus')}
+            onClick={() => openSubSection('plus')}
           />
           <div>
             <Row
@@ -513,7 +540,7 @@ export function SettingsView({
             icon={Database}
             title="Backup & Export"
             subtitle="JSON · Markdown · CSV"
-            onClick={() => setSection('data')}
+            onClick={() => openSubSection('data')}
           />
         </div>
       </div>
