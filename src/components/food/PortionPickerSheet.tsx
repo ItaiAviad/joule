@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { scaleNutrients } from '@/core/nutrition';
 import { fromGrams, MEASUREMENT_UNITS, toGrams, UNIT_BY_ID, type MeasurementUnitId } from '@/core/units';
@@ -16,9 +16,12 @@ import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 interface PortionPickerSheetProps {
   food: FoodItem | null;
   defaultHour?: number;
+  initialGrams?: number;
   onBack?: () => void;
   onClose: () => void;
-  onLogged: () => void;
+  onLogged?: () => void;
+  onConfirmIngredient?: (grams: number) => void;
+  onDeleteIngredient?: () => void;
 }
 
 type ActiveUnit =
@@ -28,9 +31,12 @@ type ActiveUnit =
 export function PortionPickerSheet({
   food,
   defaultHour,
+  initialGrams,
   onBack,
   onClose,
   onLogged,
+  onConfirmIngredient,
+  onDeleteIngredient,
 }: PortionPickerSheetProps) {
   const { selectedDate, foodLogs, addFoodLog, cacheFood, profile, updateProfile } = useAppStore();
   const lastFoodRef = useRef<FoodItem | null>(null);
@@ -74,7 +80,9 @@ export function PortionPickerSheet({
       (s) => s.isDefault && s.label.toLowerCase() !== '100g' && s.label.toLowerCase() !== '100ml'
     );
     setUnitKey('std:g');
-    if (lastLogForFood) {
+    if (initialGrams !== undefined && initialGrams > 0) {
+      setAmount(String(initialGrams));
+    } else if (lastLogForFood) {
       setAmount(String(lastLogForFood.grams));
     } else if (defServing && defServing.grams > 0) {
       setAmount(String(Math.round(defServing.grams)));
@@ -162,6 +170,12 @@ export function PortionPickerSheet({
   const handleLog = async () => {
     if (numericGrams <= 0) return;
     haptics.success();
+    const roundedGrams = Math.round(numericGrams * 10) / 10;
+    if (onConfirmIngredient) {
+      await cacheFood(activeFood);
+      onConfirmIngredient(roundedGrams);
+      return;
+    }
     const now = new Date();
     const label =
       activeUnit.kind === 'standard'
@@ -185,13 +199,13 @@ export function PortionPickerSheet({
       source: activeFood.source,
       servingLabel: label,
       quantity: numericAmount,
-      grams: Math.round(numericGrams * 10) / 10,
+      grams: roundedGrams,
       nutrients: preview,
       createdAt: now.toISOString(),
     };
     await addFoodLog(entry);
     await cacheFood(activeFood);
-    onLogged();
+    onLogged?.();
   };
 
   return (
@@ -202,6 +216,21 @@ export function PortionPickerSheet({
       size="medium"
       title={activeFood.name}
       subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
+      headerRight={
+        onDeleteIngredient ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptics.delete();
+              onDeleteIngredient();
+            }}
+            aria-label="Remove ingredient"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        ) : undefined
+      }
     >
       <div className="space-y-3.5">
         {/* Live macro preview */}
@@ -279,20 +308,22 @@ export function PortionPickerSheet({
           </div>
         </div>
 
-        <TimeSlotPicker
-          date={logDate}
-          onChangeDate={setLogDate}
-          hour={hour}
-          minute={minute}
-          onChange={setHour}
-          onChangeMinute={setMinute}
-        />
+        {!onConfirmIngredient && (
+          <TimeSlotPicker
+            date={logDate}
+            onChangeDate={setLogDate}
+            hour={hour}
+            minute={minute}
+            onChange={setHour}
+            onChangeMinute={setMinute}
+          />
+        )}
 
         <button
           type="button"
           onClick={() => void handleLog()}
           disabled={numericGrams <= 0}
-          aria-label="Log food"
+          aria-label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
           className="flex h-12 w-full items-center justify-center rounded-xl bg-[#7C6CF6] text-white active:scale-[0.98] disabled:opacity-40"
         >
           <Check className="h-5 w-5 stroke-[2.6]" />
