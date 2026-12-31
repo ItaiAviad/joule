@@ -207,23 +207,6 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
           return (
             <div
               key={item.id}
-              draggable={editing}
-              onDragStart={(e) => {
-                if (!editing) return;
-                e.dataTransfer.setData('text/plain', item.id);
-                setSelectedId(item.id);
-              }}
-              onDragOver={(e) => {
-                if (editing) e.preventDefault();
-              }}
-              onDrop={(e) => {
-                if (!editing) return;
-                e.preventDefault();
-                const draggedId = e.dataTransfer.getData('text/plain') as DashboardWidgetId;
-                if (draggedId && draggedId !== item.id) {
-                  swapWidgets(draggedId, item.id);
-                }
-              }}
               onClick={
                 editing
                   ? (e) => {
@@ -241,7 +224,7 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                 gridColumn: `${item.col} / span ${item.colSpan}`,
                 gridRow: `${item.row} / span 1`,
               }}
-              className={`relative z-10 min-w-0 ${
+              className={`relative z-10 min-w-0 select-none ${
                 isSquare
                   ? 'aspect-square'
                   : item.id === 'quick_actions'
@@ -251,10 +234,8 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                     : ''
               } ${
                 editing
-                  ? `cursor-grab rounded-2xl transition ${
-                      isSelected
-                        ? 'ring-2 ring-[#9384FF]/90 ring-offset-2 ring-offset-[#161A25]'
-                        : ''
+                  ? `cursor-pointer rounded-2xl transition-transform duration-150 ${
+                      isSelected ? 'scale-[0.97]' : ''
                     }`
                   : ''
               }`}
@@ -262,6 +243,9 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               <div className={editing ? 'pointer-events-none h-full opacity-90' : 'h-full'}>
                 {def.render(handlers, item.colSpan)}
               </div>
+              {isSelected && (
+                <div className="pointer-events-none absolute inset-0 z-15 rounded-2xl border-2 border-[#9384FF]/90" />
+              )}
 
               {/* Clean direct corner controls in Edit Mode (no jumping toolbars) */}
               {editing && (
