@@ -120,6 +120,33 @@ export function App() {
   };
 
   useEffect(() => {
+    const win = window as Window & {
+      __jouleShortcut?: (action: string) => void;
+      __joulePendingShortcut?: string;
+    };
+    const runShortcut = (action: string) => {
+      if (action === 'add-food') {
+        setLogHour(undefined);
+        setSearchResetKey((k) => k + 1);
+        setSearchOpen(true);
+      } else if (action === 'barcode') {
+        setBarcodeOpen(true);
+      } else if (action === 'weigh-in') {
+        setQuickWeighInOpen(true);
+      }
+    };
+    win.__jouleShortcut = runShortcut;
+    if (win.__joulePendingShortcut) {
+      const pending = win.__joulePendingShortcut;
+      delete win.__joulePendingShortcut;
+      runShortcut(pending);
+    }
+    return () => {
+      delete win.__jouleShortcut;
+    };
+  }, []);
+
+  useEffect(() => {
     const win = window as Window & { __jouleHandleBack?: () => boolean };
     win.__jouleHandleBack = () => {
       if (handleBackStack()) return true;
