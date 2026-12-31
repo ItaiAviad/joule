@@ -124,18 +124,48 @@ export function BottomSheet({
   useBackHandler(open, () => onBackOrCloseRef.current());
 
   // When the soft keyboard opens while an input inside this sheet is focused,
-  // scroll the sheet body just enough so the focused input sits cleanly above the keyboard.
+  // scroll the sheet body ONLY if the focused input is actually covered by the keyboard.
+  // Lock the sheet height first so adding inner scroll padding never causes auto-height sheets to jump.
   useEffect(() => {
-    if (!open) return;
-    const ensureFocusedVisible = (kbPx: number) => {
-      if (kbPx <= 0) return;
+    const resetKeyboardAdjust = () => {
+      const sheetEl = sheetRef.current;
       const scrollEl = scrollRef.current;
+      if (sheetEl && sheetEl.dataset.kbLocked === '1') {
+        sheetEl.style.height = '';
+        delete sheetEl.dataset.kbLocked;
+      }
+      if (scrollEl && scrollEl.dataset.kbPad === '1') {
+        scrollEl.style.removeProperty('--sheet-kb-pad');
+        delete scrollEl.dataset.kbPad;
+      }
+    };
+
+    if (!open) {
+      resetKeyboardAdjust();
+      return;
+    }
+
+    const ensureFocusedVisible = (kbPx: number) => {
+      if (kbPx <= 0) {
+        resetKeyboardAdjust();
+        return;
+      }
+      const scrollEl = scrollRef.current;
+      const sheetEl = sheetRef.current;
       const active = document.activeElement;
-      if (!scrollEl || !(active instanceof HTMLElement) || !scrollEl.contains(active)) return;
+      if (!scrollEl || !sheetEl || !(active instanceof HTMLElement) || !scrollEl.contains(active)) {
+        return;
+      }
       window.setTimeout(() => {
         const rect = active.getBoundingClientRect();
         const visibleBottom = window.innerHeight - kbPx - 20;
         if (rect.bottom > visibleBottom) {
+          if (sheetEl.dataset.kbLocked !== '1') {
+            sheetEl.style.height = `${sheetEl.offsetHeight}px`;
+            sheetEl.dataset.kbLocked = '1';
+          }
+          scrollEl.style.setProperty('--sheet-kb-pad', `${kbPx}px`);
+          scrollEl.dataset.kbPad = '1';
           scrollEl.scrollBy({ top: rect.bottom - visibleBottom, behavior: 'smooth' });
         }
       }, 60);
@@ -157,6 +187,7 @@ export function BottomSheet({
     return () => {
       window.removeEventListener('joule-keyboard', onKb);
       scrollEl?.removeEventListener('focusin', onFocusIn);
+      resetKeyboardAdjust();
     };
   }, [open]);
 
@@ -552,8 +583,8 @@ export function BottomSheet({
             WebkitOverflowScrolling: 'touch',
             paddingBottom:
               expandable && !expanded
-                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))`
-                : 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))',
+                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))`
+                : 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))',
           }}
           className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1"
         >
