@@ -110,9 +110,9 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   );
 
   const totalRows = useMemo(() => {
-    const maxRow = visibleItems.reduce((acc, w) => Math.max(acc, w.row), 1);
-    return editing && (selectedId || draggingId) ? maxRow + 1 : maxRow;
-  }, [visibleItems, editing, selectedId, draggingId]);
+    const maxRow = visibleItems.reduce((acc, w) => Math.max(acc, w.row), 0);
+    return editing ? maxRow + 1 : Math.max(1, maxRow);
+  }, [visibleItems, editing]);
 
   const placeAt = (widgetId: DashboardWidgetId, targetCol: 1 | 2, targetRow: number) => {
     haptics.tap();
