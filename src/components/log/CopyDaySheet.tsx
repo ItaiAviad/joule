@@ -179,7 +179,7 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                         </span>
                       </div>
                       <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
-                        <span className="font-semibold text-[#F5A06E]">
+                        <span className="font-semibold text-zinc-200">
                           {entry.nutrients.calories}
                           <span className="ml-0.5 text-[10px] font-normal text-zinc-500">kcal</span>
                         </span>

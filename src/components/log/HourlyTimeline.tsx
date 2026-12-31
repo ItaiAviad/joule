@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock, Copy, Plus, Trash2 } from 'lucide-react';
+import { Clock, Copy, Plus } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
@@ -411,7 +411,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                               </div>
 
                               <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
-                                <span className="font-semibold text-[#F5A06E]">
+                                <span className="font-semibold text-zinc-200">
                                   {entry.nutrients.calories}
                                   <span className="ml-0.5 text-[10px] font-normal text-zinc-500">
                                     kcal
@@ -445,18 +445,6 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   {entry.nutrients.fat}
                                 </span>
                               </div>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                haptics.delete();
-                                void deleteFoodLog(entry.id);
-                              }}
-                              aria-label="Delete entry"
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </SwipeRow>
