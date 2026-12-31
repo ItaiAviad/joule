@@ -285,10 +285,9 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               aria-label="Copy from another day"
               title="Copy from another day"
-              className="flex h-7 items-center gap-1 rounded-lg bg-[#1C202C] px-2 text-[11px] font-medium text-zinc-200 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1C202C] text-zinc-400 shadow-sm shadow-black/25 active:scale-95 hover:bg-[#232838] hover:text-zinc-200"
             >
-              <Copy className="h-3 w-3 text-[#5B8DEF]" />
-              <span>Copy</span>
+              <Copy className="h-3 w-3" />
             </button>
             <button
               type="button"
@@ -298,7 +297,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               aria-label="Toggle exact timestamps"
               title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
-              className={`flex h-7 items-center justify-center rounded-lg px-2 text-[11px] font-medium shadow-sm shadow-black/25 active:scale-95 ${
+              className={`flex h-7 w-7 items-center justify-center rounded-lg shadow-sm shadow-black/25 active:scale-95 ${
                 profile.showExactLogTime
                   ? 'bg-[#7C6CF6] text-white'
                   : 'bg-[#1C202C] text-zinc-400 hover:text-zinc-200'
