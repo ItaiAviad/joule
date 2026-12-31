@@ -198,10 +198,10 @@ export function NutrientBreakdownSheet({
           ) : (
             <div className="glass-tile overflow-hidden rounded-2xl">
               {/* Table header */}
-              <div className="grid grid-cols-[1fr_84px_58px] border-b border-white/[0.07] bg-white/[0.03] text-[0.68rem] font-semibold tracking-wider text-zinc-400 uppercase">
+              <div className="grid grid-cols-[1fr_84px_68px] border-b border-white/[0.07] bg-white/[0.03] text-[0.68rem] font-semibold tracking-wider text-zinc-400 uppercase">
                 <span className="px-3.5 py-2.5">Food</span>
-                <span className="px-2.5 py-2.5 text-right">Amount</span>
-                <span className="py-2.5 pr-3.5 pl-1.5 text-right">Share</span>
+                <span className="px-2 py-2.5 text-right">Amount</span>
+                <span className="py-2.5 pr-4 pl-1.5 text-right">Share</span>
               </div>
 
               <div className="divide-y divide-white/[0.06]">
@@ -213,7 +213,7 @@ export function NutrientBreakdownSheet({
 
                   return (
                     <div key={id} className="space-y-2 py-3">
-                      <div className="grid grid-cols-[1fr_84px_58px] items-center">
+                      <div className="grid grid-cols-[1fr_84px_68px] items-center">
                         <div className="flex min-w-0 items-start gap-2.5 px-3.5">
                           <span className="tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[0.68rem] font-semibold text-zinc-400">
                             {idx + 1}
@@ -249,7 +249,7 @@ export function NutrientBreakdownSheet({
                           </div>
                         </div>
 
-                        <div className="tabular px-2.5 py-1 text-right text-xs font-semibold text-white">
+                        <div className="tabular px-2 py-1 text-right text-xs font-semibold text-white">
                           {formatAmount(value)}
                           <span className="ml-0.5 text-[0.68rem] font-normal text-zinc-400">
                             {activeNutrient.unit}
@@ -257,7 +257,7 @@ export function NutrientBreakdownSheet({
                         </div>
 
                         <div
-                          className="tabular py-1 pr-3.5 pl-1.5 text-right text-xs font-semibold"
+                          className="tabular py-1 pr-4 pl-1.5 text-right text-xs font-semibold"
                           style={{ color: value > 0 ? activeNutrient.color : '#71717a' }}
                         >
                           {pct}%
