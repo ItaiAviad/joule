@@ -148,11 +148,22 @@ export function BottomSheet({
       return;
     }
 
+    let prevKbPx = 0;
     const ensureFocusedVisible = (kbPx: number) => {
       if (kbPx <= 0) {
+        if (prevKbPx > 0) {
+          const active = document.activeElement;
+          const container = containerRef.current;
+          if (active instanceof HTMLElement && container?.contains(active)) {
+            active.blur();
+          }
+          window.getSelection()?.removeAllRanges();
+        }
+        prevKbPx = 0;
         resetKeyboardAdjust();
         return;
       }
+      prevKbPx = kbPx;
       const scrollEl = scrollRef.current;
       const sheetEl = sheetRef.current;
       if (!scrollEl || !sheetEl) return;
@@ -515,7 +526,7 @@ export function BottomSheet({
           backgroundImage:
             'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 120px)',
         }}
-        className={`relative z-10 flex w-full max-w-lg flex-col bg-[#222738] pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
+        className={`relative z-10 flex max-h-full w-full max-w-lg flex-col bg-[#222738] pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
           expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'
         } ${heightCls}`}
       >
