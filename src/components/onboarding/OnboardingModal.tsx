@@ -159,7 +159,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
     <BottomSheet
       open={open}
       onClose={() => void handleSkip()}
-      size="medium"
+      size="tall"
       title="Body Profile"
       headerRight={
         !profile.onboardingDismissed ? (

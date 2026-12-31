@@ -93,7 +93,7 @@ export function NutrientBreakdownSheet({
     <BottomSheet
       open={Boolean(nutrient)}
       onClose={onClose}
-      size="medium"
+      size="tall"
       expandable
       title={activeNutrient?.label}
       subtitle={`${dateLabel} · ${dayLogs.length} logged`}
@@ -102,9 +102,9 @@ export function NutrientBreakdownSheet({
         <div className="space-y-4 pb-2">
           {/* Summary Banner */}
           <div
-            className={`grid rounded-2xl bg-[#222636] ${
+            className={`glass-tile grid rounded-2xl ${
               activeNutrient.target && activeNutrient.target > 0
-                ? 'grid-cols-2 divide-x divide-white/[0.06]'
+                ? 'grid-cols-2 divide-x divide-white/[0.07]'
                 : 'grid-cols-1'
             }`}
           >
@@ -162,8 +162,8 @@ export function NutrientBreakdownSheet({
                     }}
                     className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
                       active
-                        ? 'bg-[#7C6CF6] text-white'
-                        : 'bg-[#222636] text-zinc-300 hover:text-white'
+                        ? 'glass-pill-violet text-[#D4CCFF]'
+                        : 'glass-btn text-zinc-300 hover:text-white'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -179,7 +179,11 @@ export function NutrientBreakdownSheet({
                   haptics.tap();
                   setShowZeroItems((v) => !v);
                 }}
-                className="text-[0.76rem] font-medium text-[#A78BFA]"
+                className={`rounded-xl px-2.5 py-1.5 text-[0.74rem] font-medium active:scale-95 ${
+                  showZeroItems
+                    ? 'glass-pill-violet text-[#D4CCFF]'
+                    : 'glass-btn text-zinc-300 hover:text-white'
+                }`}
               >
                 {showZeroItems ? 'Hide 0s' : `+${zeroCount} zero`}
               </button>
@@ -188,19 +192,19 @@ export function NutrientBreakdownSheet({
 
           {/* Contributor Table */}
           {rows.length === 0 ? (
-            <div className="rounded-2xl bg-[#222636] px-4 py-8 text-center text-xs text-zinc-400">
+            <div className="glass-tile rounded-2xl px-4 py-8 text-center text-xs text-zinc-400">
               No {activeNutrient.label.toLowerCase()} logged
             </div>
           ) : (
-            <div className="surface-card overflow-hidden rounded-2xl">
+            <div className="glass-card overflow-hidden rounded-2xl">
               {/* Table header */}
-              <div className="grid grid-cols-[1fr_84px_64px] border-b border-white/[0.08] bg-white/[0.03] text-[0.7rem] font-semibold tracking-wider text-zinc-500 uppercase">
+              <div className="grid grid-cols-[1fr_84px_64px] border-b border-white/[0.08] bg-white/[0.04] text-[0.7rem] font-semibold tracking-wider text-zinc-400 uppercase">
                 <span className="px-3.5 py-2.5">Food</span>
                 <span className="border-l border-white/[0.06] px-2.5 py-2.5 text-right">Amount</span>
                 <span className="border-l border-white/[0.06] py-2.5 pr-3.5 pl-2 text-right">Share</span>
               </div>
 
-              <div className="divide-y divide-white/[0.08]">
+              <div className="divide-y divide-white/[0.06]">
                 {rows.map(({ id, entry, value, grams, count }, idx) => {
                   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
                   const barPct = maxVal > 0 ? Math.round((value / maxVal) * 100) : 0;

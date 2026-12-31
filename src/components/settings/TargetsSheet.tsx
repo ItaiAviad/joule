@@ -29,7 +29,7 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
     <BottomSheet
       open={open}
       onClose={onClose}
-      size="medium"
+      size="tall"
       title="Daily Targets"
       keepMounted
       footer={

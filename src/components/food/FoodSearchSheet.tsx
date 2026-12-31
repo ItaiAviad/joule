@@ -252,8 +252,8 @@ export function FoodSearchSheet({
           title="Customize lists"
           className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
             showSectionPicker
-              ? 'bg-[#7C6CF6] text-white'
-              : 'bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white'
+              ? 'glass-pill-violet text-[#D4CCFF]'
+              : 'glass-btn text-zinc-300 hover:text-white'
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" />

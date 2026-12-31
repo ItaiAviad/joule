@@ -84,7 +84,7 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
     <BottomSheet
       open={open}
       onClose={onClose}
-      size="medium"
+      size="tall"
       keepMounted
       title="Quick Add"
       footer={

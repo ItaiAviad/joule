@@ -169,7 +169,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     <BottomSheet
       open={open}
       onClose={onClose}
-      size="medium"
+      size="tall"
       keepMounted
       title="Weigh-in"
       headerRight={

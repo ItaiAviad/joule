@@ -155,8 +155,18 @@ export function BottomSheet({
       }
       const scrollEl = scrollRef.current;
       const sheetEl = sheetRef.current;
+      if (!scrollEl || !sheetEl) return;
+
+      // Reserve scroll room below the lifted sticky footer (or keyboard) without changing sheet height
+      if (sheetEl.dataset.kbLocked !== '1') {
+        sheetEl.style.height = `${sheetEl.offsetHeight}px`;
+        sheetEl.dataset.kbLocked = '1';
+      }
+      scrollEl.style.setProperty('--sheet-kb-pad', `${kbPx}px`);
+      scrollEl.dataset.kbPad = '1';
+
       const active = document.activeElement;
-      if (!scrollEl || !sheetEl || !(active instanceof HTMLElement) || !scrollEl.contains(active)) {
+      if (!(active instanceof HTMLElement) || !scrollEl.contains(active)) {
         return;
       }
       window.setTimeout(() => {
@@ -166,17 +176,9 @@ export function BottomSheet({
           ? Math.min(window.innerHeight - kbPx, footerEl.getBoundingClientRect().top) - 16
           : window.innerHeight - kbPx - 20;
         if (rect.bottom > visibleBottom) {
-          if (!footerEl) {
-            if (sheetEl.dataset.kbLocked !== '1') {
-              sheetEl.style.height = `${sheetEl.offsetHeight}px`;
-              sheetEl.dataset.kbLocked = '1';
-            }
-            scrollEl.style.setProperty('--sheet-kb-pad', `${kbPx}px`);
-            scrollEl.dataset.kbPad = '1';
-          }
           scrollEl.scrollBy({ top: rect.bottom - visibleBottom, behavior: 'smooth' });
         }
-      }, 60);
+      }, 40);
     };
     const onKb = (e: Event) => {
       const kbPx = (e as CustomEvent<number>).detail ?? 0;
@@ -599,7 +601,7 @@ export function BottomSheet({
             overscrollBehaviorY: 'contain',
             WebkitOverflowScrolling: 'touch',
             paddingBottom: footer
-              ? '1rem'
+              ? 'calc(1rem + var(--sheet-kb-pad, 0px))'
               : expandable && !expanded
                 ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))`
                 : 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))',
@@ -613,14 +615,15 @@ export function BottomSheet({
           <div
             ref={footerRef}
             style={{
-              marginBottom:
+              transform:
                 expandable && !expanded
-                  ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--keyboard-inset, 0px))`
-                  : 'var(--keyboard-inset, 0px)',
+                  ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--keyboard-inset, 0px))), 0)`
+                  : 'translate3d(0, calc(-1 * var(--keyboard-inset, 0px)), 0)',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
               paddingBottom: '0.75rem',
-              transition: 'margin-bottom 160ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
-            className="shrink-0 border-t border-white/[0.07] bg-[#222738]/95 px-4 pt-2.5 backdrop-blur-md"
+            className="relative z-20 shrink-0 border-t border-white/[0.08] bg-[#222738] px-4 pt-2.5 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
           >
             {footer}
           </div>
