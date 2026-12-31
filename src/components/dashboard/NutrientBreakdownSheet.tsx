@@ -44,14 +44,36 @@ export function NutrientBreakdownSheet({
   const { total, rows, zeroCount } = useMemo(() => {
     if (!activeNutrient) return { total: 0, rows: [], zeroCount: 0 };
 
-    const mapped = dayLogs.map((entry) => ({
+    const raw = dayLogs.map((entry) => ({
+      id: entry.id,
       entry,
       value: Number(entry.nutrients[activeNutrient.key] ?? 0),
+      grams: entry.grams,
+      count: 1,
     }));
 
-    const sum = mapped.reduce((acc, item) => acc + item.value, 0);
-    const zeros = mapped.filter((m) => m.value <= 0).length;
-    const filtered = showZeroItems ? mapped : mapped.filter((m) => m.value > 0);
+    const sum = raw.reduce((acc, item) => acc + item.value, 0);
+
+    // Group identical foods in ranking modes (Highest / Lowest); keep chronological entries in Time mode
+    let items = raw;
+    if (sortMode !== 'time') {
+      const grouped = new Map<string, (typeof raw)[number]>();
+      for (const item of raw) {
+        const key = `${item.entry.foodId}::${item.entry.foodName}`;
+        const existing = grouped.get(key);
+        if (existing) {
+          existing.value += item.value;
+          existing.grams += item.grams;
+          existing.count += 1;
+        } else {
+          grouped.set(key, { ...item, id: key });
+        }
+      }
+      items = Array.from(grouped.values());
+    }
+
+    const zeros = items.filter((m) => m.value <= 0).length;
+    const filtered = showZeroItems ? items : items.filter((m) => m.value > 0);
 
     const sorted = [...filtered].sort((a, b) => {
       if (sortMode === 'highest') return b.value - a.value;
@@ -178,14 +200,14 @@ export function NutrientBreakdownSheet({
               </div>
 
               <div className="divide-y divide-white/[0.08]">
-                {rows.map(({ entry, value }, idx) => {
+                {rows.map(({ id, entry, value, grams, count }, idx) => {
                   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
                   const barPct = maxVal > 0 ? Math.round((value / maxVal) * 100) : 0;
                   const showGrams =
                     entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`);
 
                   return (
-                    <div key={entry.id} className="space-y-1.5 py-2.5">
+                    <div key={id} className="space-y-1.5 py-2.5">
                       <div className="grid grid-cols-[1fr_84px_64px] items-center">
                         <div className="min-w-0 px-3.5">
                           <div className="flex items-center gap-1.5">
@@ -200,10 +222,24 @@ export function NutrientBreakdownSheet({
                             </span>
                           </div>
                           <div className="tabular mt-0.5 text-[10px] text-zinc-400">
-                            {formatHour(entry.hour)}
-                            <span className="mx-1.5 text-zinc-600">·</span>
-                            {entry.servingLabel}
-                            {showGrams ? ` (${entry.grams}g)` : ''}
+                            {count > 1 ? (
+                              <>
+                                <span>{count}×</span>
+                                {grams > 0 && (
+                                  <>
+                                    <span className="mx-1.5 text-zinc-600">·</span>
+                                    <span>{Math.round(grams)}g</span>
+                                  </>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                {formatHour(entry.hour)}
+                                <span className="mx-1.5 text-zinc-600">·</span>
+                                {entry.servingLabel}
+                                {showGrams ? ` (${entry.grams}g)` : ''}
+                              </>
+                            )}
                           </div>
                         </div>
 
