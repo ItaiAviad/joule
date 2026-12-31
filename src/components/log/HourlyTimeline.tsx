@@ -266,6 +266,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
           {pinnedExtras.map((key) => {
             const meta = EXTRA_NUTRIENT_META[key];
             const val = totals[key] ?? 0;
+            const isFiber = key === 'fiber';
             return (
               <button
                 key={key}
@@ -274,9 +275,16 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                   haptics.tap();
                   onOpenNutrients(key);
                 }}
-                className="tabular flex items-baseline gap-1.5 rounded-xl bg-[#1C202C] px-3 py-2 text-xs text-zinc-300 shadow-sm shadow-black/20 active:scale-95 hover:bg-[#292F42]"
+                style={isFiber ? { backgroundColor: 'rgba(178, 124, 255, 0.14)' } : undefined}
+                className={`tabular flex items-baseline gap-1.5 rounded-xl px-3 py-2 text-xs shadow-md shadow-black/25 active:scale-95 ${
+                  isFiber
+                    ? 'text-zinc-200 ring-1 ring-[#B27CFF]/25'
+                    : 'bg-[#262B3B] text-zinc-300 ring-1 ring-white/[0.09] hover:bg-[#2E3447]'
+                }`}
               >
-                <span className="text-[0.76rem] text-zinc-400">{meta.label}</span>
+                <span className={`text-[0.76rem] font-medium ${isFiber ? 'text-[#D4B8FF]' : 'text-zinc-400'}`}>
+                  {meta.label}
+                </span>
                 <span className="font-semibold text-white">
                   {val}
                   <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">{meta.unit}</span>
