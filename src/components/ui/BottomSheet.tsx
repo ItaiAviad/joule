@@ -186,7 +186,10 @@ export function BottomSheet({
   const isDragging = dragY > 0;
 
   return (
-    <div className="fixed inset-0 z-50 !mt-0 flex items-end justify-center pt-6">
+    <div
+      style={{ margin: 0 }}
+      className="fixed inset-0 z-50 m-0! flex items-end justify-center pt-6"
+    >
       <div
         onClick={onClose}
         style={{

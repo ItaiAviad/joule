@@ -150,6 +150,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
   };
 
   return (
+    <>
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex rounded-xl bg-[#1A1D29] p-1">
@@ -367,6 +368,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           })}
         </div>
       )}
+    </div>
 
       <BottomSheet
         open={editorOpen}
@@ -664,6 +666,6 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           onLogRecipe(food);
         }}
       />
-    </div>
+    </>
   );
 }
