@@ -375,8 +375,8 @@ export function BottomNav({
           </div>
         )}
 
-        {/* Slim Borderless Floating Bottom Dock with slightly overflowing center + FAB */}
-        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] bg-[#272D3E]/95 px-2 py-1 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+        {/* Slim Borderless Floating iOS Glass Dock with slightly overflowing center + FAB */}
+        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] bg-[#252B3D]/80 px-2 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_38px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-150">
           <div className="flex items-center justify-around gap-1.5">
             {leftTabs.map(renderBtn)}
           </div>
@@ -392,7 +392,7 @@ export function BottomNav({
                   onDoneEditing?.();
                 }}
                 aria-label="Done editing navigation"
-                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.55)] ring-4 ring-[#1B1F2B] active:scale-92"
+                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.55)] ring-4 ring-[#161A25] active:scale-92"
               >
                 <Check className="h-6 w-6 stroke-[2.5]" />
               </button>
@@ -409,7 +409,7 @@ export function BottomNav({
                   transform: plusLift > 0 ? `translate3d(0, -${plusLift}px, 0) scale(1.04)` : undefined,
                 }}
                 aria-label="Quick action"
-                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#1B1F2B] shadow-[0_10px_24px_rgba(0,0,0,0.55)] ring-4 ring-[#1B1F2B] transition-transform duration-100 active:scale-92"
+                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#161A25] shadow-[0_10px_24px_rgba(0,0,0,0.55)] ring-4 ring-[#161A25] transition-transform duration-100 active:scale-92"
               >
                 <Plus className="h-6 w-6 stroke-[2.5]" />
               </button>

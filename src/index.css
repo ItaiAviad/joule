@@ -3,9 +3,9 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-canvas: #181c27;
-    --surface: #272d3f;
-    --surface-elevated: #32394f;
+    --bg-canvas: #161a25;
+    --surface: #262c3e;
+    --surface-elevated: #31384f;
     --border-hairline: rgba(255, 255, 255, 0.1);
     --border-strong: rgba(255, 255, 255, 0.2);
   }
@@ -19,6 +19,8 @@
   #root {
     height: 100%;
     background-color: var(--bg-canvas);
+    background-image: radial-gradient(110% 380px at 50% 0%, rgba(124, 108, 246, 0.09), transparent 72%);
+    background-repeat: no-repeat;
     color: #f5f6fa;
     font-family:
       'Inter',
@@ -111,28 +113,54 @@
 }
 
 .surface-card {
-  background-color: #272d3f;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  background-color: #262c3e;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(255, 255, 255, 0) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
 .card-nutrition {
-  background: linear-gradient(155deg, #274054 0%, #203344 100%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgba(56, 189, 248, 0.18) 0%, transparent 58%),
+    linear-gradient(155deg, #274054 0%, #1e3142 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
 .card-weight {
-  background: linear-gradient(155deg, #322c4c 0%, #28233e 100%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgba(167, 139, 250, 0.18) 0%, transparent 58%),
+    linear-gradient(155deg, #322c4c 0%, #26213c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
 .card-expenditure {
-  background: linear-gradient(155deg, #3b2e29 0%, #302521 100%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgba(255, 138, 61, 0.18) 0%, transparent 58%),
+    linear-gradient(155deg, #3b2e29 0%, #2e231f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
 .surface-elevated {
-  background-color: #32394f;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  background-color: #31384f;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0) 50%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 20px rgba(0, 0, 0, 0.3);
 }
 
 /* Apple-style continuous curvature corners (smooth ease-in from straight edge) */

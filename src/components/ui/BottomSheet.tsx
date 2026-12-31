@@ -383,7 +383,7 @@ export function BottomSheet({
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
               : 'sheetIn 140ms cubic-bezier(0.16, 1, 0.3, 1) both',
         }}
-        className={`relative z-10 flex w-full max-w-lg flex-col bg-[#24293A] pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_36px_rgba(0,0,0,0.52)] ${expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'} ${heightCls}`}
+        className={`relative z-10 flex w-full max-w-lg flex-col bg-[#23283A]/92 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_40px_rgba(0,0,0,0.58)] backdrop-blur-2xl backdrop-saturate-150 ${expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'} ${heightCls}`}
       >
         {/* Sticky swipe handle + header zone (always anchored above scroll body) */}
         <div
