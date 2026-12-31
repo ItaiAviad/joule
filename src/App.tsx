@@ -47,6 +47,7 @@ export function App() {
     locked: 'none' | 'horizontal' | 'vertical';
     ignored: boolean;
     width: number;
+    step: number;
     canLeft: boolean;
     canRight: boolean;
   } | null>(null);
@@ -213,7 +214,8 @@ export function App() {
       );
       const touch = e.touches[0];
       if (!touch) return;
-      const width = el.clientWidth || window.innerWidth || 390;
+      const trackWidth = trackRef.current?.clientWidth || el.clientWidth || window.innerWidth || 390;
+      const step = trackWidth + 16;
       const now = performance.now();
       swipeState.current = {
         startX: touch.clientX,
@@ -223,7 +225,8 @@ export function App() {
         vx: 0,
         locked: 'none',
         ignored,
-        width,
+        width: trackWidth,
+        step,
         canLeft: Boolean(ctx.nextTab),
         canRight: Boolean(ctx.prevTab),
       };
@@ -266,7 +269,7 @@ export function App() {
       let clamped = dx;
       if (!s.canLeft && clamped < 0) clamped = 0;
       if (!s.canRight && clamped > 0) clamped = 0;
-      clamped = Math.max(-s.width, Math.min(s.width, clamped));
+      clamped = Math.max(-s.step, Math.min(s.step, clamped));
 
       if (trackRef.current) {
         trackRef.current.style.transition = 'none';
@@ -289,15 +292,17 @@ export function App() {
         (dir === 'left' && s.vx < -0.35) || (dir === 'right' && s.vx > 0.35);
       const shouldCommit = Boolean(targetTab) && (crossedDistance || crossedVelocity);
 
-      const targetX = shouldCommit ? (dir === 'left' ? -s.width : s.width) : 0;
+      const targetX = shouldCommit ? (dir === 'left' ? -s.step : s.step) : 0;
       const track = trackRef.current;
       if (!track) {
         if (shouldCommit && targetTab) ctx.navigateTab(targetTab);
         return;
       }
 
+      const remaining = Math.abs(targetX - finalDx);
+      const duration = Math.round(85 + Math.min(1, remaining / Math.max(1, s.step)) * 75);
       settlingRef.current = true;
-      track.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
       track.style.transform = `translate3d(${targetX}px, 0, 0)`;
 
       const finish = () => {
@@ -315,7 +320,7 @@ export function App() {
 
       if (shouldCommit) haptics.tap();
       track.addEventListener('transitionend', finish, { once: true });
-      settleTimerRef.current = window.setTimeout(finish, 230);
+      settleTimerRef.current = window.setTimeout(finish, duration + 30);
     };
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -472,24 +477,24 @@ export function App() {
           <div ref={trackRef} className="relative will-change-transform">
             {prevTab && (
               <div
-                key={`prev-${prevTab}`}
+                key={prevTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-[calc(100%+28px)] w-full"
+                className="pointer-events-none absolute top-0 right-[calc(100%+16px)] w-full"
                 style={{ contain: 'layout style' }}
               >
                 {renderTab(prevTab)}
               </div>
             )}
 
-            <div key={`active-${activeTab}`} className="w-full">
+            <div key={activeTab} className="w-full">
               {renderTab(activeTab)}
             </div>
 
             {nextTab && (
               <div
-                key={`next-${nextTab}`}
+                key={nextTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-[calc(100%+28px)] w-full"
+                className="pointer-events-none absolute top-0 left-[calc(100%+16px)] w-full"
                 style={{ contain: 'layout style' }}
               >
                 {renderTab(nextTab)}
