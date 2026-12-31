@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Plus, ScanBarcode } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { BarcodeScannerSheet } from './BarcodeScannerSheet';
 import type { FoodItem, NutrientProfile } from '@/types/nutrition';
 
 interface CustomFoodSheetProps {
@@ -24,9 +25,9 @@ export function CustomFoodSheet({
   const { upsertCustomFood } = useAppStore();
 
   const [name, setName] = useState('');
-  const [nameHe, setNameHe] = useState('');
   const [brand, setBrand] = useState('');
   const [barcode, setBarcode] = useState(initialBarcode);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   // Allow entering nutrition either per 100g or per serving
   const [basis, setBasis] = useState<'per100g' | 'perServing'>('per100g');
@@ -64,9 +65,9 @@ export function CustomFoodSheet({
 
   const resetForm = () => {
     setName('');
-    setNameHe('');
     setBrand('');
     setBarcode('');
+    setScannerOpen(false);
     setBasis('per100g');
     setServingLabel('');
     setServingGrams('');
@@ -136,7 +137,6 @@ export function CustomFoodSheet({
     return {
       id: `custom_${Date.now()}`,
       name: name.trim(),
-      nameHe: nameHe.trim() || undefined,
       brand: brand.trim() || undefined,
       barcode: barcode.trim() || undefined,
       source: 'custom',
@@ -161,10 +161,11 @@ export function CustomFoodSheet({
   };
 
   const inputCls =
-    'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#7C6CF6] focus:outline-none';
+    'w-full rounded-xl bg-[#232736] px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
   const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
 
   return (
+    <>
     <BottomSheet open={open} onClose={onClose} title="New Food" tall>
       <div className="space-y-3.5">
         {/* Identity */}
@@ -175,35 +176,47 @@ export function CustomFoodSheet({
           placeholder="Food name"
           className={inputCls}
         />
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            dir="auto"
-            value={nameHe}
-            onChange={(e) => setNameHe(e.target.value)}
-            placeholder="Hebrew name"
-            className={inputCls}
-          />
+        <div className="relative">
           <input
             dir="auto"
             value={brand}
             onChange={(e) => setBrand(e.target.value)}
             placeholder="Brand"
-            className={inputCls}
-          />
-        </div>
-        <div className="relative">
-          <input
-            inputMode="numeric"
-            value={barcode}
-            onChange={(e) => setBarcode(e.target.value)}
-            placeholder="Barcode"
             className={`${inputCls} pr-16`}
           />
-          {!barcode && (
+          {!brand && (
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
               optional
             </span>
           )}
+        </div>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <input
+              inputMode="numeric"
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              placeholder="Barcode"
+              className={`${inputCls} tabular pr-16`}
+            />
+            {!barcode && (
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
+                optional
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setScannerOpen(true);
+            }}
+            aria-label="Scan barcode"
+            title="Scan barcode"
+            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#232736] text-[#10E5A5] active:scale-95 hover:bg-[#2B3042]"
+          >
+            <ScanBarcode className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Serving definition */}
@@ -357,5 +370,14 @@ export function CustomFoodSheet({
         </div>
       </div>
     </BottomSheet>
+    <BarcodeScannerSheet
+      open={scannerOpen}
+      onClose={() => setScannerOpen(false)}
+      onDetected={(code) => {
+        setBarcode(code);
+        setScannerOpen(false);
+      }}
+    />
+    </>
   );
 }
