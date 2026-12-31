@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import { handleBackStack } from '@/core/backStack';
@@ -33,12 +33,11 @@ export function App() {
   const [editingGrid, setEditingGrid] = useState(false);
   const [editingNav, setEditingNav] = useState(false);
 
-  // Interactive finger-tracking horizontal swipe state
+  // Interactive finger-tracking horizontal swipe state (100% ref-driven, zero re-renders during drag)
   const mainRef = useRef<HTMLElement | null>(null);
-  const [dragX, setDragX] = useState(0);
-  const [swipeNeighbor, setSwipeNeighbor] = useState<AppTab | null>(null);
-  const [swipeDir, setSwipeDir] = useState<'left' | 'right' | null>(null);
-  const [swipeSettling, setSwipeSettling] = useState(false);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const settlingRef = useRef(false);
+  const settleTimerRef = useRef<number | null>(null);
   const swipeState = useRef<{
     startX: number;
     startY: number;
@@ -48,6 +47,8 @@ export function App() {
     locked: 'none' | 'horizontal' | 'vertical';
     ignored: boolean;
     width: number;
+    canLeft: boolean;
+    canRight: boolean;
   } | null>(null);
 
   const orderedTabs = useMemo<AppTab[]>(() => {
@@ -76,9 +77,6 @@ export function App() {
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-  const activePaneRef = useRef<HTMLDivElement>(null);
-  const neighborPaneRef = useRef<HTMLDivElement>(null);
-  const dragXRef = useRef(0);
 
   useEffect(() => {
     void hydrate();
@@ -145,148 +143,192 @@ export function App() {
     logNutrientsOpen ||
     quickWeighInOpen;
 
-  const resetSwipe = () => {
-    swipeState.current = null;
-    dragXRef.current = 0;
-    if (activePaneRef.current) {
-      activePaneRef.current.style.transition = '';
-      activePaneRef.current.style.transform = '';
+  // Synchronously reset track transform in the same paint frame when activeTab commits
+  useLayoutEffect(() => {
+    if (trackRef.current) {
+      trackRef.current.style.transition = 'none';
+      trackRef.current.style.transform = '';
     }
-    if (neighborPaneRef.current) {
-      neighborPaneRef.current.style.transition = '';
-      neighborPaneRef.current.style.transform = '';
-    }
-    setDragX(0);
-    setSwipeNeighbor(null);
-    setSwipeDir(null);
-    setSwipeSettling(false);
+    settlingRef.current = false;
+  }, [activeTab]);
+
+  const activeTabIndex = orderedTabs.indexOf(activeTab);
+  const prevTab = activeTabIndex > 0 ? orderedTabs[activeTabIndex - 1] : null;
+  const nextTab =
+    activeTabIndex >= 0 && activeTabIndex < orderedTabs.length - 1
+      ? orderedTabs[activeTabIndex + 1]
+      : null;
+
+  const swipeContextRef = useRef({
+    editingGrid,
+    editingNav,
+    anySheetOpen,
+    prevTab,
+    nextTab,
+    navigateTab,
+  });
+  swipeContextRef.current = {
+    editingGrid,
+    editingNav,
+    anySheetOpen,
+    prevTab,
+    nextTab,
+    navigateTab,
   };
 
-  const onMainPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    if (!e.isPrimary || editingGrid || editingNav || anySheetOpen || swipeSettling) return;
-    const el = e.target as HTMLElement | null;
-    const ignored = Boolean(
-      el?.closest(
-        'input, textarea, select, [data-no-tab-swipe="true"], .no-scrollbar, [role="slider"]'
-      )
-    );
-    const width = mainRef.current?.clientWidth || window.innerWidth || 390;
-    const now = performance.now();
-    swipeState.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastT: now,
-      vx: 0,
-      locked: 'none',
-      ignored,
-      width,
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+
+    const resetTrack = () => {
+      if (settleTimerRef.current) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+      settlingRef.current = false;
+      swipeState.current = null;
+      if (trackRef.current) {
+        trackRef.current.style.transition = '';
+        trackRef.current.style.transform = '';
+      }
     };
-  };
 
-  const onMainPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    const s = swipeState.current;
-    if (!s || s.ignored || s.locked === 'vertical' || !e.isPrimary) return;
-
-    const dx = e.clientX - s.startX;
-    const dy = e.clientY - s.startY;
-
-    if (s.locked === 'none') {
-      // Strict vertical-vs-horizontal guard so normal scrolling NEVER triggers accidental tab swipes
-      if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx) * 0.8) {
-        s.locked = 'vertical';
+    const onTouchStart = (e: TouchEvent) => {
+      const ctx = swipeContextRef.current;
+      if (
+        e.touches.length !== 1 ||
+        ctx.editingGrid ||
+        ctx.editingNav ||
+        ctx.anySheetOpen ||
+        settlingRef.current
+      ) {
         return;
       }
-      if (Math.abs(dx) >= 16 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        const idx = orderedTabs.indexOf(activeTab);
-        if (idx === -1) {
+      if (!ctx.prevTab && !ctx.nextTab) return;
+      const target = e.target as HTMLElement | null;
+      const ignored = Boolean(
+        target?.closest(
+          'input, textarea, select, [data-no-tab-swipe="true"], .no-scrollbar, [role="slider"]'
+        )
+      );
+      const touch = e.touches[0];
+      if (!touch) return;
+      const width = el.clientWidth || window.innerWidth || 390;
+      const now = performance.now();
+      swipeState.current = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        lastX: touch.clientX,
+        lastT: now,
+        vx: 0,
+        locked: 'none',
+        ignored,
+        width,
+        canLeft: Boolean(ctx.nextTab),
+        canRight: Boolean(ctx.prevTab),
+      };
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const s = swipeState.current;
+      if (!s || s.ignored || s.locked === 'vertical' || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const dx = touch.clientX - s.startX;
+      const dy = touch.clientY - s.startY;
+
+      if (s.locked === 'none') {
+        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx) * 0.85) {
           s.locked = 'vertical';
           return;
         }
-        const dir: 'left' | 'right' = dx < 0 ? 'left' : 'right';
-        const neighbor =
-          dir === 'left'
-            ? orderedTabs[idx + 1] ?? null
-            : orderedTabs[idx - 1] ?? null;
-        if (!neighbor) {
-          s.locked = 'vertical';
+        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          if ((dx < 0 && !s.canLeft) || (dx > 0 && !s.canRight)) {
+            s.locked = 'vertical';
+            return;
+          }
+          s.locked = 'horizontal';
+        } else {
           return;
         }
-        s.locked = 'horizontal';
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          // ignore if pointer capture is unavailable
-        }
-        setSwipeDir(dir);
-        setSwipeNeighbor(neighbor);
-      } else {
+      }
+
+      // Prevent browser vertical scroll / gesture cancellation once locked horizontal
+      if (e.cancelable) e.preventDefault();
+
+      const now = performance.now();
+      const dt = Math.max(1, now - s.lastT);
+      const instVx = (touch.clientX - s.lastX) / dt;
+      s.vx = s.vx * 0.4 + instVx * 0.6;
+      s.lastX = touch.clientX;
+      s.lastT = now;
+
+      let clamped = dx;
+      if (!s.canLeft && clamped < 0) clamped = 0;
+      if (!s.canRight && clamped > 0) clamped = 0;
+      clamped = Math.max(-s.width, Math.min(s.width, clamped));
+
+      if (trackRef.current) {
+        trackRef.current.style.transition = 'none';
+        trackRef.current.style.transform = `translate3d(${clamped}px, 0, 0)`;
+      }
+    };
+
+    const onTouchEnd = () => {
+      const s = swipeState.current;
+      swipeState.current = null;
+      if (!s || s.locked !== 'horizontal') return;
+
+      const ctx = swipeContextRef.current;
+      const finalDx = s.lastX - s.startX;
+      const dir: 'left' | 'right' = finalDx < 0 ? 'left' : 'right';
+      const targetTab = dir === 'left' ? ctx.nextTab : ctx.prevTab;
+
+      const crossedDistance = Math.abs(finalDx) >= s.width * 0.25;
+      const crossedVelocity =
+        (dir === 'left' && s.vx < -0.35) || (dir === 'right' && s.vx > 0.35);
+      const shouldCommit = Boolean(targetTab) && (crossedDistance || crossedVelocity);
+
+      const targetX = shouldCommit ? (dir === 'left' ? -s.width : s.width) : 0;
+      const track = trackRef.current;
+      if (!track) {
+        if (shouldCommit && targetTab) ctx.navigateTab(targetTab);
         return;
       }
-    }
 
-    const now = performance.now();
-    const dt = Math.max(1, now - s.lastT);
-    s.vx = (e.clientX - s.lastX) / dt;
-    s.lastX = e.clientX;
-    s.lastT = now;
+      settlingRef.current = true;
+      track.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transform = `translate3d(${targetX}px, 0, 0)`;
 
-    // Clamp drag to valid direction only and update GPU transforms directly (zero React re-renders)
-    const clamped =
-      dx < 0 ? Math.max(-s.width, dx) : Math.min(s.width, dx);
-    dragXRef.current = clamped;
-    if (activePaneRef.current) {
-      activePaneRef.current.style.transition = 'none';
-      activePaneRef.current.style.transform = `translate3d(${clamped}px, 0, 0)`;
-    }
-    if (neighborPaneRef.current) {
-      const offset = clamped + (dx < 0 ? s.width : -s.width);
-      neighborPaneRef.current.style.transition = 'none';
-      neighborPaneRef.current.style.transform = `translate3d(${offset}px, 0, 0)`;
-    }
-  };
+      const finish = () => {
+        track.removeEventListener('transitionend', finish);
+        if (settleTimerRef.current) {
+          window.clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
+        if (shouldCommit && targetTab) {
+          ctx.navigateTab(targetTab);
+        } else {
+          resetTrack();
+        }
+      };
 
-  const onMainPointerEnd = () => {
-    const s = swipeState.current;
-    swipeState.current = null;
-    if (!s || s.locked !== 'horizontal' || !swipeNeighbor || !swipeDir) {
-      if (dragXRef.current !== 0 || dragX !== 0) resetSwipe();
-      return;
-    }
+      if (shouldCommit) haptics.tap();
+      track.addEventListener('transitionend', finish, { once: true });
+      settleTimerRef.current = window.setTimeout(finish, 230);
+    };
 
-    const finalDx = s.lastX - s.startX;
-    const crossedDistance = Math.abs(finalDx) >= s.width * 0.28;
-    const crossedVelocity =
-      (swipeDir === 'left' && s.vx < -0.4) || (swipeDir === 'right' && s.vx > 0.4);
-    const shouldCommit =
-      (crossedDistance || crossedVelocity) &&
-      ((swipeDir === 'left' && finalDx < 0) || (swipeDir === 'right' && finalDx > 0));
-
-    setSwipeSettling(true);
-    const targetX = shouldCommit ? (swipeDir === 'left' ? -s.width : s.width) : 0;
-    const neighborTargetX = targetX + (swipeDir === 'left' ? s.width : -s.width);
-    if (activePaneRef.current) {
-      activePaneRef.current.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-      activePaneRef.current.style.transform = `translate3d(${targetX}px, 0, 0)`;
-    }
-    if (neighborPaneRef.current) {
-      neighborPaneRef.current.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-      neighborPaneRef.current.style.transform = `translate3d(${neighborTargetX}px, 0, 0)`;
-    }
-
-    if (shouldCommit) {
-      haptics.tap();
-      const targetTab = swipeNeighbor;
-      window.setTimeout(() => {
-        navigateTab(targetTab);
-        resetSwipe();
-      }, 180);
-    } else {
-      window.setTimeout(() => {
-        resetSwipe();
-      }, 180);
-    }
-  };
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [hydrated]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -413,9 +455,6 @@ export function App() {
     );
   }
 
-  const isSwiping = Boolean(swipeNeighbor && swipeDir);
-  const swipeWidth = swipeState.current?.width || mainRef.current?.clientWidth || 390;
-
   return (
     <MobilePreviewFrame>
       <div className="min-h-dvh bg-[#1B1F2B] text-zinc-100">
@@ -428,38 +467,35 @@ export function App() {
 
         <main
           ref={mainRef}
-          onPointerDown={onMainPointerDown}
-          onPointerMove={onMainPointerMove}
-          onPointerUp={onMainPointerEnd}
-          onPointerCancel={onMainPointerEnd}
-          className="relative mx-auto min-h-[calc(100dvh-140px)] max-w-2xl touch-pan-y overflow-x-clip px-3.5 pt-3.5 pb-28"
+          className="relative mx-auto min-h-[calc(100dvh-140px)] max-w-2xl overflow-x-clip px-3.5 pt-3.5 pb-28"
         >
-          <div
-            ref={activePaneRef}
-            style={{
-              transform: isSwiping ? `translate3d(${dragXRef.current}px, 0, 0)` : undefined,
-              willChange: isSwiping ? 'transform' : undefined,
-            }}
-          >
-            {renderTab(activeTab)}
-          </div>
+          <div ref={trackRef} className="relative will-change-transform">
+            {prevTab && (
+              <div
+                key={`prev-${prevTab}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-[calc(100%+28px)] w-full"
+                style={{ contain: 'layout style' }}
+              >
+                {renderTab(prevTab)}
+              </div>
+            )}
 
-          {/* Adjacent tab rendered live side-by-side while dragging */}
-          {isSwiping && swipeNeighbor && (
-            <div
-              ref={neighborPaneRef}
-              aria-hidden="true"
-              style={{
-                transform: `translate3d(${
-                  dragXRef.current + (swipeDir === 'left' ? swipeWidth : -swipeWidth)
-                }px, 0, 0)`,
-                willChange: 'transform',
-              }}
-              className="pointer-events-none absolute inset-x-3.5 top-3.5"
-            >
-              {renderTab(swipeNeighbor)}
+            <div key={`active-${activeTab}`} className="w-full">
+              {renderTab(activeTab)}
             </div>
-          )}
+
+            {nextTab && (
+              <div
+                key={`next-${nextTab}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-[calc(100%+28px)] w-full"
+                style={{ contain: 'layout style' }}
+              >
+                {renderTab(nextTab)}
+              </div>
+            )}
+          </div>
         </main>
 
         <BottomNav
