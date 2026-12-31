@@ -75,10 +75,44 @@ describe('TDEE & weight trend engine', () => {
       });
     }
 
-    const adaptive = computeAdaptiveTdee(weights, logs, 14);
+    const adaptive = computeAdaptiveTdee(weights, logs, 14, '2026-01-15');
     expect(adaptive.estimatedTdee).toBeGreaterThan(2200);
     expect(adaptive.estimatedTdee).toBeLessThan(2700);
     expect(adaptive.confidence).toBe('high');
+  });
+
+  it('excludes today (in-progress day) from rolling adaptive intake average', () => {
+    const weights: WeightEntry[] = [
+      { id: 'w1', date: '2026-01-01', weightKg: 80.0, createdAt: '2026-01-01T08:00:00Z' },
+      { id: 'w2', date: '2026-01-02', weightKg: 80.0, createdAt: '2026-01-02T08:00:00Z' },
+      { id: 'w3', date: '2026-01-03', weightKg: 80.0, createdAt: '2026-01-03T08:00:00Z' },
+      { id: 'w4', date: '2026-01-04', weightKg: 80.0, createdAt: '2026-01-04T08:00:00Z' },
+    ];
+    const makeLog = (id: string, date: string, calories: number): FoodLogEntry => ({
+      id,
+      date,
+      hour: 12,
+      minute: 0,
+      foodId: 'f1',
+      foodName: 'Meal',
+      source: 'local',
+      servingLabel: '100g',
+      quantity: 1,
+      grams: 100,
+      nutrients: { calories, protein: 100, carbs: 100, fat: 50, fiber: 20 },
+      createdAt: `${date}T12:00:00Z`,
+    });
+    const logs: FoodLogEntry[] = [
+      makeLog('l1', '2026-01-01', 2200),
+      makeLog('l2', '2026-01-02', 2200),
+      makeLog('l3', '2026-01-03', 2200),
+      makeLog('l4', '2026-01-04', 500), // partial breakfast logged today
+    ];
+
+    const adaptive = computeAdaptiveTdee(weights, logs, 14, '2026-01-04');
+    expect(adaptive.loggedCalorieDays).toBe(3);
+    expect(adaptive.avgIntakeKcal).toBe(2200);
+    expect(adaptive.estimatedTdee).toBe(2200);
   });
 
   it('builds optional macro presets cleanly', () => {

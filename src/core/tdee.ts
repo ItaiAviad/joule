@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { computeAgeFromBirthDate, diffDays } from './dates';
+import { computeAgeFromBirthDate, diffDays, toDateKey } from './dates';
 import type {
   ActivityPreset,
   AdaptiveTdeeResult,
@@ -167,7 +167,8 @@ export function computeFormulaTdee(
 export function computeAdaptiveTdee(
   weightEntries: WeightEntry[],
   foodLogs: FoodLogEntry[],
-  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays
+  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays,
+  todayKey: string = toDateKey()
 ): AdaptiveTdeeResult {
   const trend = computeWeightTrend(weightEntries);
   if (trend.length < 2) {
@@ -208,7 +209,7 @@ export function computeAdaptiveTdee(
 
   const dailyCalories = new Map<string, number>();
   for (const log of foodLogs) {
-    if (log.date >= start.date && log.date <= latest.date) {
+    if (log.date >= start.date && log.date <= latest.date && log.date < todayKey) {
       dailyCalories.set(log.date, (dailyCalories.get(log.date) ?? 0) + log.nutrients.calories);
     }
   }
@@ -265,14 +266,15 @@ export function computeSmartTdee(
   profile: UserProfile,
   weightEntries: WeightEntry[],
   foodLogs: FoodLogEntry[],
-  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays
+  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays,
+  todayKey: string = toDateKey()
 ): SmartTdeeResult | null {
   const trend = computeWeightTrend(weightEntries);
   const latestKg = trend[trend.length - 1]?.trendKg ?? trend[trend.length - 1]?.scaleKg;
   const formula = computeFormulaTdee(profile, latestKg);
   if (!formula) return null;
 
-  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs, windowDays);
+  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs, windowDays, todayKey);
 
   let observedWeight = 0;
   if (adaptive.estimatedTdee !== null) {
