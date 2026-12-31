@@ -106,20 +106,20 @@ export function BottomSheet({
       dismissedByDrag.current = false;
       const targetY = expanded ? 0 : getRestOffset();
 
-      // Start offscreen on initial mount, then transition in on the very next frame
+      // Start offscreen on initial mount, then animate in on the next frame so heavy sheets
+      // (like first-open Add Food) never drop the first 100ms of their slide-in animation.
       sheet.style.transition = 'none';
       sheet.style.transform = 'translate3d(0, 100%, 0)';
       backdrop.style.transition = 'none';
       backdrop.style.opacity = '0';
 
-      // Force a single layout read so the initial offscreen position commits before animating
-      sheet.getBoundingClientRect();
-
-      sheet.style.transition = OPEN_TRANSITION;
-      sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
-      backdrop.style.transition = 'opacity 180ms ease-out';
-      backdrop.style.opacity = '1';
-      return;
+      const raf = window.requestAnimationFrame(() => {
+        sheet.style.transition = OPEN_TRANSITION;
+        sheet.style.transform = `translate3d(0, ${targetY}px, 0)`;
+        backdrop.style.transition = 'opacity 180ms ease-out';
+        backdrop.style.opacity = '1';
+      });
+      return () => window.cancelAnimationFrame(raf);
     }
 
     // Closing

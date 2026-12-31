@@ -84,6 +84,18 @@ export function App() {
     void hydrate();
   }, [hydrate]);
 
+  // Pre-warm food search index & prediction JIT paths on idle right after startup
+  useEffect(() => {
+    if (!hydrated) return;
+    const warm = () => {
+      void import('@/providers/localProvider').then((m) =>
+        m.searchLocalFoods('', { customFoods: [], recipes: [], cachedFoods: [] })
+      );
+    };
+    const t = window.setTimeout(warm, 200);
+    return () => window.clearTimeout(t);
+  }, [hydrated]);
+
   useEffect(() => {
     if (hydrated && !profile.onboardingDismissed) {
       setOnboardingOpen(true);
