@@ -80,6 +80,7 @@
 - **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page.
 - **Haptics:** only real moments vibrate: `success()` on save/log, `delete()` on removal, `scan()` on a read code, `pick()` on hold, `tick()` on a drag step. `tap()` is silent on purpose.
 - **Undo:** every delete, copy and move offers Undo. Log entries go through `store/logActions.ts`; other records call `showUndo`.
+- **Page scroll:** use `pageScroller()` / `pageViewport()` from `hooks/pageScroller`, never `window` (the desktop web app scrolls inside a phone frame). When layout shifts, change it at once and use `glideFrom` from `hooks/glide`.
 - **Smooth commits:** close a sheet first, then write to the store in `afterSheetExit`. Read the store with `useStorePick`; heavy hidden pages use `useSettledStore`.
 
 ## Coding Conventions

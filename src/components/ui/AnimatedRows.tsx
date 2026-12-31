@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { glideFrom, glidingMatrix } from '@/hooks/glide';
 import { pageScroller, pageViewport } from '@/hooks/pageScroller';
 
-const MOVE: KeyframeAnimationOptions = { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
 const FADE_IN: KeyframeAnimationOptions = { duration: 180, delay: 60, easing: 'ease-out', fill: 'backwards' };
 const FADE_OUT: KeyframeAnimationOptions = { duration: 110, easing: 'ease-out', fill: 'forwards' };
 
@@ -15,18 +15,6 @@ interface Snapshot {
   rows: Map<HTMLElement, Box>;
   surfaceHeight: number;
   instant: boolean;
-}
-
-const running = new WeakMap<Element, Animation>();
-
-/** Current transform of an element that is still moving, so a second change continues from there */
-function currentMatrix(el: Element): DOMMatrix | null {
-  return running.get(el)?.playState === 'running' ? new DOMMatrix(getComputedStyle(el).transform) : null;
-}
-
-function play(el: Element, from: string): void {
-  running.get(el)?.cancel();
-  running.set(el, el.animate([{ transform: from }, { transform: 'none' }], MOVE));
 }
 
 const nearScreen = (el: HTMLElement, shift: number) => {
@@ -98,14 +86,14 @@ export function AnimatedRows({
         continue;
       }
       if (old.top === box.top) continue;
-      const shift = old.top - box.top + (currentMatrix(el)?.m42 ?? 0);
-      if (nearScreen(el, shift)) play(el, `translate3d(0, ${shift}px, 0)`);
+      const shift = old.top - box.top + (glidingMatrix(el)?.m42 ?? 0);
+      if (nearScreen(el, shift)) glideFrom(el, `translate3d(0, ${shift}px, 0)`);
     }
     for (const [el, box] of prev.rows) if (!el.isConnected) fadeOut(el, box, list);
 
     if (surface && prev.surfaceHeight > 0 && prev.surfaceHeight !== next.surfaceHeight) {
-      const height = prev.surfaceHeight * (currentMatrix(surface)?.m22 ?? 1);
-      play(surface, `scaleY(${height / next.surfaceHeight})`);
+      const height = prev.surfaceHeight * (glidingMatrix(surface)?.m22 ?? 1);
+      glideFrom(surface, `scaleY(${height / next.surfaceHeight})`);
     }
 
     // The page became shorter than its scroll position: glide there instead of jumping
@@ -113,7 +101,7 @@ export function AnimatedRows({
     const page = outermost ? list.closest('main [data-page]') : null;
     if (page && Math.abs(scrolled) > 1) {
       for (const el of [page, document.querySelector('header')]) {
-        if (el) play(el, `translate3d(0, ${scrolled + (currentMatrix(el)?.m42 ?? 0)}px, 0)`);
+        if (el) glideFrom(el, `translate3d(0, ${scrolled + (glidingMatrix(el)?.m42 ?? 0)}px, 0)`);
       }
     }
   });

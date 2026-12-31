@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw, type LucideIcon } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
+import { glideFrom, glidingMatrix } from '@/hooks/glide';
+import { pageScroller } from '@/hooks/pageScroller';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { IconButton } from '@/components/ui/IconButton';
@@ -132,6 +134,19 @@ export function DateHeader({
     activeTab === 'dashboard' ||
     activeTab === 'log' ||
     activeTab === 'nutrients';
+
+  // The week strip opens and closes in one step; the page below glides to its new place
+  const weekRef = useRef<HTMLDivElement | null>(null);
+  const calendarWasShown = useRef(showCalendar);
+  useLayoutEffect(() => {
+    if (calendarWasShown.current === showCalendar) return;
+    calendarWasShown.current = showCalendar;
+    const height = weekRef.current?.firstElementChild?.firstElementChild?.clientHeight ?? 0;
+    const page = document.querySelector('main');
+    if (!page || pageScroller().scrollTop > 3) return;
+    const from = (showCalendar ? -height : height) + (glidingMatrix(page)?.m42 ?? 0);
+    glideFrom(page, `translate3d(0, ${from}px, 0)`);
+  }, [showCalendar]);
 
   const isEditingDashboard = activeTab === 'dashboard' && editingGrid;
 
@@ -301,8 +316,8 @@ export function DateHeader({
         {/* Smoothly collapsible 7-day circular weekday strip (stays in place while editing for zero jump) */}
         <div
           aria-hidden={!showCalendar}
-          style={{ willChange: 'grid-template-rows, opacity' }}
-          className={`grid transform-gpu transition-[grid-template-rows,opacity] duration-120 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          ref={weekRef}
+          className={`grid transition-opacity duration-200 ${
             showCalendar
               ? 'grid-rows-[1fr] opacity-100'
               : 'pointer-events-none grid-rows-[0fr] opacity-0'
