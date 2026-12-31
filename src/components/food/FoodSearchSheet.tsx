@@ -164,11 +164,21 @@ export function FoodSearchSheet({
     return merged;
   }, [localResults, remoteResults]);
 
+  const dismissSearchKeyboard = () => {
+    searchInputRef.current?.blur();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) {
+      active.blur();
+    }
+    (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
+  };
+
   const renderFoodRow = (food: FoodItem) => (
     <button
       key={food.id}
       type="button"
       onClick={() => {
+        dismissSearchKeyboard();
         haptics.tap();
         onSelectFood(food);
       }}
@@ -227,7 +237,7 @@ export function FoodSearchSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
-      tall
+      size="full"
       expandable
       keepMounted
       title={title}
@@ -270,6 +280,7 @@ export function FoodSearchSheet({
           <button
             type="button"
             onClick={() => {
+              dismissSearchKeyboard();
               haptics.tap();
               onOpenBarcode();
             }}
@@ -283,6 +294,7 @@ export function FoodSearchSheet({
             <button
               type="button"
               onClick={() => {
+                dismissSearchKeyboard();
                 haptics.tap();
                 onOpenQuickAdd();
               }}
@@ -296,7 +308,7 @@ export function FoodSearchSheet({
           <button
             type="button"
             onClick={() => {
-              (document.activeElement as HTMLElement | null)?.blur();
+              dismissSearchKeyboard();
               haptics.tap();
               onOpenCustomFood();
             }}

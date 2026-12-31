@@ -183,6 +183,17 @@ export function PortionPickerSheet({
           </button>
         ) : undefined
       }
+      footer={
+        <button
+          type="button"
+          onClick={() => void handleLog()}
+          disabled={numericGrams <= 0}
+          aria-label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
+          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
+        >
+          <Check className="h-5 w-5 stroke-[2.6]" />
+        </button>
+      }
     >
       <div className="space-y-3.5">
         {/* Live macro preview */}
@@ -258,16 +269,6 @@ export function PortionPickerSheet({
             onChangeMinute={setMinute}
           />
         )}
-
-        <button
-          type="button"
-          onClick={() => void handleLog()}
-          disabled={numericGrams <= 0}
-          aria-label={onConfirmIngredient ? 'Confirm ingredient' : 'Log food'}
-          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-xl text-white active:scale-[0.98] disabled:opacity-40"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
       </div>
     </BottomSheet>
   );

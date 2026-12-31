@@ -225,6 +225,28 @@ export function CustomFoodSheet({
         ) : undefined
       }
       tall
+      footer={
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={!canSubmit}
+            onClick={() => void handleAction(false)}
+            className="glass-btn flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+          >
+            <Check className="h-4 w-4" />
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            disabled={!canSubmit}
+            onClick={() => void handleAction(true)}
+            className="glass-accent-violet flex h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>Save &amp; Log</span>
+          </button>
+        </div>
+      }
     >
       <div className="space-y-3.5">
         {/* Identity */}
@@ -404,28 +426,6 @@ export function CustomFoodSheet({
               <input type="number" step="1" value={caffeine} onChange={(e) => setCaffeine(e.target.value)} placeholder="Caffeine (mg)" className={`${inputCls} tabular`} />
             </div>
           )}
-        </div>
-
-        {/* Save vs Save & Log */}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            disabled={!canSubmit}
-            onClick={() => void handleAction(false)}
-            className="glass-btn flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
-          >
-            <Check className="h-4 w-4" />
-            <span>Save</span>
-          </button>
-          <button
-            type="button"
-            disabled={!canSubmit}
-            onClick={() => void handleAction(true)}
-            className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4 stroke-[2.5]" />
-            <span>Save &amp; Log</span>
-          </button>
         </div>
       </div>
     </BottomSheet>

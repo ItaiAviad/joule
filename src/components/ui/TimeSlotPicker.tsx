@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Clock } from 'lucide-react';
 import { currentTimeSlot, formatHour, formatTime } from '@/core/dates';
 import { haptics } from '@/core/haptics';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { DatePickerRow } from './DatePickerRow';
 import { selectInputSilently } from './inputSelect';
 
@@ -32,6 +33,8 @@ export function TimeSlotPicker({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [openAbove, setOpenAbove] = useState(false);
+
+  useBackHandler(open, () => setOpen(false));
 
   const now = currentTimeSlot();
   const displayMinute = minute ?? 0;

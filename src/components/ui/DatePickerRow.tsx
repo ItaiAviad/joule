@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { addDays, formatCompactDateLabel, formatDateLabel, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { CalendarPanel } from './CalendarPanel';
 
 interface DatePickerRowProps {
@@ -36,6 +37,8 @@ export function DatePickerRow({
   const [open, setOpen] = useState(false);
   const [openAbove, setOpenAbove] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useBackHandler(open, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return;

@@ -213,33 +213,36 @@ export function App() {
     };
   }, []);
 
+  const backHandlerRef = useRef<() => boolean>(() => false);
+  backHandlerRef.current = () => {
+    if (handleBackStack()) return true;
+    if (editingGrid) {
+      setEditingGrid(false);
+      return true;
+    }
+    if (editingNav) {
+      setEditingNav(false);
+      return true;
+    }
+    if (activeTab === 'dashboard') {
+      return false;
+    }
+    if (tabHistoryRef.current.length > 0) {
+      const prev = tabHistoryRef.current.pop()!;
+      navigateTab(prev, false);
+      return true;
+    }
+    navigateTab('dashboard', false);
+    return true;
+  };
+
   useEffect(() => {
     const win = window as Window & { __jouleHandleBack?: () => boolean };
-    win.__jouleHandleBack = () => {
-      if (handleBackStack()) return true;
-      if (editingGrid) {
-        setEditingGrid(false);
-        return true;
-      }
-      if (editingNav) {
-        setEditingNav(false);
-        return true;
-      }
-      if (activeTab === 'dashboard') {
-        return false;
-      }
-      if (tabHistoryRef.current.length > 0) {
-        const prev = tabHistoryRef.current.pop()!;
-        navigateTab(prev, false);
-        return true;
-      }
-      navigateTab('dashboard', false);
-      return true;
-    };
+    win.__jouleHandleBack = () => backHandlerRef.current();
     return () => {
       delete win.__jouleHandleBack;
     };
-  });
+  }, []);
 
   const anySheetOpen =
     searchOpen ||

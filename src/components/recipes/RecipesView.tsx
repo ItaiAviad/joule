@@ -392,8 +392,19 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
           ) : undefined
         }
         tall
+        footer={
+          <button
+            type="submit"
+            form="recipe-editor-form"
+            disabled={!name.trim() || ingredients.length === 0}
+            aria-label="Save recipe"
+            className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
+          >
+            <Check className="h-5 w-5 stroke-[2.6]" />
+          </button>
+        }
       >
-        <form onSubmit={(e) => void saveRecipe(e)} className="space-y-3.5 pb-2">
+        <form id="recipe-editor-form" onSubmit={(e) => void saveRecipe(e)} className="space-y-3.5 pb-2">
           <input
             required
             dir="auto"
@@ -570,14 +581,6 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={!name.trim() || ingredients.length === 0}
-            aria-label="Save recipe"
-            className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98] disabled:opacity-40"
-          >
-            <Check className="h-5 w-5 stroke-[2.6]" />
-          </button>
         </form>
       </BottomSheet>
 

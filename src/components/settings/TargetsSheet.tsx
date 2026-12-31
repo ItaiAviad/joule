@@ -26,7 +26,26 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
   const hasFiber = targets.fiber != null && targets.fiber > 0;
 
   return (
-    <BottomSheet open={open} onClose={onClose} size="medium" title="Daily Targets" keepMounted>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      size="medium"
+      title="Daily Targets"
+      keepMounted
+      footer={
+        <button
+          type="button"
+          onClick={() => {
+            haptics.tap();
+            onClose();
+          }}
+          aria-label="Done"
+          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
+        >
+          <Check className="h-5 w-5 stroke-[2.6]" />
+        </button>
+      }
+    >
       <div className="space-y-4 pb-2">
         <div className="grid grid-cols-2 gap-2.5">
           {/* Calories: auto-calculated from P/C/F (still manually overridable) */}
@@ -129,18 +148,6 @@ export function TargetsSheet({ open, onClose }: TargetsSheetProps) {
             </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptics.tap();
-            onClose();
-          }}
-          aria-label="Done"
-          className="glass-accent-violet flex h-12 w-full items-center justify-center rounded-2xl text-white active:scale-[0.98]"
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
       </div>
     </BottomSheet>
   );

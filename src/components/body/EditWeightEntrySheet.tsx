@@ -185,8 +185,18 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           </button>
         ) : undefined
       }
+      footer={
+        <button
+          type="submit"
+          form="weigh-in-form"
+          className="glass-accent-violet flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
+        >
+          <Check className="h-4 w-4 stroke-[2.5]" />
+          <span>Save</span>
+        </button>
+      }
     >
-      <form onSubmit={(e) => void handleSave(e)} className="space-y-3 pb-2">
+      <form id="weigh-in-form" onSubmit={(e) => void handleSave(e)} className="space-y-3 pb-2">
         <input
           ref={fileRef}
           type="file"
@@ -298,16 +308,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
               optional
             </span>
           )}
-        </div>
-
-        <div className="pt-1">
-          <button
-            type="submit"
-            className="glass-accent-violet flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
-          >
-            <Check className="h-4 w-4 stroke-[2.5]" />
-            <span>Save</span>
-          </button>
         </div>
       </form>
     </BottomSheet>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { haptics } from '@/core/haptics';
+import { useBackHandler } from '@/hooks/useBackHandler';
 
 export interface FloatingSelectOption<T extends string | number> {
   value: T;
@@ -29,6 +30,8 @@ export function FloatingSelect<T extends string | number>({
   const [open, setOpen] = useState(false);
   const [openAbove, setOpenAbove] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useBackHandler(open, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return;

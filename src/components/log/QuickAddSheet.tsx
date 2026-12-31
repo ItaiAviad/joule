@@ -84,10 +84,21 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
     <BottomSheet
       open={open}
       onClose={onClose}
+      size="medium"
       keepMounted
       title="Quick Add"
+      footer={
+        <button
+          type="submit"
+          form="quick-add-form"
+          className="glass-accent-violet flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white active:scale-[0.98]"
+        >
+          <Check className="h-4 w-4 stroke-[2.5]" />
+          <span>Add {Math.round(computedKcal)} kcal</span>
+        </button>
+      }
     >
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+      <form id="quick-add-form" onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
         <div className="relative">
           <input
             dir="auto"
@@ -158,14 +169,6 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
           onChange={setHour}
           onChangeMinute={setMinute}
         />
-
-        <button
-          type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-black transition duration-100 active:scale-[0.98]"
-        >
-          <Check className="h-4 w-4 stroke-[2.5]" />
-          <span>Add {Math.round(computedKcal)} kcal</span>
-        </button>
       </form>
     </BottomSheet>
   );
