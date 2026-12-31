@@ -368,7 +368,7 @@ export function BottomSheet({
             ? undefined
             : closing
               ? `backdropOut ${EXIT_MS}ms ease-in forwards`
-              : 'backdropIn 100ms ease-out forwards',
+              : 'backdropIn 110ms ease-out both',
         }}
         className="fixed inset-0 bg-black/72"
       />
@@ -381,7 +381,7 @@ export function BottomSheet({
             ? undefined
             : closing
               ? `sheetOut ${EXIT_MS}ms ease-in forwards`
-              : 'sheetIn 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              : 'sheetIn 140ms cubic-bezier(0.16, 1, 0.3, 1) both',
         }}
         className={`relative z-10 flex w-full max-w-lg flex-col bg-[#262B3B] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.4)] ${expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'} ${heightCls}`}
       >
