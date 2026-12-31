@@ -41,17 +41,32 @@ function isSubsequence(needle: string, haystack: string): boolean {
   return i === needle.length;
 }
 
+function singularize(word: string): string {
+  if (word.length > 4 && word.endsWith('ies')) return word.slice(0, -3) + 'y';
+  if (word.length > 4 && word.endsWith('oes')) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith('es') && /(s|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  return word;
+}
+
 function scoreToken(token: string, words: string[], fullText: string): number {
   if (!token) return 0;
-  if (fullText.startsWith(token)) return 100;
+  const tokenSing = singularize(token);
 
   let best = 0;
   const maxTypo = token.length >= 6 ? 2 : token.length >= 4 ? 1 : 0;
 
-  for (const w of words) {
-    if (w === token) return 100;
-    if (w.startsWith(token)) {
-      best = Math.max(best, 85);
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    const wSing = singularize(w);
+    const posBonus = i === 0 ? 12 : i === 1 ? 5 : 0;
+
+    if (w === token || wSing === tokenSing) {
+      best = Math.max(best, 100 + posBonus);
+      continue;
+    }
+    if (w.startsWith(token) || wSing.startsWith(tokenSing)) {
+      best = Math.max(best, 85 + posBonus);
       continue;
     }
     if (w.includes(token)) {
@@ -67,6 +82,7 @@ function scoreToken(token: string, words: string[], fullText: string): number {
   }
 
   if (best > 0) return best;
+  if (fullText.startsWith(token)) return 90;
   if (fullText.includes(token)) return 55;
   if (token.length >= 3 && isSubsequence(token, fullText)) return 20;
   return 0;
@@ -75,11 +91,13 @@ function scoreToken(token: string, words: string[], fullText: string): number {
 /**
  * Score how well a query matches a list of searchable fields.
  * Returns 0 if any query token fails to match.
+ * Favors exact/concise primary-name matches over long noisy product names.
  */
 export function fuzzyScore(query: string, fields: (string | undefined)[]): number {
   const q = query.toLowerCase().trim();
   if (!q) return 1;
 
+  const primary = (fields[0] ?? '').toLowerCase().trim();
   const fullText = fields
     .filter(Boolean)
     .join(' ')
@@ -96,9 +114,27 @@ export function fuzzyScore(query: string, fields: (string | undefined)[]): numbe
     total += s;
   }
 
-  // Slight boost for exact phrase match
-  if (tokens.length > 1 && fullText.includes(q)) {
-    total += 30;
+  let score = total / tokens.length;
+
+  // Boost exact primary name match or primary name starting with the query
+  if (primary) {
+    const primarySing = singularize(primary);
+    const qSing = singularize(q);
+    if (primary === q || primarySing === qSing) {
+      score += 45;
+    } else if (primary.startsWith(`${q},`) || primary.startsWith(`${qSing},`) || primary.startsWith(`${q} (`)) {
+      score += 32;
+    } else if (primary.startsWith(q)) {
+      score += 18;
+    }
+    // Mild conciseness preference: shorter clean names beat 50-char packaged descriptions
+    const extraChars = Math.max(0, primary.length - q.length);
+    score -= Math.min(20, extraChars * 0.45);
   }
-  return total / tokens.length;
+
+  // Slight boost for exact multi-word phrase match
+  if (tokens.length > 1 && fullText.includes(q)) {
+    score += 20;
+  }
+  return Math.max(1, score);
 }

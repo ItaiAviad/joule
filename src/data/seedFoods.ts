@@ -1,4 +1,5 @@
 import type { FoodItem } from '@/types/nutrition';
+import { WHOLE_FOODS } from './wholeFoods';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -350,4 +351,5 @@ export const SEED_FOODS: FoodItem[] = [
     ],
     updatedAt: NOW,
   },
+  ...WHOLE_FOODS,
 ];

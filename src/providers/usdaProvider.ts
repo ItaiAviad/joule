@@ -99,9 +99,10 @@ export const usdaProvider: FoodProvider = {
 
     const apiKey = import.meta.env.VITE_USDA_API_KEY || 'DEMO_KEY';
     try {
+      // Prioritize USDA Foundation & SR Legacy whole foods so generic items aren't drowned out by branded products
       const url = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(
         apiKey
-      )}&query=${encodeURIComponent(q)}&pageSize=8&dataType=Foundation,SR%20Legacy,Branded`;
+      )}&query=${encodeURIComponent(q)}&pageSize=12&dataType=Foundation,SR%20Legacy`;
       const res = await fetch(url, { signal });
       if (!res.ok) return [];
       const data = (await res.json()) as { foods?: UsdaFood[] };

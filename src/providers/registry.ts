@@ -49,9 +49,14 @@ function dedupeFoods(items: FoodItem[]): FoodItem[] {
 }
 
 function rankRemoteResults(query: string, items: FoodItem[]): FoodItem[] {
+  const sourceBonus = (item: FoodItem): number => {
+    if (item.source === 'usda' && (!item.brand || item.brand === 'USDA')) return 14;
+    if (item.source === 'binat') return 10;
+    return 0;
+  };
   return dedupeFoods(items).sort((a, b) => {
-    const sa = fuzzyScore(query, [a.name, a.nameHe, a.brand, a.barcode]);
-    const sb = fuzzyScore(query, [b.name, b.nameHe, b.brand, b.barcode]);
+    const sa = fuzzyScore(query, [a.name, a.nameHe, a.brand, a.barcode]) + sourceBonus(a);
+    const sb = fuzzyScore(query, [b.name, b.nameHe, b.brand, b.barcode]) + sourceBonus(b);
     return sb - sa;
   });
 }
