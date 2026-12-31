@@ -345,14 +345,19 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                         isDropTarget
                           ? 'text-[#A78BFA]'
                           : entries.length > 0
-                            ? 'text-zinc-200'
+                            ? 'text-[#C4B5FD]'
                             : 'text-zinc-600'
                       }`}
                     >
                       {formatHour(h)}
                     </span>
                     {hourKcal > 0 && (
-                      <span className="tabular text-[11px] text-zinc-500">{hourKcal} kcal</span>
+                      <span
+                        style={{ color: `${accents.calories}cc` }}
+                        className="tabular text-[11px] font-medium"
+                      >
+                        {hourKcal} kcal
+                      </span>
                     )}
                   </div>
                   <button
@@ -400,18 +405,30 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                               <div dir="auto" className="truncate text-[13px] font-medium text-white">
                                 {entry.foodName}
                               </div>
-                              <div className="tabular mt-0.5 text-[11px] text-zinc-400">
+                              <div className="tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
                                 {profile.showExactLogTime && (
-                                  <span className="text-zinc-300">
-                                    {formatTime(entry.hour, entry.minute)} ·{' '}
+                                  <span className="font-medium text-[#A78BFA]">
+                                    {formatTime(entry.hour, entry.minute)}
                                   </span>
                                 )}
-                                {entry.servingLabel}
-                                {entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`)
-                                  ? ` · ${entry.grams}g`
-                                  : ''}{' '}
-                                · P{entry.nutrients.protein} C{entry.nutrients.carbs} F
-                                {entry.nutrients.fat}
+                                <span className="text-zinc-300">
+                                  {entry.servingLabel}
+                                  {entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`)
+                                    ? ` · ${entry.grams}g`
+                                    : ''}
+                                </span>
+                                <span className="text-zinc-600">·</span>
+                                <span className="flex items-center gap-1.5 font-medium">
+                                  <span style={{ color: accents.protein }}>
+                                    P{entry.nutrients.protein}
+                                  </span>
+                                  <span style={{ color: accents.carbs }}>
+                                    C{entry.nutrients.carbs}
+                                  </span>
+                                  <span style={{ color: accents.fat }}>
+                                    F{entry.nutrients.fat}
+                                  </span>
+                                </span>
                               </div>
                             </button>
 
@@ -423,10 +440,11 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
                                   haptics.tap();
                                   setEditingEntry(entry);
                                 }}
-                                className="tabular text-[13px] font-semibold text-white"
+                                style={{ color: accents.calories }}
+                                className="tabular text-[13px] font-semibold"
                               >
                                 {entry.nutrients.calories}
-                                <span className="ml-0.5 text-[10px] font-medium text-zinc-400">
+                                <span className="ml-0.5 text-[10px] font-medium text-zinc-500">
                                   kcal
                                 </span>
                               </button>

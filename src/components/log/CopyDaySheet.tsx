@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
+import { APP_CONFIG } from '@/config/app';
 import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
@@ -15,6 +16,7 @@ interface CopyDaySheetProps {
 
 export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
   const { foodLogs, copyFoodLogsToDate } = useAppStore();
+  const accents = APP_CONFIG.theme.accents;
   const today = toDateKey();
 
   const loggedDateSet = useMemo(() => new Set(foodLogs.map((l) => l.date)), [foodLogs]);
@@ -164,23 +166,31 @@ export function CopyDaySheet({ open, targetDate, onClose }: CopyDaySheetProps) {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="tabular shrink-0 text-[10px] font-semibold text-zinc-400">
+                        <span className="tabular shrink-0 text-[10px] font-semibold text-[#C4B5FD]">
                           {formatHour(entry.hour)}
                         </span>
                         <span dir="auto" className="truncate text-[13px] font-medium text-white">
                           {entry.foodName}
                         </span>
                       </div>
-                      <div className="tabular mt-0.5 text-[11px] text-zinc-400">
-                        {entry.servingLabel} · P{entry.nutrients.protein} C{entry.nutrients.carbs} F
-                        {entry.nutrients.fat}
+                      <div className="tabular mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px]">
+                        <span className="text-zinc-300">{entry.servingLabel}</span>
+                        <span className="text-zinc-600">·</span>
+                        <span className="flex items-center gap-1.5 font-medium">
+                          <span style={{ color: accents.protein }}>P{entry.nutrients.protein}</span>
+                          <span style={{ color: accents.carbs }}>C{entry.nutrients.carbs}</span>
+                          <span style={{ color: accents.fat }}>F{entry.nutrients.fat}</span>
+                        </span>
                       </div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="tabular text-xs font-semibold text-white">
+                      <span
+                        style={{ color: accents.calories }}
+                        className="tabular text-xs font-semibold"
+                      >
                         {entry.nutrients.calories}
-                        <span className="ml-0.5 text-[10px] font-normal text-zinc-400">kcal</span>
+                        <span className="ml-0.5 text-[10px] font-normal text-zinc-500">kcal</span>
                       </span>
                       <span
                         className={`flex h-5 w-5 items-center justify-center rounded-md transition-colors ${
