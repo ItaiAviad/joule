@@ -123,7 +123,8 @@ export function BottomSheet({
 
   useBackHandler(open, () => onBackOrCloseRef.current());
 
-  // When the soft keyboard opens while an input inside this sheet is focused, keep it scrolled into view
+  // When the soft keyboard opens while an input inside this sheet is focused,
+  // scroll the sheet body just enough so the focused input sits cleanly above the keyboard.
   useEffect(() => {
     if (!open) return;
     const ensureFocusedVisible = (kbPx: number) => {
@@ -132,7 +133,11 @@ export function BottomSheet({
       const active = document.activeElement;
       if (!scrollEl || !(active instanceof HTMLElement) || !scrollEl.contains(active)) return;
       window.setTimeout(() => {
-        active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const rect = active.getBoundingClientRect();
+        const visibleBottom = window.innerHeight - kbPx - 20;
+        if (rect.bottom > visibleBottom) {
+          scrollEl.scrollBy({ top: rect.bottom - visibleBottom, behavior: 'smooth' });
+        }
       }, 60);
     };
     const onKb = (e: Event) => {
@@ -437,11 +442,7 @@ export function BottomSheet({
     <div
       ref={containerRef}
       aria-hidden={!open}
-      style={{
-        margin: 0,
-        paddingBottom: expandable ? undefined : 'var(--keyboard-inset, 0px)',
-        transition: expandable ? undefined : 'padding-bottom 180ms cubic-bezier(0.22, 1, 0.36, 1)',
-      }}
+      style={{ margin: 0 }}
       className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expandable ? 'pt-0' : 'pt-6'}`}
     >
       <div
@@ -552,9 +553,7 @@ export function BottomSheet({
             paddingBottom:
               expandable && !expanded
                 ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))`
-                : expandable
-                  ? 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))'
-                  : 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
+                : 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))',
           }}
           className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1"
         >
