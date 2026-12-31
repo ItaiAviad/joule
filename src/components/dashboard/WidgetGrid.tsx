@@ -54,7 +54,12 @@ function resolveAndPack(
     placed.push(candidate);
   }
 
-  const byId = new Map(placed.map((p) => [p.id, p]));
+  // Compact completely empty rows so hiding/adding widgets never leaves stray gap rows
+  const usedRows = Array.from(new Set(placed.map((p) => p.row))).sort((a, b) => a - b);
+  const rowMap = new Map(usedRows.map((r, i) => [r, i + 1]));
+  const compacted = placed.map((p) => ({ ...p, row: rowMap.get(p.row) ?? p.row }));
+
+  const byId = new Map(compacted.map((p) => [p.id, p]));
   return items.map((orig) => byId.get(orig.id) ?? orig);
 }
 
@@ -78,9 +83,9 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   );
 
   const totalRows = useMemo(() => {
-    const maxRow = visibleItems.reduce((acc, w) => Math.max(acc, w.row), 3);
-    return editing ? maxRow + 1 : maxRow;
-  }, [visibleItems, editing]);
+    const maxRow = visibleItems.reduce((acc, w) => Math.max(acc, w.row), 1);
+    return editing && selectedId ? maxRow + 1 : maxRow;
+  }, [visibleItems, editing, selectedId]);
 
   const placeAt = (widgetId: DashboardWidgetId, targetCol: 1 | 2, targetRow: number) => {
     haptics.tap();
@@ -126,7 +131,30 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
 
   const setVisible = (id: DashboardWidgetId, visible: boolean) => {
     haptics.tap();
-    const updated = dashboardLayout.map((w) => (w.id === id ? { ...w, visible } : w));
+    const target = dashboardLayout.find((w) => w.id === id);
+    let nextRow = target?.row ?? 1;
+    let nextCol: 1 | 2 = target?.col ?? 1;
+    if (visible && target) {
+      // Place into the first open slot in the current grid (or right below it)
+      const currentVisible = dashboardLayout.filter((w) => w.visible && w.id !== id);
+      const maxRow = currentVisible.reduce((acc, w) => Math.max(acc, w.row), 0);
+      let found = false;
+      for (let r = 1; r <= maxRow + 1 && !found; r++) {
+        const cols: (1 | 2)[] = target.colSpan === 2 ? [1] : [1, 2];
+        for (const c of cols) {
+          const candidate: WidgetLayoutItem = { ...target, visible: true, row: r, col: c };
+          if (!currentVisible.some((p) => rectsOverlap(candidate, p))) {
+            nextRow = r;
+            nextCol = c;
+            found = true;
+            break;
+          }
+        }
+      }
+    }
+    const updated = dashboardLayout.map((w) =>
+      w.id === id ? { ...w, visible, row: nextRow, col: nextCol } : w
+    );
     void updateDashboardLayout(resolveAndPack(updated, visible ? id : undefined));
     if (!visible && selectedId === id) setSelectedId(null);
   };
