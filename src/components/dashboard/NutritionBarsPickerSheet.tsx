@@ -76,7 +76,7 @@ export function NutritionBarsPickerSheet({ open, onClose }: NutritionBarsPickerS
                   onClick={() => toggle(item.key)}
                   className={`flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 disabled:opacity-35 ${
                     active
-                      ? 'glass-accent-violet text-white'
+                      ? 'glass-pill-violet'
                       : 'glass-btn text-zinc-200'
                   }`}
                 >
@@ -110,7 +110,7 @@ export function NutritionBarsPickerSheet({ open, onClose }: NutritionBarsPickerS
                       onClick={() => toggle(item.key)}
                       className={`flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-100 active:scale-95 disabled:opacity-35 ${
                         active
-                          ? 'glass-accent-violet text-white'
+                          ? 'glass-pill-violet'
                           : 'glass-btn text-zinc-200'
                       }`}
                     >

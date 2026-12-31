@@ -322,7 +322,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               title={profile.showExactLogTime ? 'Hide exact times' : 'Show exact times'}
               className={`flex h-7 w-7 items-center justify-center rounded-lg active:scale-95 ${
                 profile.showExactLogTime
-                  ? 'glass-accent-violet text-white'
+                  ? 'glass-pill-violet'
                   : 'glass-btn text-zinc-300 hover:text-white'
               }`}
             >
@@ -336,7 +336,7 @@ export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineP
               }}
               className={`h-7 rounded-lg px-2 text-[0.76rem] font-medium active:scale-95 ${
                 showAllHours
-                  ? 'glass-accent-violet text-white'
+                  ? 'glass-pill-violet'
                   : 'glass-btn text-zinc-300 hover:text-white'
               }`}
             >

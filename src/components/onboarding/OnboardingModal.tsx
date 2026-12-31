@@ -186,7 +186,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                   setSex(s);
                 }}
                 className={`h-9 rounded-xl text-xs font-semibold capitalize active:scale-95 ${
-                  sex === s ? 'glass-accent-violet text-white' : 'text-zinc-400 hover:text-white'
+                  sex === s ? 'glass-pill-violet' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {s}
@@ -205,7 +205,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                 type="button"
                 onClick={() => switchUnitSystem(u.id)}
                 className={`h-9 rounded-xl text-xs font-semibold active:scale-95 ${
-                  unitSystem === u.id ? 'glass-accent-violet text-white' : 'text-zinc-400 hover:text-white'
+                  unitSystem === u.id ? 'glass-pill-violet' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {u.label}

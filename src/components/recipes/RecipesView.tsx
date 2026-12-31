@@ -170,7 +170,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                   setSubTab(t.id);
                 }}
                 className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  active ? 'glass-accent-violet text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  active ? 'glass-pill-violet' : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 <span>{t.label}</span>

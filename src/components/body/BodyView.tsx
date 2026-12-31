@@ -250,7 +250,7 @@ export function BodyView() {
                         }}
                         className={`rounded-xl py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                           active
-                            ? 'glass-accent-violet text-white'
+                            ? 'glass-pill-violet'
                             : disabled
                               ? 'cursor-not-allowed bg-white/[0.03] text-zinc-600'
                               : 'glass-btn text-zinc-300 hover:text-white'

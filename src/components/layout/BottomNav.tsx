@@ -312,7 +312,7 @@ export function BottomNav({
                 }}
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[0.76rem] leading-none font-semibold active:scale-95 ${
                   showLabels
-                    ? 'glass-accent-violet text-white'
+                    ? 'glass-pill-violet'
                     : 'glass-btn text-zinc-300 hover:text-white'
                 }`}
               >
