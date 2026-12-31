@@ -1,0 +1,104 @@
+/**
+ * Fast, zero-dependency bilingual (EN + HE) fuzzy search scorer.
+ * Supports exact prefix, word-boundary prefix, substring, typo tolerance
+ * (bounded Levenshtein <= 1..2), and ordered subsequence matching.
+ */
+
+function boundedEditDistance(a: string, b: string, maxDist: number): number {
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+  if (la === 0) return lb;
+  if (lb === 0) return la;
+
+  let prev = new Int16Array(lb + 1);
+  let curr = new Int16Array(lb + 1);
+  for (let j = 0; j <= lb; j++) prev[j] = j;
+
+  for (let i = 1; i <= la; i++) {
+    curr[0] = i;
+    let rowMin = i;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= lb; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      const val = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost);
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[lb]!;
+}
+
+function isSubsequence(needle: string, haystack: string): boolean {
+  let i = 0;
+  for (let j = 0; j < haystack.length && i < needle.length; j++) {
+    if (haystack.charCodeAt(j) === needle.charCodeAt(i)) i++;
+  }
+  return i === needle.length;
+}
+
+function scoreToken(token: string, words: string[], fullText: string): number {
+  if (!token) return 0;
+  if (fullText.startsWith(token)) return 100;
+
+  let best = 0;
+  const maxTypo = token.length >= 6 ? 2 : token.length >= 4 ? 1 : 0;
+
+  for (const w of words) {
+    if (w === token) return 100;
+    if (w.startsWith(token)) {
+      best = Math.max(best, 85);
+      continue;
+    }
+    if (w.includes(token)) {
+      best = Math.max(best, 60);
+      continue;
+    }
+    if (maxTypo > 0 && Math.abs(w.length - token.length) <= maxTypo) {
+      const dist = boundedEditDistance(token, w, maxTypo);
+      if (dist <= maxTypo) {
+        best = Math.max(best, dist === 1 ? 45 : 30);
+      }
+    }
+  }
+
+  if (best > 0) return best;
+  if (fullText.includes(token)) return 55;
+  if (token.length >= 3 && isSubsequence(token, fullText)) return 20;
+  return 0;
+}
+
+/**
+ * Score how well a query matches a list of searchable fields.
+ * Returns 0 if any query token fails to match.
+ */
+export function fuzzyScore(query: string, fields: (string | undefined)[]): number {
+  const q = query.toLowerCase().trim();
+  if (!q) return 1;
+
+  const fullText = fields
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  if (!fullText) return 0;
+
+  const words = fullText.split(/[\s\-_,./()]+/).filter(Boolean);
+  const tokens = q.split(/\s+/).filter(Boolean);
+
+  let total = 0;
+  for (const t of tokens) {
+    const s = scoreToken(t, words, fullText);
+    if (s === 0) return 0;
+    total += s;
+  }
+
+  // Slight boost for exact phrase match
+  if (tokens.length > 1 && fullText.includes(q)) {
+    total += 30;
+  }
+  return total / tokens.length;
+}

@@ -16,6 +16,7 @@ import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 interface PortionPickerSheetProps {
   food: FoodItem | null;
   defaultHour?: number;
+  onBack?: () => void;
   onClose: () => void;
   onLogged: () => void;
 }
@@ -27,6 +28,7 @@ type ActiveUnit =
 export function PortionPickerSheet({
   food,
   defaultHour,
+  onBack,
   onClose,
   onLogged,
 }: PortionPickerSheetProps) {
@@ -38,6 +40,7 @@ export function PortionPickerSheet({
   const [unitKey, setUnitKey] = useState<string>('std:g');
   const [amount, setAmount] = useState<string>('100');
   const [hour, setHour] = useState<number>(defaultHour ?? currentTimeSlot().hour);
+  const [minute, setMinute] = useState<number>(currentTimeSlot().minute);
 
   const lastLogForFood = useMemo(() => {
     if (!food) return undefined;
@@ -77,7 +80,9 @@ export function PortionPickerSheet({
     } else {
       setAmount('100');
     }
-    setHour(defaultHour ?? currentTimeSlot().hour);
+    const slot = currentTimeSlot();
+    setHour(defaultHour ?? slot.hour);
+    setMinute(defaultHour !== undefined && defaultHour !== slot.hour ? 0 : slot.minute);
   }, [food, defaultHour, lastLogForFood]);
 
   if (!activeFood) {
@@ -158,14 +163,18 @@ export function PortionPickerSheet({
     const now = new Date();
     const label =
       activeUnit.kind === 'standard'
-        ? `${numericAmount} ${activeUnit.label}`
-        : `${numericAmount} × ${activeUnit.label}`;
+        ? activeUnit.id === 'g' || activeUnit.id === 'ml'
+          ? `${numericAmount}${activeUnit.label}`
+          : `${numericAmount} ${activeUnit.label}`
+        : numericAmount === 1
+          ? activeUnit.label
+          : `${numericAmount} × ${activeUnit.label}`;
 
     const entry: FoodLogEntry = {
       id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       date: selectedDate,
       hour,
-      minute: defaultHour !== undefined && hour !== now.getHours() ? 0 : now.getMinutes(),
+      minute,
       foodId: activeFood.id,
       foodName: activeFood.name,
       foodNameHe: activeFood.nameHe,
@@ -187,6 +196,7 @@ export function PortionPickerSheet({
     <BottomSheet
       open={Boolean(food)}
       onClose={onClose}
+      onBack={onBack}
       size="medium"
       title={activeFood.name}
       subtitle={[activeFood.nameHe, activeFood.brand].filter(Boolean).join(' · ')}
@@ -267,16 +277,21 @@ export function PortionPickerSheet({
           </div>
         </div>
 
-        <TimeSlotPicker hour={hour} onChange={setHour} />
+        <TimeSlotPicker
+          hour={hour}
+          minute={minute}
+          onChange={setHour}
+          onChangeMinute={setMinute}
+        />
 
         <button
           type="button"
           onClick={() => void handleLog()}
           disabled={numericGrams <= 0}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#7C6CF6] text-sm font-semibold text-white active:scale-[0.98] disabled:opacity-40"
+          aria-label="Log food"
+          className="flex h-12 w-full items-center justify-center rounded-xl bg-[#7C6CF6] text-white active:scale-[0.98] disabled:opacity-40"
         >
-          <Check className="h-4 w-4 stroke-[2.5]" />
-          <span>Log {preview.calories} kcal</span>
+          <Check className="h-5 w-5 stroke-[2.6]" />
         </button>
       </div>
     </BottomSheet>

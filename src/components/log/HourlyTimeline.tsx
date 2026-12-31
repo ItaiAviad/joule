@@ -2,20 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, Copy, Plus, Trash2 } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
-import { addDays, currentTimeSlot, formatDateLabel, formatHour, formatTime, toDateKey } from '@/core/dates';
+import { addDays, currentTimeSlot, formatHour, formatTime, toDateKey } from '@/core/dates';
 import { sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
 import { SwipeRow } from '@/components/ui/SwipeRow';
-import {
-  NutrientBreakdownSheet,
-  type SelectedNutrientInfo,
-} from '@/components/dashboard/NutrientBreakdownSheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
+import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { FoodLogEntry } from '@/types/nutrition';
 
 interface HourlyTimelineProps {
   onAddAtHour: (hour: number) => void;
+  onOpenNutrients: (focusKey?: TrackableNutrientKey) => void;
 }
 
 const EXTRA_NUTRIENT_META = {
@@ -26,7 +24,7 @@ const EXTRA_NUTRIENT_META = {
   saturatedFat: { label: 'Sat Fat', unit: 'g' },
 } as const;
 
-export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
+export function HourlyTimeline({ onAddAtHour, onOpenNutrients }: HourlyTimelineProps) {
   const {
     foodLogs,
     selectedDate,
@@ -39,7 +37,6 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
   } = useAppStore();
   const [showAllHours, setShowAllHours] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
-  const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
 
   // Long-press drag-to-move item between hours
   const [movingEntry, setMovingEntry] = useState<FoodLogEntry | null>(null);
@@ -230,13 +227,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
             type="button"
             onClick={() => {
               haptics.tap();
-              setSelectedNutrient({
-                key: tile.key,
-                label: tile.title,
-                unit: tile.unit,
-                color: tile.color,
-                target: tile.target,
-              });
+              onOpenNutrients();
             }}
             style={{ backgroundColor: tile.bg }}
             className="flex flex-col justify-between rounded-xl px-2.5 pt-2.5 pb-2.5 text-left shadow-md shadow-black/25 active:scale-95"
@@ -273,13 +264,7 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                 type="button"
                 onClick={() => {
                   haptics.tap();
-                  setSelectedNutrient({
-                    key,
-                    label: meta.label,
-                    unit: meta.unit,
-                    color: accents.fiber,
-                    target: key === 'fiber' ? targets.fiber : undefined,
-                  });
+                  onOpenNutrients(key);
                 }}
                 className="tabular flex items-baseline gap-1.5 rounded-xl bg-[#1C202C] px-3 py-2 text-xs text-zinc-300 shadow-sm shadow-black/20 active:scale-95 hover:bg-[#232838]"
               >
@@ -429,8 +414,11 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
                                   </span>
                                 )}
                                 {entry.servingLabel}
-                                {entry.grams > 0 ? ` · ${entry.grams}g` : ''} · P{entry.nutrients.protein} C
-                                {entry.nutrients.carbs} F{entry.nutrients.fat}
+                                {entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`)
+                                  ? ` · ${entry.grams}g`
+                                  : ''}{' '}
+                                · P{entry.nutrients.protein} C{entry.nutrients.carbs} F
+                                {entry.nutrients.fat}
                               </div>
                             </button>
 
@@ -500,13 +488,6 @@ export function HourlyTimeline({ onAddAtHour }: HourlyTimelineProps) {
       <EditLogEntrySheet
         entry={editingEntry}
         onClose={() => setEditingEntry(null)}
-      />
-
-      <NutrientBreakdownSheet
-        nutrient={selectedNutrient}
-        dayLogs={dayLogs}
-        dateLabel={formatDateLabel(selectedDate)}
-        onClose={() => setSelectedNutrient(null)}
       />
     </div>
   );

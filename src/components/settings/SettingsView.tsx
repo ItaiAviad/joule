@@ -11,11 +11,10 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
-  LayoutGrid,
   Navigation,
   PieChart,
+  Plus,
   RotateCcw,
-  Ruler,
   Sliders,
   Trash2,
   Upload,
@@ -31,30 +30,39 @@ import {
 import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
+import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
 
-export type SettingsSection = 'root' | 'targets' | 'presets' | 'data';
+export type SettingsSection = 'root' | 'presets' | 'data' | 'plus';
+
+const PLUS_ACTION_OPTIONS: { value: PlusButtonAction; label: string }[] = [
+  { value: 'log_food', label: 'Add Food' },
+  { value: 'weigh_in', label: 'Weigh-in' },
+  { value: 'quick_add', label: 'Quick Add' },
+  { value: 'barcode', label: 'Scan Barcode' },
+  { value: 'none', label: 'Off' },
+];
 
 interface SettingsViewProps {
   initialSection?: SettingsSection;
   onOpenOnboarding: () => void;
+  onOpenTargets: () => void;
   onNavigateTab: (tab: NavTabId) => void;
-  onStartEditGrid: () => void;
   onStartEditNav: () => void;
 }
 
 export function SettingsView({
   initialSection = 'root',
   onOpenOnboarding,
+  onOpenTargets,
   onNavigateTab,
-  onStartEditGrid,
   onStartEditNav,
 }: SettingsViewProps) {
   const {
     targets,
     profile,
     recipes,
-    updateTargets,
     updateProfile,
     exportBackup,
     importBackup,
@@ -62,10 +70,18 @@ export function SettingsView({
   } = useAppStore();
 
   const [section, setSection] = useState<SettingsSection>(initialSection);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSection(initialSection);
   }, [initialSection]);
+
+  // Reset scroll to top whenever navigating between Settings sections (fixes scroll bleed)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const scrollParent = rootRef.current?.closest('.overflow-y-auto, [data-scroll-container]');
+    if (scrollParent) scrollParent.scrollTop = 0;
+  }, [section]);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [presetsText, setPresetsText] = useState(
@@ -156,113 +172,34 @@ export function SettingsView({
     </div>
   );
 
-  const numInputCls =
-    'tabular mt-1 w-full rounded-xl bg-[#232736] px-3 py-2 text-sm text-white focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none';
+  const plusActions = profile.plusActions ?? DEFAULT_PLUS_ACTIONS;
+  const actionLabel = (a: PlusButtonAction) =>
+    PLUS_ACTION_OPTIONS.find((o) => o.value === a)?.label ?? 'Off';
 
   // --- SUB-SECTIONS ---
-  if (section === 'targets') {
+  if (section === 'plus') {
     return (
-      <div className="space-y-4">
-        {subHeader('Daily Targets')}
-        <div className="surface-card grid grid-cols-2 gap-3 rounded-2xl p-4">
-          <div>
-            <label className="text-[10px] font-medium text-zinc-400 uppercase">Calories (kcal)</label>
-            <input
-              type="number"
-              value={targets.calories}
-              onChange={(e) =>
-                void updateTargets({ ...targets, calories: Math.max(0, Number(e.target.value) || 0) })
-              }
-              className={numInputCls}
-            />
-          </div>
-          <div>
-            <label className="text-[10px] font-medium text-[#5B8DEF] uppercase">Protein (g)</label>
-            <input
-              type="number"
-              value={targets.protein}
-              onChange={(e) =>
-                void updateTargets({ ...targets, protein: Math.max(0, Number(e.target.value) || 0) })
-              }
-              className={numInputCls}
-            />
-          </div>
-          <div>
-            <label className="text-[10px] font-medium text-emerald-400 uppercase">Carbs (g)</label>
-            <input
-              type="number"
-              value={targets.carbs}
-              onChange={(e) =>
-                void updateTargets({ ...targets, carbs: Math.max(0, Number(e.target.value) || 0) })
-              }
-              className={numInputCls}
-            />
-          </div>
-          <div>
-            <label className="text-[10px] font-medium text-amber-400 uppercase">Fat (g)</label>
-            <input
-              type="number"
-              value={targets.fat}
-              onChange={(e) =>
-                void updateTargets({ ...targets, fat: Math.max(0, Number(e.target.value) || 0) })
-              }
-              className={numInputCls}
-            />
-          </div>
-          <div>
-            <label className="text-[10px] font-medium text-violet-400 uppercase">Fiber (g)</label>
-            <input
-              type="number"
-              value={targets.fiber}
-              onChange={(e) =>
-                void updateTargets({ ...targets, fiber: Math.max(0, Number(e.target.value) || 0) })
-              }
-              className={numInputCls}
-            />
-          </div>
-        </div>
-
-        {/* Optional extra nutrients shown in Log summary */}
-        <div className="space-y-2">
-          <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-            Log Bar Nutrients (Max 3)
-          </div>
-          <div className="surface-card flex flex-wrap gap-2 rounded-2xl p-3.5">
-            {(
-              [
-                { id: 'fiber', label: 'Fiber' },
-                { id: 'sugar', label: 'Sugar' },
-                { id: 'sodium', label: 'Sodium' },
-                { id: 'caffeine', label: 'Caffeine' },
-                { id: 'saturatedFat', label: 'Sat Fat' },
-              ] as const
-            ).map((opt) => {
-              const current = profile.pinnedLogNutrients ?? [];
-              const active = current.includes(opt.id);
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    const next = active
-                      ? current.filter((x) => x !== opt.id)
-                      : current.length < 3
-                        ? [...current, opt.id]
-                        : current;
-                    void updateProfile({ pinnedLogNutrients: next });
-                  }}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-white text-black'
-                      : 'bg-[#232736] text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+      <div ref={rootRef} className="space-y-4">
+        {subHeader('Center + Button')}
+        <div className="surface-card space-y-3 rounded-2xl p-4">
+          <FloatingSelect
+            label="Tap"
+            value={plusActions.tap}
+            options={PLUS_ACTION_OPTIONS}
+            onChange={(v) => void updateProfile({ plusActions: { ...plusActions, tap: v } })}
+          />
+          <FloatingSelect
+            label="Swipe Up"
+            value={plusActions.swipeUp}
+            options={PLUS_ACTION_OPTIONS}
+            onChange={(v) => void updateProfile({ plusActions: { ...plusActions, swipeUp: v } })}
+          />
+          <FloatingSelect
+            label="Long Press"
+            value={plusActions.longPress}
+            options={PLUS_ACTION_OPTIONS}
+            onChange={(v) => void updateProfile({ plusActions: { ...plusActions, longPress: v } })}
+          />
         </div>
       </div>
     );
@@ -270,7 +207,7 @@ export function SettingsView({
 
   if (section === 'presets') {
     return (
-      <div className="space-y-4">
+      <div ref={rootRef} className="space-y-4">
         {subHeader('Default Portions')}
         {statusMsg && (
           <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
@@ -300,7 +237,7 @@ export function SettingsView({
 
   if (section === 'data') {
     return (
-      <div className="space-y-4">
+      <div ref={rootRef} className="space-y-4">
         {subHeader('Data')}
         {statusMsg && (
           <div className="rounded-xl border border-[#5B8DEF]/30 bg-[#5B8DEF]/10 px-3 py-2 text-center text-xs text-zinc-200">
@@ -424,7 +361,7 @@ export function SettingsView({
   );
 
   return (
-    <div className="space-y-5">
+    <div ref={rootRef} className="space-y-5">
       {/* Section 1: Library */}
       <div className="space-y-1.5">
         <div className="px-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
@@ -475,7 +412,7 @@ export function SettingsView({
             icon={Sliders}
             title="Daily Targets"
             subtitle={`${targets.calories} kcal · P${targets.protein} C${targets.carbs} F${targets.fat}`}
-            onClick={() => setSection('targets')}
+            onClick={onOpenTargets}
           />
           <Row
             icon={RotateCcw}
@@ -514,34 +451,10 @@ export function SettingsView({
             onClick={onStartEditNav}
           />
           <Row
-            icon={LayoutGrid}
-            title="Dashboard"
-            subtitle="Layout and tiles"
-            onClick={onStartEditGrid}
-          />
-          <Row
-            icon={Ruler}
-            title="Units"
-            subtitle={
-              (profile.unitSystem ?? 'metric') === 'imperial'
-                ? 'Imperial (lb, ft/in)'
-                : 'Metric (kg, cm)'
-            }
-            badge={(profile.unitSystem ?? 'metric') === 'imperial' ? 'Imperial' : 'Metric'}
-            onClick={() => {
-              const next = (profile.unitSystem ?? 'metric') === 'imperial' ? 'metric' : 'imperial';
-              void updateProfile({
-                unitSystem: next,
-                weightUnit: next === 'imperial' ? 'lb' : 'kg',
-              });
-            }}
-          />
-          <Row
-            icon={Clock}
-            title="Exact Log Time"
-            subtitle="Show HH:MM on food entries"
-            badge={profile.showExactLogTime ? 'On' : 'Off'}
-            onClick={() => void updateProfile({ showExactLogTime: !profile.showExactLogTime })}
+            icon={Plus}
+            title="Center + Button"
+            subtitle={`Tap: ${actionLabel(plusActions.tap)} · Up: ${actionLabel(plusActions.swipeUp)}`}
+            onClick={() => setSection('plus')}
           />
           <div>
             <Row

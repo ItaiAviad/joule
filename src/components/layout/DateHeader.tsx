@@ -9,6 +9,7 @@ interface DateHeaderProps {
   activeTab: NavTabId;
   editingGrid: boolean;
   onToggleEditGrid: () => void;
+  onEditLogNutrients?: () => void;
 }
 
 const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -38,7 +39,12 @@ function JouleMark() {
   );
 }
 
-export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHeaderProps) {
+export function DateHeader({
+  activeTab,
+  editingGrid,
+  onToggleEditGrid,
+  onEditLogNutrients,
+}: DateHeaderProps) {
   const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useAppStore();
   const today = toDateKey();
   const isToday = selectedDate === today;
@@ -146,7 +152,22 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                     }}
                     aria-label="Edit dashboard"
                     title="Edit Dashboard"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
+
+                {activeTab === 'log' && onEditLogNutrients && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      onEditLogNutrients();
+                    }}
+                    aria-label="Edit log bar nutrients"
+                    title="Log Bar Nutrients"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1B1F2C] text-zinc-300 shadow-md shadow-black/25 active:scale-95 hover:bg-[#242938] hover:text-white"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -174,7 +195,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                   </button>
                 )}
                 {showCalendar && (
-                  <div className="flex items-center rounded-xl bg-[#1B1F2C] p-0.5 shadow-md shadow-black/25">
+                  <div className="flex h-9 items-center rounded-xl bg-[#1B1F2C] p-0.5 shadow-md shadow-black/25">
                     <button
                       type="button"
                       onClick={() => {
@@ -182,7 +203,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                         setSelectedDate(addDays(selectedDate, -7));
                       }}
                       aria-label="Previous week"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -193,7 +214,7 @@ export function DateHeader({ activeTab, editingGrid, onToggleEditGrid }: DateHea
                         setSelectedDate(addDays(selectedDate, 7));
                       }}
                       aria-label="Next week"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>

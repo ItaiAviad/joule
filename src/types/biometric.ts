@@ -62,7 +62,23 @@ export interface UserProfile {
   weightUnit?: BodyWeightUnitId;
   /** Global measurement system (default 'metric') */
   unitSystem?: UnitSystem;
+  /** Weight frequent foods by time-of-day affinity (default true) */
+  timeOfDayPrediction?: boolean;
+  /** Configurable center + button gestures */
+  plusActions?: {
+    tap: PlusButtonAction;
+    swipeUp: PlusButtonAction;
+    longPress: PlusButtonAction;
+  };
 }
+
+export type PlusButtonAction = 'log_food' | 'weigh_in' | 'quick_add' | 'barcode' | 'none';
+
+export const DEFAULT_PLUS_ACTIONS: NonNullable<UserProfile['plusActions']> = {
+  tap: 'log_food',
+  swipeUp: 'weigh_in',
+  longPress: 'none',
+};
 
 export interface WeightEntry {
   id: string;

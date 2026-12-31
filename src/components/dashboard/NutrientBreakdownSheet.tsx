@@ -73,7 +73,7 @@ export function NutrientBreakdownSheet({
       onClose={onClose}
       size="medium"
       title={activeNutrient?.label}
-      subtitle={`${dateLabel} · ${dayLogs.length} logged items`}
+      subtitle={`${dateLabel} · ${dayLogs.length} logged`}
     >
       {activeNutrient && (
         <div className="space-y-4 pb-2">
@@ -159,26 +159,28 @@ export function NutrientBreakdownSheet({
           {/* Contributor Table */}
           {rows.length === 0 ? (
             <div className="rounded-2xl bg-[#222636] px-4 py-8 text-center text-xs text-zinc-400">
-              No logged foods contain {activeNutrient.label.toLowerCase()} today
+              No {activeNutrient.label.toLowerCase()} logged
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl bg-[#202433]">
+            <div className="overflow-hidden rounded-2xl bg-[#202433] ring-1 ring-white/[0.06]">
               {/* Table header */}
-              <div className="grid grid-cols-[1fr_auto_auto] gap-3 bg-white/[0.03] px-3.5 py-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-                <span>Food</span>
-                <span className="text-right">Amount</span>
-                <span className="w-10 text-right">Share</span>
+              <div className="grid grid-cols-[1fr_76px_52px] border-b border-white/[0.08] bg-white/[0.03] text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                <span className="px-3.5 py-2">Food</span>
+                <span className="border-l border-white/[0.06] px-2.5 py-2 text-right">Amount</span>
+                <span className="border-l border-white/[0.06] px-2.5 py-2 text-right">Share</span>
               </div>
 
-              <div className="divide-y divide-white/[0.05]">
+              <div className="divide-y divide-white/[0.08]">
                 {rows.map(({ entry, value }, idx) => {
                   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
                   const barPct = maxVal > 0 ? Math.round((value / maxVal) * 100) : 0;
+                  const showGrams =
+                    entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`);
 
                   return (
-                    <div key={entry.id} className="space-y-1.5 px-3.5 py-2.5">
-                      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-3">
-                        <div className="min-w-0">
+                    <div key={entry.id} className="space-y-1.5 py-2">
+                      <div className="grid grid-cols-[1fr_76px_52px] items-center">
+                        <div className="min-w-0 px-3.5">
                           <div className="flex items-center gap-1.5">
                             <span className="tabular text-[10px] font-semibold text-zinc-500">
                               {idx + 1}.
@@ -192,11 +194,11 @@ export function NutrientBreakdownSheet({
                           </div>
                           <div className="tabular mt-0.5 text-[10px] text-zinc-400">
                             {formatHour(entry.hour)} · {entry.servingLabel}
-                            {entry.grams > 0 ? ` (${entry.grams}g)` : ''}
+                            {showGrams ? ` (${entry.grams}g)` : ''}
                           </div>
                         </div>
 
-                        <div className="tabular text-right text-xs font-semibold text-white">
+                        <div className="tabular border-l border-white/[0.06] px-2.5 py-1 text-right text-xs font-semibold text-white">
                           {formatAmount(value)}
                           <span className="ml-0.5 text-[10px] font-normal text-zinc-400">
                             {activeNutrient.unit}
@@ -204,7 +206,7 @@ export function NutrientBreakdownSheet({
                         </div>
 
                         <div
-                          className="tabular w-10 text-right text-xs font-semibold"
+                          className="tabular border-l border-white/[0.06] px-2.5 py-1 text-right text-xs font-semibold"
                           style={{ color: value > 0 ? activeNutrient.color : '#71717a' }}
                         >
                           {pct}%
@@ -212,11 +214,13 @@ export function NutrientBreakdownSheet({
                       </div>
 
                       {/* Relative contribution bar */}
-                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${barPct}%`, backgroundColor: activeNutrient.color }}
-                        />
+                      <div className="px-3.5">
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${barPct}%`, backgroundColor: activeNutrient.color }}
+                          />
+                        </div>
                       </div>
                     </div>
                   );

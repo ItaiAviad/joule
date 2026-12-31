@@ -104,10 +104,32 @@ export const openFoodFactsProvider: FoodProvider = {
     const q = query.trim();
     if (q.length < 2) return [];
     const hasHebrew = /[\u0590-\u05FF]/.test(q);
-    const base = hasHebrew ? APP_CONFIG.api.offIlUrl : APP_CONFIG.api.offUrl;
+    const fields =
+      'code,product_name,product_name_en,product_name_he,brands,serving_size,serving_quantity,nutriments';
 
+    // 1) Fast Search-a-licious API (global + brands like MyProtein, ~150-300ms, CORS-friendly)
     try {
-      const url = `${base}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,product_name_en,product_name_he,brands,serving_size,serving_quantity,nutriments`;
+      const searchUrl = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(
+        q
+      )}&page_size=15&fields=${fields}${hasHebrew ? '&langs=he,en' : ''}`;
+      const res = await fetch(searchUrl, { signal });
+      if (res.ok) {
+        const data = (await res.json()) as { hits?: OffProduct[]; products?: OffProduct[] };
+        const raw = data.hits ?? data.products ?? [];
+        const mapped = raw.map(mapOffProduct).filter((x): x is FoodItem => x !== null);
+        if (mapped.length > 0) return mapped;
+      }
+    } catch (err) {
+      if (signal?.aborted) return [];
+      void err;
+    }
+
+    // 2) Classic Open Food Facts mirror fallback
+    const base = hasHebrew ? APP_CONFIG.api.offIlUrl : APP_CONFIG.api.offUrl;
+    try {
+      const url = `${base}/cgi/search.pl?search_terms=${encodeURIComponent(
+        q
+      )}&search_simple=1&action=process&json=1&page_size=12&fields=${fields}`;
       const res = await fetch(url, { signal });
       if (!res.ok) return [];
       const data = (await res.json()) as { products?: OffProduct[] };

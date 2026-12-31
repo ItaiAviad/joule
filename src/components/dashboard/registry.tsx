@@ -52,28 +52,40 @@ function CaloriesMacrosWidget({
     : totals.calories.toLocaleString();
   const ringSub = showRemaining ? (remaining >= 0 ? 'left' : 'over') : 'eaten';
 
-  // 1×1 Square Nutrition tile
+  // 1×1 Square Nutrition tile (entire card clickable except inner ring toggle)
   if (colSpan === 1) {
     return (
-      <div className="card-nutrition flex h-full w-full flex-col justify-between rounded-2xl p-4">
-        <button
-          type="button"
-          onClick={onOpenNutrients}
-          className="flex w-full items-center justify-between text-left"
-        >
-          <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          haptics.tap();
+          onOpenNutrients();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpenNutrients();
+          }
+        }}
+        className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
+      >
+        <div className="flex w-full items-center justify-between">
+          <span className="text-[11px] font-semibold tracking-wide text-[#7DD3FC] uppercase">
             Nutrition
           </span>
-          <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
-        </button>
+          <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/60" />
+        </div>
 
         <div className="flex flex-1 items-center justify-center py-1">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               haptics.tap();
               setShowRemaining((v) => !v);
             }}
+            aria-label="Toggle remaining or consumed calories"
             className="rounded-full active:scale-95"
           >
             <RingGauge
@@ -88,37 +100,44 @@ function CaloriesMacrosWidget({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenNutrients}
-          className="tabular flex items-center justify-between border-t border-white/[0.06] pt-2 text-[10px] font-medium text-zinc-400"
-        >
+        <div className="tabular flex items-center justify-between border-t border-white/[0.06] pt-2 text-[10px] font-medium text-zinc-400">
           <span style={{ color: accents.protein }}>P {Math.round(totals.protein)}</span>
           <span style={{ color: accents.carbs }}>C {Math.round(totals.carbs)}</span>
           <span style={{ color: accents.fat }}>F {Math.round(totals.fat)}</span>
-        </button>
+        </div>
       </div>
     );
   }
 
-  // 2×1 Wide Nutrition hero tile
+  // 2×1 Wide Nutrition hero tile (entire card clickable except inner ring toggle)
   return (
-    <div className="card-nutrition flex h-full w-full flex-col justify-between rounded-2xl p-4">
-      <button
-        type="button"
-        onClick={onOpenNutrients}
-        className="flex w-full items-center justify-between text-left"
-      >
-        <span className="text-[11px] font-semibold tracking-wide text-[#FDBA74] uppercase">
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => {
+        haptics.tap();
+        onOpenNutrients();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenNutrients();
+        }
+      }}
+      className="card-nutrition flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl p-4 text-left active:scale-[0.99]"
+    >
+      <div className="flex w-full items-center justify-between">
+        <span className="text-[11px] font-semibold tracking-wide text-[#7DD3FC] uppercase">
           Nutrition
         </span>
-        <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
-      </button>
+        <ChevronRight className="h-3.5 w-3.5 text-[#7DD3FC]/60" />
+      </div>
 
       <div className="mt-3 flex items-center gap-4">
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
+            e.stopPropagation();
             haptics.tap();
             setShowRemaining((v) => !v);
           }}
@@ -136,16 +155,12 @@ function CaloriesMacrosWidget({
           />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenNutrients}
-          className="min-w-0 flex-1 space-y-2.5 text-left"
-        >
+        <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex items-baseline justify-between border-b border-white/[0.06] pb-1.5">
-            <span className="text-[11px] text-zinc-500">Target</span>
+            <span className="text-[11px] text-zinc-400">Target</span>
             <span className="tabular text-xs font-semibold text-zinc-200">
               {totals.calories.toLocaleString()}
-              <span className="font-normal text-zinc-500">
+              <span className="font-normal text-zinc-400">
                 {' '}
                 / {targets.calories.toLocaleString()} kcal
               </span>
@@ -155,7 +170,7 @@ function CaloriesMacrosWidget({
           <MacroBar label="Carbs" value={totals.carbs} target={targets.carbs} color={accents.carbs} compact />
           <MacroBar label="Fat" value={totals.fat} target={targets.fat} color={accents.fat} compact />
           <MacroBar label="Fiber" value={totals.fiber} target={targets.fiber} color={accents.fiber} compact />
-        </button>
+        </div>
       </div>
     </div>
   );

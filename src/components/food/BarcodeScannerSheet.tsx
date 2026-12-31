@@ -135,15 +135,15 @@ export function BarcodeScannerSheet({
             inputMode="numeric"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Or type barcode (EAN / UPC)"
-            className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500/60 focus:outline-none"
+            placeholder="Barcode (EAN / UPC)"
+            className="h-11 flex-1 rounded-xl bg-[#232736] px-3.5 text-sm text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
           />
           <button
             type="submit"
-            className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black transition duration-100 active:scale-95"
+            aria-label="Look up barcode"
+            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-black transition duration-100 active:scale-95"
           >
-            <Search className="h-4 w-4" />
-            <span>Look up</span>
+            <Search className="h-4 w-4 stroke-[2.4]" />
           </button>
         </form>
       </div>

@@ -1,14 +1,7 @@
 import { SEED_FOODS } from '@/data/seedFoods';
+import { fuzzyScore } from '@/core/fuzzySearch';
 import { recipeToFoodItem } from '@/core/nutrition';
 import type { FoodItem, Recipe } from '@/types/nutrition';
-
-function matchesQuery(food: FoodItem, q: string): boolean {
-  const hay = [food.name, food.nameHe ?? '', food.brand ?? '', food.barcode ?? '']
-    .join(' ')
-    .toLowerCase();
-  const tokens = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return tokens.every((t) => hay.includes(t));
-}
 
 export function searchLocalFoods(
   query: string,
@@ -34,7 +27,16 @@ export function searchLocalFoods(
   }
 
   if (!q) return unique.slice(0, 25);
-  return unique.filter((item) => matchesQuery(item, q)).slice(0, 30);
+
+  return unique
+    .map((item) => ({
+      item,
+      score: fuzzyScore(q, [item.name, item.nameHe, item.brand, item.barcode]),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 30)
+    .map((x) => x.item);
 }
 
 export function findLocalBarcode(

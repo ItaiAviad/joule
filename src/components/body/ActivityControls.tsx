@@ -7,7 +7,7 @@ const STEP_PRESETS = [0, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 20000];
 
 const WORKOUT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({
   value: n,
-  label: n === 0 ? 'None (0)' : `${n} / week`,
+  label: String(n),
 }));
 
 interface ActivityControlsProps {
@@ -54,7 +54,7 @@ export function ActivityControls({
         >
           <div className="min-w-0 flex-1">
             <label className="block truncate text-[10px] font-medium text-zinc-400">
-              Daily Steps
+              Steps / Day
             </label>
             <input
               type="number"
@@ -62,6 +62,7 @@ export function ActivityControls({
               step={500}
               inputMode="numeric"
               value={steps}
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => onChangeSteps(Math.max(0, Number(e.target.value) || 0))}
               className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
             />
@@ -113,7 +114,7 @@ export function ActivityControls({
       <FloatingSelect
         label="Workouts / Week"
         value={workouts}
-        displayValue={workouts === 0 ? 'None' : `${workouts}× / wk`}
+        displayValue={String(workouts)}
         options={WORKOUT_OPTIONS}
         onChange={onChangeWorkouts}
       />

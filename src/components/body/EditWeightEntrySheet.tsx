@@ -131,33 +131,17 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
       size="medium"
       title="Weigh-in"
       headerRight={
-        <div className="flex items-center gap-1.5">
+        entry ? (
           <button
             type="button"
-            disabled={uploading}
-            onClick={() => fileRef.current?.click()}
-            aria-label={photoDataUrl ? 'Replace photo' : 'Add photo'}
-            title={photoDataUrl ? 'Replace photo' : 'Add photo'}
-            className={`flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
-              photoDataUrl
-                ? 'bg-[#7C6CF6]/25 text-[#C4B5FD] hover:bg-[#7C6CF6]/35'
-                : 'bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white'
-            }`}
+            onClick={() => void handleDelete()}
+            aria-label="Delete weigh-in"
+            title="Delete"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
           >
-            <Camera className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" />
           </button>
-          {entry && (
-            <button
-              type="button"
-              onClick={() => void handleDelete()}
-              aria-label="Delete weigh-in"
-              title="Delete"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        ) : undefined
       }
     >
       <form onSubmit={(e) => void handleSave(e)} className="space-y-3 pb-2">
@@ -190,15 +174,16 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
           </div>
         )}
 
-        {/* Weight + Unit (full-width, zero overflow on any phone) */}
+        {/* Weight + Unit (clean placeholder without redundant unit) */}
         <div className="flex items-center gap-2">
           <input
             type="number"
             step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
             inputMode="decimal"
             value={weight}
+            onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => setWeight(e.target.value)}
-            placeholder={`Weight (${unit})`}
+            placeholder="Weight"
             required
             className="tabular h-12 min-w-0 flex-1 rounded-xl bg-[#232736] px-3.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-zinc-500 focus:ring-2 focus:ring-[#7C6CF6]/60 focus:outline-none"
           />
@@ -216,22 +201,42 @@ export function EditWeightEntrySheet({ open, entry, onClose }: EditWeightEntrySh
         {/* Date */}
         <DatePickerRow value={date} onChange={setDate} />
 
-        {/* Body Fat % + Note */}
-        <div className="relative">
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={bf}
-            onChange={(e) => setBf(e.target.value)}
-            placeholder="Body Fat %"
-            className={`${inputCls} pr-16`}
-          />
-          {!bf && (
-            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-zinc-600">
-              optional
-            </span>
-          )}
+        {/* Body Fat % + inline Photo button */}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <input
+              type="number"
+              step="0.5"
+              inputMode="decimal"
+              value={bf}
+              onChange={(e) => setBf(e.target.value)}
+              placeholder="Body Fat"
+              className={`${inputCls} ${bf ? 'pr-9' : 'pr-16'}`}
+            />
+            {bf ? (
+              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-zinc-400">
+                %
+              </span>
+            ) : (
+              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-zinc-600">
+                optional
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+            aria-label={photoDataUrl ? 'Replace photo' : 'Add photo'}
+            title={photoDataUrl ? 'Replace photo' : 'Add photo'}
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
+              photoDataUrl
+                ? 'bg-[#7C6CF6]/25 text-[#C4B5FD] hover:bg-[#7C6CF6]/35'
+                : 'bg-[#232736] text-zinc-300 hover:bg-[#2B3042] hover:text-white'
+            }`}
+          >
+            <Camera className="h-4 w-4" />
+          </button>
         </div>
 
         <div className="relative">

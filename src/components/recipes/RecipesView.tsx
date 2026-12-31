@@ -100,17 +100,14 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-base font-semibold text-white">Recipes</h1>
-          <p className="text-xs text-zinc-500">Auto-calculated per serving & per 100g</p>
-        </div>
+        <h1 className="text-base font-semibold text-white">Recipes</h1>
         <button
           type="button"
           onClick={openNew}
-          className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black transition duration-100 active:scale-95"
+          aria-label="New recipe"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-black transition duration-100 active:scale-95"
         >
-          <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-          <span>New Recipe</span>
+          <Plus className="h-4 w-4 stroke-[2.5]" />
         </button>
       </div>
 
@@ -118,9 +115,6 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
           <BookOpen className="h-7 w-7 text-zinc-600" />
           <p className="text-sm font-medium text-zinc-300">No recipes yet</p>
-          <p className="max-w-xs text-xs text-zinc-500">
-            Combine ingredients once. Log by serving or grams.
-          </p>
         </div>
       ) : (
         <div className="space-y-2.5">

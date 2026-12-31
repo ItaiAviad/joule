@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, PlusCircle, RotateCcw, ScanBarcode, Search, SlidersHorizontal, Zap } from 'lucide-react';
+import {
+  Clock,
+  Loader2,
+  Plus,
+  PlusCircle,
+  ScanBarcode,
+  Search,
+  SlidersHorizontal,
+  Zap,
+} from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import {
   getRecentAndFrequentFoods,
@@ -9,7 +18,7 @@ import {
 import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
-import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
+import type { FoodItem } from '@/types/nutrition';
 
 interface FoodSearchSheetProps {
   open: boolean;
@@ -22,7 +31,7 @@ interface FoodSearchSheetProps {
 }
 
 type SearchSection = 'recent' | 'frequent' | 'staples';
-const DEFAULT_SEARCH_SECTIONS: SearchSection[] = ['recent', 'staples'];
+const DEFAULT_SEARCH_SECTIONS: SearchSection[] = ['recent', 'frequent', 'staples'];
 const ALL_SEARCH_SECTIONS: { id: SearchSection; label: string }[] = [
   { id: 'recent', label: 'Recent' },
   { id: 'frequent', label: 'Frequent' },
@@ -38,8 +47,7 @@ export function FoodSearchSheet({
   onOpenQuickAdd,
   onOpenCustomFood,
 }: FoodSearchSheetProps) {
-  const { customFoods, recipes, cachedFoods, foodLogs, selectedDate, addFoodLog, profile, updateProfile } =
-    useAppStore();
+  const { customFoods, recipes, cachedFoods, foodLogs, profile, updateProfile } = useAppStore();
   const [query, setQuery] = useState('');
   const [remoteResults, setRemoteResults] = useState<FoodItem[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
@@ -47,6 +55,8 @@ export function FoodSearchSheet({
 
   const visibleSections: SearchSection[] =
     profile.searchSections ?? DEFAULT_SEARCH_SECTIONS;
+  const timeOfDayPrediction = profile.timeOfDayPrediction !== false;
+  const targetHour = defaultHour ?? currentTimeSlot().hour;
 
   const toggleSection = (id: SearchSection) => {
     haptics.tap();
@@ -67,8 +77,12 @@ export function FoodSearchSheet({
   );
 
   const { recent, frequent } = useMemo(
-    () => getRecentAndFrequentFoods(foodLogs, localCtx),
-    [foodLogs, localCtx]
+    () =>
+      getRecentAndFrequentFoods(foodLogs, localCtx, {
+        targetHour,
+        useTimeOfDay: timeOfDayPrediction,
+      }),
+    [foodLogs, localCtx, targetHour, timeOfDayPrediction]
   );
 
   useEffect(() => {
@@ -83,12 +97,16 @@ export function FoodSearchSheet({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoadingRemote(true);
-      const res = await searchRemoteFoods(trimmed, controller.signal);
+      const res = await searchRemoteFoods(trimmed, controller.signal, (partial) => {
+        if (!controller.signal.aborted) {
+          setRemoteResults(partial);
+        }
+      });
       if (!controller.signal.aborted) {
         setRemoteResults(res);
         setLoadingRemote(false);
       }
-    }, 320);
+    }, 220);
 
     return () => {
       clearTimeout(timer);
@@ -97,7 +115,7 @@ export function FoodSearchSheet({
   }, [query, open]);
 
   const combinedResults = useMemo(() => {
-    const seen = new Set(localResults.map((f) => f.barcode ? `bc:${f.barcode}` : f.id));
+    const seen = new Set(localResults.map((f) => (f.barcode ? `bc:${f.barcode}` : f.id)));
     const merged = [...localResults];
     for (const r of remoteResults) {
       const k = r.barcode ? `bc:${r.barcode}` : r.id;
@@ -109,21 +127,6 @@ export function FoodSearchSheet({
     return merged;
   }, [localResults, remoteResults]);
 
-  const quickRepeatLog = async (entry: FoodLogEntry) => {
-    haptics.success();
-    const now = new Date();
-    const slot = currentTimeSlot();
-    await addFoodLog({
-      ...entry,
-      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      date: selectedDate,
-      hour: defaultHour ?? slot.hour,
-      minute: defaultHour !== undefined && defaultHour !== slot.hour ? 0 : slot.minute,
-      createdAt: now.toISOString(),
-    });
-    onClose();
-  };
-
   const renderFoodRow = (food: FoodItem) => (
     <button
       key={food.id}
@@ -132,24 +135,34 @@ export function FoodSearchSheet({
         haptics.tap();
         onSelectFood(food);
       }}
-      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-left active:scale-[0.99] hover:bg-white/[0.07]"
+      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:bg-white/[0.08]"
     >
       <div className="min-w-0 flex-1">
-        <div dir="auto" className="truncate text-sm font-medium text-zinc-100">
-          {food.name}
+        <div className="flex items-center gap-1.5">
+          <span dir="auto" className="truncate text-sm font-medium text-white">
+            {food.name}
+          </span>
+          {food.source === 'recipe' && (
+            <span className="shrink-0 rounded-md bg-violet-500/20 px-1.5 py-0.5 text-[9px] font-medium text-violet-300 uppercase">
+              Recipe
+            </span>
+          )}
+          {food.source === 'custom' && (
+            <span className="shrink-0 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-medium text-emerald-300 uppercase">
+              Custom
+            </span>
+          )}
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-zinc-500">
+        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
           {food.nameHe && (
-            <span dir="auto" className="truncate text-zinc-400">
+            <span dir="rtl" className="truncate">
               {food.nameHe}
             </span>
           )}
-          {food.brand && <span>· {food.brand}</span>}
-          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] uppercase text-zinc-400">
-            {food.source}
-          </span>
+          {food.brand && <span className="truncate">· {food.brand}</span>}
         </div>
       </div>
+
       <div className="shrink-0 text-right">
         <div className="tabular text-sm font-semibold text-white">
           {food.per100g.calories}
@@ -166,8 +179,8 @@ export function FoodSearchSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Add Food"
       tall
+      title="Add Food"
       headerRight={
         <button
           type="button"
@@ -177,10 +190,10 @@ export function FoodSearchSheet({
           }}
           aria-label="Customize lists"
           title="Customize lists"
-          className={`flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
+          className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${
             showSectionPicker
               ? 'bg-[#7C6CF6] text-white'
-              : 'bg-white/[0.08] text-zinc-300 hover:text-white'
+              : 'bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14] hover:text-white'
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" />
@@ -188,7 +201,7 @@ export function FoodSearchSheet({
       }
     >
       <div className="space-y-3.5">
-        {/* Search input + Barcode button */}
+        {/* Search input + Color-matched Barcode button (matches Home Scan) */}
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -198,7 +211,7 @@ export function FoodSearchSheet({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search English, עברית, or brand..."
-              className="w-full rounded-xl bg-white/[0.06] py-2.5 pr-9 pl-9 text-sm text-white placeholder:text-zinc-500 focus:bg-white/[0.09] focus:outline-none"
+              className="h-11 w-full rounded-xl bg-white/[0.06] pr-9 pl-9 text-sm text-white placeholder:text-zinc-500 focus:bg-white/[0.09] focus:outline-none"
             />
             {loadingRemote && (
               <Loader2 className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-300" />
@@ -211,13 +224,13 @@ export function FoodSearchSheet({
               onOpenBarcode();
             }}
             aria-label="Scan barcode"
-            className="flex h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-white active:scale-95 hover:bg-white/[0.12]"
+            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-[#C4B5FD] active:scale-95 hover:bg-[#2B2540]"
           >
             <ScanBarcode className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Fast secondary actions */}
+        {/* Color-matched secondary actions (matching Home Quick Add & Search) */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -225,9 +238,9 @@ export function FoodSearchSheet({
               haptics.tap();
               onOpenQuickAdd();
             }}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.05] py-2 text-xs font-medium text-zinc-200 active:scale-95 hover:bg-white/[0.08]"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#252119] text-xs font-semibold text-white active:scale-95 hover:bg-[#2E291F]"
           >
-            <Zap className="h-3.5 w-3.5 text-zinc-300" />
+            <Zap className="h-3.5 w-3.5 text-[#FCD34D]" />
             <span>Quick Macros</span>
           </button>
           <button
@@ -236,37 +249,59 @@ export function FoodSearchSheet({
               haptics.tap();
               onOpenCustomFood();
             }}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.05] py-2 text-xs font-medium text-zinc-200 active:scale-95 hover:bg-white/[0.08]"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#19232F] text-xs font-semibold text-white active:scale-95 hover:bg-[#1F2C3B]"
           >
-            <PlusCircle className="h-3.5 w-3.5 text-zinc-300" />
+            <PlusCircle className="h-3.5 w-3.5 text-[#7DD3FC]" />
             <span>Custom Food</span>
           </button>
         </div>
 
-        {/* Optional section visibility picker (toggled from header icon) */}
+        {/* Section visibility & smart time-of-day prediction preferences */}
         {showSectionPicker && (
-          <div className="flex items-center gap-1.5 rounded-2xl bg-white/[0.04] p-2">
-            {ALL_SEARCH_SECTIONS.map((s) => {
-              const active = visibleSections.includes(s.id);
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => toggleSection(s.id)}
-                  className={`flex-1 rounded-xl py-2 text-xs font-medium transition-colors duration-100 active:scale-95 ${
-                    active
-                      ? 'bg-[#7C6CF6] text-white'
-                      : 'bg-white/[0.05] text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {s.label}
-                </button>
-              );
-            })}
+          <div className="space-y-2 rounded-2xl bg-white/[0.04] p-2.5">
+            <div className="flex items-center gap-1.5">
+              {ALL_SEARCH_SECTIONS.map((s) => {
+                const active = visibleSections.includes(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => toggleSection(s.id)}
+                    className={`flex-1 rounded-xl py-2 text-xs font-medium transition-colors duration-100 active:scale-95 ${
+                      active
+                        ? 'bg-[#7C6CF6] text-white'
+                        : 'bg-white/[0.05] text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                void updateProfile({ timeOfDayPrediction: !timeOfDayPrediction });
+              }}
+              className="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-zinc-300 active:scale-[0.99] hover:bg-white/[0.07]"
+            >
+              <span className="flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-[#A78BFA]" />
+                <span>Smart time-of-day ranking</span>
+              </span>
+              <span
+                className={`text-[11px] font-semibold ${
+                  timeOfDayPrediction ? 'text-[#A78BFA]' : 'text-zinc-500'
+                }`}
+              >
+                {timeOfDayPrediction ? 'On' : 'Off'}
+              </span>
+            </button>
           </div>
         )}
 
-        {/* When search is empty: user-selected sections */}
+        {/* When search is empty: unified consistent food rows across Recent / Frequent / Staples */}
         {query.trim() === '' ? (
           <div className="space-y-4">
             {visibleSections.includes('recent') && recent.length > 0 && (
@@ -274,31 +309,7 @@ export function FoodSearchSheet({
                 <div className="text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
                   Recent
                 </div>
-                <div className="space-y-1.5">
-                  {recent.slice(0, 6).map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-3.5 py-2.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div dir="auto" className="truncate text-sm font-medium text-zinc-100">
-                          {entry.foodName}
-                        </div>
-                        <div className="tabular text-[11px] text-zinc-500">
-                          {entry.servingLabel} · {entry.nutrients.calories} kcal · P{entry.nutrients.protein}g
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void quickRepeatLog(entry)}
-                        className="flex shrink-0 items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white active:scale-95 hover:bg-white/15"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Add</span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                <div className="space-y-1.5">{recent.slice(0, 6).map(renderFoodRow)}</div>
               </div>
             )}
 
@@ -327,7 +338,7 @@ export function FoodSearchSheet({
               {loadingRemote && <span>Searching online...</span>}
             </div>
             {combinedResults.length === 0 && !loadingRemote ? (
-              <div className="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-400">
+              <div className="rounded-2xl bg-white/[0.03] p-6 text-center text-xs text-zinc-400">
                 <p>No matches found</p>
                 <button
                   type="button"

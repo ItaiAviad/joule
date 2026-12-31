@@ -225,7 +225,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           hideSteppers
         />
 
-        {/* Height, Weight, BF% */}
+        {/* Height, Weight, BF% with subtle inline unit indicators */}
         <div className="grid grid-cols-2 gap-2">
           {unitSystem === 'metric' ? (
             <div className="relative">
@@ -234,10 +234,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                 inputMode="numeric"
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value)}
-                placeholder="Height (cm)"
-                className={`${inputCls} pr-14`}
+                placeholder="Height"
+                className={`${inputCls} ${heightCm ? 'pr-10' : 'pr-14'}`}
               />
-              {!heightCm && (
+              {heightCm ? (
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-400">
+                  cm
+                </span>
+              ) : (
                 <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
                   optional
                 </span>
@@ -245,22 +249,36 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-1.5">
-              <input
-                type="number"
-                inputMode="numeric"
-                value={heightFt}
-                onChange={(e) => setHeightFt(e.target.value)}
-                placeholder="ft"
-                className={inputCls}
-              />
-              <input
-                type="number"
-                inputMode="numeric"
-                value={heightIn}
-                onChange={(e) => setHeightIn(e.target.value)}
-                placeholder="in"
-                className={inputCls}
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={heightFt}
+                  onChange={(e) => setHeightFt(e.target.value)}
+                  placeholder="ft"
+                  className={`${inputCls} pr-7`}
+                />
+                {heightFt && (
+                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-zinc-400">
+                    ft
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={heightIn}
+                  onChange={(e) => setHeightIn(e.target.value)}
+                  placeholder="in"
+                  className={`${inputCls} pr-7`}
+                />
+                {heightIn && (
+                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-zinc-400">
+                    in
+                  </span>
+                )}
+              </div>
             </div>
           )}
 
@@ -271,10 +289,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
               inputMode="decimal"
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
-              placeholder={`Weight (${unitSystem === 'imperial' ? 'lb' : 'kg'})`}
-              className={`${inputCls} pr-14`}
+              placeholder="Weight"
+              className={`${inputCls} ${weight ? 'pr-10' : 'pr-14'}`}
             />
-            {!weight && (
+            {weight ? (
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-400">
+                {unitSystem === 'imperial' ? 'lb' : 'kg'}
+              </span>
+            ) : (
               <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
                 optional
               </span>
@@ -289,10 +311,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             inputMode="decimal"
             value={bf}
             onChange={(e) => setBf(e.target.value)}
-            placeholder="Body Fat %"
-            className={`${inputCls} pr-16`}
+            placeholder="Body Fat"
+            className={`${inputCls} ${bf ? 'pr-9' : 'pr-16'}`}
           />
-          {!bf && (
+          {bf ? (
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-400">
+              %
+            </span>
+          ) : (
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-zinc-600">
               optional
             </span>

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { useAppStore } from '@/store/useAppStore';
+import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
 import { DEFAULT_PINNED_TABS, type NavTabId } from '@/types/dashboard';
 
 export type AppTab = NavTabId;
@@ -21,7 +22,7 @@ interface BottomNavProps {
   activeTab: AppTab;
   editing?: boolean;
   onSelectTab: (tab: AppTab) => void;
-  onQuickAdd: () => void;
+  onPlusAction: (action: PlusButtonAction) => void;
   onDoneEditing?: () => void;
 }
 
@@ -40,15 +41,79 @@ export function BottomNav({
   activeTab,
   editing = false,
   onSelectTab,
-  onQuickAdd,
+  onPlusAction,
   onDoneEditing,
 }: BottomNavProps) {
   const { profile, updateProfile } = useAppStore();
   const [draggingId, setDraggingId] = useState<NavTabId | null>(null);
   const [selectedId, setSelectedId] = useState<NavTabId | null>(null);
+  const [plusLift, setPlusLift] = useState(0);
   const dragStartX = useRef(0);
   const didDrag = useRef(false);
   const tabRefs = useRef<Partial<Record<NavTabId, HTMLElement | null>>>({});
+  const plusGesture = useRef<{
+    startY: number;
+    timer: number | null;
+    handled: boolean;
+  } | null>(null);
+
+  const plusActions = profile.plusActions ?? DEFAULT_PLUS_ACTIONS;
+
+  const firePlus = (action: PlusButtonAction) => {
+    if (action === 'none') return;
+    haptics.tap();
+    onPlusAction(action);
+  };
+
+  const onPlusDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const timer =
+      plusActions.longPress !== 'none'
+        ? window.setTimeout(() => {
+            if (!plusGesture.current || plusGesture.current.handled) return;
+            plusGesture.current.handled = true;
+            setPlusLift(0);
+            firePlus(plusActions.longPress);
+          }, 450)
+        : null;
+    plusGesture.current = { startY: e.clientY, timer, handled: false };
+  };
+
+  const onPlusMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const g = plusGesture.current;
+    if (!g || g.handled) return;
+    const dy = e.clientY - g.startY;
+    if (dy < -6) {
+      if (g.timer) {
+        window.clearTimeout(g.timer);
+        g.timer = null;
+      }
+      setPlusLift(Math.min(18, Math.abs(dy) * 0.45));
+    }
+    if (dy <= -28) {
+      g.handled = true;
+      setPlusLift(0);
+      firePlus(plusActions.swipeUp);
+    }
+  };
+
+  const onPlusUp = () => {
+    const g = plusGesture.current;
+    plusGesture.current = null;
+    setPlusLift(0);
+    if (!g) return;
+    if (g.timer) window.clearTimeout(g.timer);
+    if (!g.handled) {
+      firePlus(plusActions.tap);
+    }
+  };
+
+  const onPlusCancel = () => {
+    const g = plusGesture.current;
+    plusGesture.current = null;
+    setPlusLift(0);
+    if (g?.timer) window.clearTimeout(g.timer);
+  };
 
   // Respect user's exact pinned tab order (ensuring dashboard & settings remain present)
   const base = profile.pinnedNavTabs?.length ? [...profile.pinnedNavTabs] : [...DEFAULT_PINNED_TABS];
@@ -156,7 +221,7 @@ export function BottomNav({
           onPointerMove={handlePointerMove}
           onPointerUp={() => handlePointerEnd(id)}
           onPointerCancel={() => setDraggingId(null)}
-          className={`relative flex h-12 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] leading-none font-medium ${
+          className={`relative flex h-11 flex-1 cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] leading-none font-medium ${
             isDragging
               ? 'scale-105 bg-[#7C6CF6]/25 text-white ring-1 ring-[#7C6CF6]'
               : isSelected
@@ -195,7 +260,7 @@ export function BottomNav({
           haptics.tap();
           onSelectTab(id);
         }}
-        className={`flex h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] leading-none font-medium active:scale-95 ${
+        className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] leading-none font-medium active:scale-95 ${
           active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
         }`}
       >
@@ -287,13 +352,13 @@ export function BottomNav({
           </div>
         )}
 
-        {/* Borderless Floating Bottom Dock */}
-        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[26px] bg-[#1A1E2B]/95 px-2 py-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+        {/* Slim Borderless Floating Bottom Dock with slightly overflowing center + FAB */}
+        <div className="pointer-events-auto grid grid-cols-[1fr_auto_1fr] items-center rounded-[24px] bg-[#1A1E2B]/95 px-2 py-1 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
           <div className="flex items-center justify-around gap-1.5">
             {leftTabs.map(renderBtn)}
           </div>
 
-          {/* Crisp MacroFactor-style center + action (switches to ✓ Done while editing) */}
+          {/* Elevated center + action (Tap / Swipe Up / Long Press) */}
           <div className="px-2">
             {editing ? (
               <button
@@ -304,21 +369,25 @@ export function BottomNav({
                   onDoneEditing?.();
                 }}
                 aria-label="Done editing navigation"
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.5)] active:scale-92"
+                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#7C6CF6] text-white shadow-[0_8px_22px_rgba(124,108,246,0.55)] ring-4 ring-[#0D0F15] active:scale-92"
               >
                 <Check className="h-6 w-6 stroke-[2.5]" />
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  haptics.tap();
-                  onQuickAdd();
+                onPointerDown={onPlusDown}
+                onPointerMove={onPlusMove}
+                onPointerUp={onPlusUp}
+                onPointerCancel={onPlusCancel}
+                style={{
+                  touchAction: 'none',
+                  transform: plusLift > 0 ? `translate3d(0, -${plusLift}px, 0) scale(1.04)` : undefined,
                 }}
-                aria-label="Log food"
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0D0F15] shadow-[0_8px_22px_rgba(0,0,0,0.5)] active:scale-92"
+                aria-label="Quick action"
+                className="-mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#0D0F15] shadow-[0_10px_24px_rgba(0,0,0,0.55)] ring-4 ring-[#0D0F15] transition-transform duration-100 active:scale-92"
               >
-                <Plus className="h-6 w-6 stroke-[2.4]" />
+                <Plus className="h-6 w-6 stroke-[2.5]" />
               </button>
             )}
           </div>

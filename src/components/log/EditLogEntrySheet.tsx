@@ -63,6 +63,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const [unitId, setUnitId] = useState<MeasurementUnitId>('g');
   const [amount, setAmount] = useState('100');
   const [hour, setHour] = useState(12);
+  const [minute, setMinute] = useState(0);
   const [date, setDate] = useState('');
   // Direct macro inputs for quick-add (0g) entries
   const [qCal, setQCal] = useState('');
@@ -76,6 +77,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     setUnitId('g');
     setAmount(String(entry.grams));
     setHour(entry.hour);
+    setMinute(entry.minute ?? 0);
     setDate(entry.date);
     setQCal(String(entry.nutrients.calories));
     setQP(String(entry.nutrients.protein));
@@ -128,8 +130,13 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       ...activeEntry,
       date: date || activeEntry.date,
       hour,
+      minute,
       grams: isQuick ? 0 : Math.round(numericGrams * 10) / 10,
-      servingLabel: isQuick ? 'Quick' : `${numericAmount} ${activeUnit.label}`,
+      servingLabel: isQuick
+        ? 'Quick'
+        : activeUnit.id === 'g' || activeUnit.id === 'ml'
+          ? `${numericAmount}${activeUnit.label}`
+          : `${numericAmount} ${activeUnit.label}`,
       quantity: numericAmount,
       nutrients: preview,
     };
@@ -165,7 +172,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             onClick={() => void handleDuplicate()}
             aria-label="Duplicate entry"
             title="Duplicate"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-zinc-300 active:scale-95 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-300 active:scale-95 hover:text-white"
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -174,7 +181,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
             onClick={() => void handleDelete()}
             aria-label="Delete entry"
             title="Delete"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 active:scale-95 hover:bg-rose-500/25"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -299,8 +306,13 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           </div>
         )}
 
-        {/* Hour & Date editors */}
-        <TimeSlotPicker hour={hour} onChange={setHour} />
+        {/* Hour, Minute & Date editors */}
+        <TimeSlotPicker
+          hour={hour}
+          minute={minute}
+          onChange={setHour}
+          onChangeMinute={setMinute}
+        />
         <DatePickerRow value={date} onChange={setDate} />
 
         <button

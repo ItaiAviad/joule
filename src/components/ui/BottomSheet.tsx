@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 
 interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
+  onBack?: () => void;
   title?: string;
   subtitle?: string;
   headerRight?: ReactNode;
@@ -18,6 +19,7 @@ const EXIT_MS = 75;
 export function BottomSheet({
   open,
   onClose,
+  onBack,
   title,
   subtitle,
   headerRight,
@@ -31,6 +33,9 @@ export function BottomSheet({
   const dragState = useRef<{ startY: number; lastY: number; lastT: number; vy: number } | null>(
     null
   );
+  const pushedHistoryRef = useRef(false);
+  const onBackOrCloseRef = useRef(onBack ?? onClose);
+  onBackOrCloseRef.current = onBack ?? onClose;
 
   useEffect(() => {
     if (open) {
@@ -49,24 +54,45 @@ export function BottomSheet({
     return () => window.clearTimeout(t);
   }, [open, rendered]);
 
+  // Support Escape key and browser/Android hardware back gesture
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onBackOrCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({ jouleSheet: true }, '');
+      pushedHistoryRef.current = true;
+    }
+    const onPop = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        onBackOrCloseRef.current();
+      }
+    };
+    window.addEventListener('popstate', onPop);
+
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', onPop);
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        window.history.back();
+      }
+    };
+  }, [open]);
 
   if (!rendered) return null;
 
   const resolvedSize = size ?? (tall ? 'tall' : 'auto');
   const heightCls =
     resolvedSize === 'tall'
-      ? 'h-[90dvh]'
+      ? 'h-[85dvh]'
       : resolvedSize === 'medium'
-        ? 'h-[78dvh]'
-        : 'max-h-[86dvh]';
+        ? 'h-[76dvh]'
+        : 'max-h-[84dvh]';
 
   const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -103,7 +129,7 @@ export function BottomSheet({
   const isDragging = dragY > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center pt-6">
       <div
         onClick={onClose}
         style={{
@@ -127,7 +153,7 @@ export function BottomSheet({
         }}
         className={`relative z-10 flex w-full max-w-lg flex-col rounded-t-3xl bg-[#181C26] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_rgba(0,0,0,0.55)] ${heightCls}`}
       >
-        {/* Swipe-down handle + header zone */}
+        {/* Swipe-down handle + header zone with clear top breathing room */}
         <div
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
@@ -136,29 +162,44 @@ export function BottomSheet({
           style={{ touchAction: 'none' }}
           className="cursor-grab select-none active:cursor-grabbing"
         >
-          <div className="flex justify-center pt-2.5 pb-1.5">
-            <div className="h-1 w-10 rounded-full bg-white/20" />
+          <div className="flex justify-center pt-3 pb-2">
+            <div className="h-1 w-10 rounded-full bg-white/22" />
           </div>
 
-          {(title || headerRight) && (
-            <div className="flex items-center justify-between px-4 pt-0.5 pb-2.5">
-              <div className="min-w-0">
-                {title && (
-                  <h2 className="truncate text-[15px] font-semibold tracking-tight text-white">
-                    {title}
-                  </h2>
+          {(title || headerRight || onBack) && (
+            <div className="flex items-center justify-between gap-2 px-4 pt-0.5 pb-3">
+              <div className="flex min-w-0 items-center gap-2">
+                {onBack && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptics.tap();
+                      onBack();
+                    }}
+                    aria-label="Back"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-300 active:scale-95 hover:bg-white/[0.14] hover:text-white"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
                 )}
-                {subtitle && (
-                  <p className="truncate text-[11px] text-zinc-400">{subtitle}</p>
-                )}
+                <div className="min-w-0">
+                  {title && (
+                    <h2 className="truncate text-[15px] font-semibold tracking-tight text-white">
+                      {title}
+                    </h2>
+                  )}
+                  {subtitle && (
+                    <p className="truncate text-[11px] text-zinc-400">{subtitle}</p>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {headerRight}
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-zinc-300 active:scale-95 hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.08] text-zinc-300 active:scale-95 hover:bg-white/[0.14] hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -167,7 +208,7 @@ export function BottomSheet({
           )}
         </div>
 
-        <div className="no-scrollbar flex-1 overflow-y-auto px-4 py-3.5">{children}</div>
+        <div className="no-scrollbar flex-1 overflow-y-auto px-4 pt-1 pb-4">{children}</div>
       </div>
     </div>
   );

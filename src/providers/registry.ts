@@ -2,12 +2,37 @@ import { binatProvider } from './binatProvider';
 import { openFoodFactsProvider } from './openFoodFacts';
 import { usdaProvider } from './usdaProvider';
 import { findLocalBarcode, searchLocalFoods } from './localProvider';
+import { rankPredictedFoods } from '@/core/foodPrediction';
+import { fuzzyScore } from '@/core/fuzzySearch';
 import type { FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 
 export interface LocalSearchContext {
   customFoods: FoodItem[];
   recipes: Recipe[];
   cachedFoods: FoodItem[];
+}
+
+// In-memory LRU query cache for instant repeat / backspace searches (10-min TTL)
+const REMOTE_CACHE_MAX = 80;
+const REMOTE_CACHE_TTL_MS = 10 * 60 * 1000;
+const remoteCache = new Map<string, { at: number; items: FoodItem[] }>();
+
+function getCachedRemote(key: string): FoodItem[] | null {
+  const hit = remoteCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > REMOTE_CACHE_TTL_MS) {
+    remoteCache.delete(key);
+    return null;
+  }
+  return hit.items;
+}
+
+function setCachedRemote(key: string, items: FoodItem[]) {
+  if (remoteCache.size >= REMOTE_CACHE_MAX) {
+    const oldest = remoteCache.keys().next().value;
+    if (oldest) remoteCache.delete(oldest);
+  }
+  remoteCache.set(key, { at: Date.now(), items });
 }
 
 /** Deduplicate foods preferring local/custom/recipe entries over remote duplicates */
@@ -23,30 +48,57 @@ function dedupeFoods(items: FoodItem[]): FoodItem[] {
   return out;
 }
 
-/** Instant synchronous local search (custom foods, recipes, cached foods, offline seed) */
+function rankRemoteResults(query: string, items: FoodItem[]): FoodItem[] {
+  return dedupeFoods(items).sort((a, b) => {
+    const sa = fuzzyScore(query, [a.name, a.nameHe, a.brand, a.barcode]);
+    const sb = fuzzyScore(query, [b.name, b.nameHe, b.brand, b.barcode]);
+    return sb - sa;
+  });
+}
+
+/** Instant synchronous fuzzy local search (custom foods, recipes, cached foods, offline seed) */
 export function searchLocalInstant(query: string, ctx: LocalSearchContext): FoodItem[] {
   return searchLocalFoods(query, ctx);
 }
 
-/** Remote fan-out search across Israel MOH BINAT, Open Food Facts (IL/EU/Global), and USDA (US) */
+/**
+ * Remote fan-out search across Open Food Facts (Global + IL/EU), USDA (US), and Israel MOH BINAT.
+ * Supports progressive `onPartial` callbacks so fastest providers render immediately without waiting on slow ones.
+ */
 export async function searchRemoteFoods(
   query: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onPartial?: (items: FoodItem[]) => void
 ): Promise<FoodItem[]> {
   const q = query.trim();
   if (q.length < 2) return [];
 
-  const [binatRes, offRes, usdaRes] = await Promise.allSettled([
-    binatProvider.search(q, signal),
-    openFoodFactsProvider.search(q, signal),
-    usdaProvider.search(q, signal),
+  const cacheKey = q.toLowerCase();
+  const cached = getCachedRemote(cacheKey);
+  if (cached) {
+    onPartial?.(cached);
+    return cached;
+  }
+
+  const collected: FoodItem[] = [];
+  const emit = (batch: FoodItem[]) => {
+    if (signal?.aborted || batch.length === 0) return;
+    collected.push(...batch);
+    onPartial?.(rankRemoteResults(q, collected));
+  };
+
+  await Promise.allSettled([
+    openFoodFactsProvider.search(q, signal).then(emit),
+    usdaProvider.search(q, signal).then(emit),
+    binatProvider.search(q, signal).then(emit),
   ]);
 
-  const combined: FoodItem[] = [];
-  if (binatRes.status === 'fulfilled') combined.push(...binatRes.value);
-  if (offRes.status === 'fulfilled') combined.push(...offRes.value);
-  if (usdaRes.status === 'fulfilled') combined.push(...usdaRes.value);
-  return dedupeFoods(combined);
+  if (signal?.aborted) return [];
+  const finalRanked = rankRemoteResults(q, collected);
+  if (finalRanked.length > 0) {
+    setCachedRemote(cacheKey, finalRanked);
+  }
+  return finalRanked;
 }
 
 /** Barcode lookup: local cache first -> Open Food Facts IL (729...) -> Global */
@@ -60,68 +112,70 @@ export async function lookupBarcodeUnified(
   return openFoodFactsProvider.lookupBarcode?.(barcode, signal) ?? null;
 }
 
-/** Derive top recent & frequent foods from log history for 1-tap quick-repeat */
+function logEntryToFoodItem(entry: FoodLogEntry, byId: Map<string, FoodItem>): FoodItem {
+  const existing = byId.get(entry.foodId);
+  if (existing) return existing;
+  const g = Math.max(1, entry.grams);
+  const scale = 100 / g;
+  return {
+    id: entry.foodId,
+    name: entry.foodName,
+    nameHe: entry.foodNameHe,
+    brand: entry.brand,
+    barcode: entry.barcode,
+    source: entry.source,
+    per100g: {
+      calories: Math.round(entry.nutrients.calories * scale),
+      protein: Math.round(entry.nutrients.protein * scale * 10) / 10,
+      carbs: Math.round(entry.nutrients.carbs * scale * 10) / 10,
+      fat: Math.round(entry.nutrients.fat * scale * 10) / 10,
+      fiber: Math.round(entry.nutrients.fiber * scale * 10) / 10,
+    },
+    servings: [
+      {
+        id: 'last',
+        label: entry.servingLabel,
+        grams: entry.grams / Math.max(0.1, entry.quantity),
+        isDefault: true,
+      },
+      { id: '100g', label: '100g', grams: 100 },
+    ],
+    updatedAt: entry.createdAt,
+  };
+}
+
+/**
+ * Derive recent foods + smart recency-weighted (and optional time-of-day) predicted frequent foods.
+ * Both return unified `FoodItem[]` so Recent, Frequent, and Staples render with identical UX.
+ */
 export function getRecentAndFrequentFoods(
   foodLogs: FoodLogEntry[],
-  ctx: LocalSearchContext
-): { recent: FoodLogEntry[]; frequent: FoodItem[] } {
-  // Most recent unique food entries (keeping last logged serving/grams for 1-tap repeat)
-  const seenRecent = new Set<string>();
-  const recent: FoodLogEntry[] = [];
-  const counts = new Map<string, { count: number; lastEntry: FoodLogEntry }>();
-
-  const sorted = [...foodLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  for (const log of sorted) {
-    if (log.source === 'quick') continue;
-    if (!seenRecent.has(log.foodId) && recent.length < 12) {
-      seenRecent.add(log.foodId);
-      recent.push(log);
-    }
-    const prev = counts.get(log.foodId);
-    counts.set(log.foodId, {
-      count: (prev?.count ?? 0) + 1,
-      lastEntry: prev?.lastEntry ?? log,
-    });
-  }
-
-  // Build frequent FoodItems from local pool or synthesize from last log
+  ctx: LocalSearchContext,
+  opts?: { targetHour?: number; useTimeOfDay?: boolean }
+): { recent: FoodItem[]; frequent: FoodItem[] } {
   const localPool = searchLocalFoods('', ctx);
   const byId = new Map(localPool.map((f) => [f.id, f]));
 
-  const frequent = Array.from(counts.entries())
-    .sort((a, b) => b[1].count - a[1].count)
+  const seenRecent = new Set<string>();
+  const recent: FoodItem[] = [];
+  const sorted = [...foodLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  for (const log of sorted) {
+    if (log.source === 'quick') continue;
+    if (!seenRecent.has(log.foodId) && recent.length < 10) {
+      seenRecent.add(log.foodId);
+      recent.push(logEntryToFoodItem(log, byId));
+    }
+  }
+
+  const ranked = rankPredictedFoods(foodLogs, {
+    targetHour: opts?.targetHour ?? new Date().getHours(),
+    useTimeOfDay: opts?.useTimeOfDay ?? true,
+  });
+
+  const frequent = ranked
     .slice(0, 10)
-    .map(([foodId, meta]): FoodItem => {
-      const existing = byId.get(foodId);
-      if (existing) return existing;
-      const g = Math.max(1, meta.lastEntry.grams);
-      const scale = 100 / g;
-      return {
-        id: foodId,
-        name: meta.lastEntry.foodName,
-        nameHe: meta.lastEntry.foodNameHe,
-        brand: meta.lastEntry.brand,
-        barcode: meta.lastEntry.barcode,
-        source: meta.lastEntry.source,
-        per100g: {
-          calories: Math.round(meta.lastEntry.nutrients.calories * scale),
-          protein: Math.round(meta.lastEntry.nutrients.protein * scale * 10) / 10,
-          carbs: Math.round(meta.lastEntry.nutrients.carbs * scale * 10) / 10,
-          fat: Math.round(meta.lastEntry.nutrients.fat * scale * 10) / 10,
-          fiber: Math.round(meta.lastEntry.nutrients.fiber * scale * 10) / 10,
-        },
-        servings: [
-          {
-            id: 'last',
-            label: meta.lastEntry.servingLabel,
-            grams: meta.lastEntry.grams / Math.max(0.1, meta.lastEntry.quantity),
-            isDefault: true,
-          },
-          { id: '100g', label: '100g', grams: 100 },
-        ],
-        updatedAt: meta.lastEntry.createdAt,
-      };
-    });
+    .map((r) => logEntryToFoodItem(r.lastEntry, byId));
 
   return { recent, frequent };
 }
