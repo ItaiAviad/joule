@@ -390,7 +390,7 @@ function QuickActionsWidget({
   return (
     <div
       className={`grid gap-2.5 ${colsCls} ${
-        isTall ? 'min-h-[168px] auto-rows-fr' : 'h-[82px]'
+        isTall ? 'h-full auto-rows-fr' : 'h-[82px]'
       }`}
     >
       {actions.map((id, idx) => {

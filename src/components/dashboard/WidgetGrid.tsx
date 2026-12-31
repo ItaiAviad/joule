@@ -216,8 +216,10 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
               className={`relative z-10 min-w-0 ${
                 isSquare
                   ? 'aspect-square'
-                  : item.id === 'quick_actions' && !quickActionsIsGrid
-                    ? 'self-start'
+                  : item.id === 'quick_actions'
+                    ? quickActionsIsGrid
+                      ? 'aspect-[2/1]'
+                      : 'self-start'
                     : ''
               } ${
                 editing
