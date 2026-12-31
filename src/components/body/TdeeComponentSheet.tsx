@@ -167,18 +167,22 @@ export function TdeeComponentSheet({
       {meta && smart && (
         <div className="space-y-3.5 pb-2">
           {/* Summary Banner */}
-          <div className="space-y-1 rounded-2xl bg-[#222636] px-4 py-3">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
-              <span>Daily Value</span>
-              <span>Share of TDEE</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="tabular text-2xl leading-none font-semibold text-white">
+          <div className="grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl bg-[#222636]">
+            <div className="px-4 py-3">
+              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                Daily
+              </div>
+              <div className="tabular mt-1 text-xl leading-tight font-semibold text-white">
                 {value.toLocaleString()}
                 <span className="ml-1 text-xs font-normal text-zinc-400">kcal</span>
               </div>
+            </div>
+            <div className="px-4 py-3">
+              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                Share of TDEE
+              </div>
               <div
-                className="tabular text-sm font-semibold"
+                className="tabular mt-1 text-xl leading-tight font-semibold"
                 style={{ color: meta.color }}
               >
                 {sharePct}%

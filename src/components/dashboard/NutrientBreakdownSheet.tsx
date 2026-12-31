@@ -78,30 +78,41 @@ export function NutrientBreakdownSheet({
       {activeNutrient && (
         <div className="space-y-4 pb-2">
           {/* Summary Banner */}
-          <div className="space-y-1 rounded-2xl bg-[#222636] px-4 py-3">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
-              <span>Total Today</span>
-              {activeNutrient.target && activeNutrient.target > 0 && <span>Target / Ref</span>}
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="tabular text-2xl leading-none font-semibold text-white">
+          <div
+            className={`grid rounded-2xl bg-[#222636] ${
+              activeNutrient.target && activeNutrient.target > 0
+                ? 'grid-cols-2 divide-x divide-white/[0.06]'
+                : 'grid-cols-1'
+            }`}
+          >
+            <div className="px-4 py-3">
+              <div className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                Today
+              </div>
+              <div className="tabular mt-1 text-xl leading-tight font-semibold text-white">
                 {formatAmount(total)}
                 <span className="ml-1 text-xs font-normal text-zinc-400">
                   {activeNutrient.unit}
                 </span>
               </div>
-              {activeNutrient.target && activeNutrient.target > 0 && (
-                <div className="tabular text-right text-sm font-semibold text-zinc-200">
-                  {activeNutrient.target.toLocaleString()} {activeNutrient.unit}
-                  <span
-                    className="ml-1.5 text-xs font-medium"
-                    style={{ color: activeNutrient.color }}
-                  >
-                    ({Math.round((total / activeNutrient.target) * 100)}%)
+            </div>
+
+            {activeNutrient.target && activeNutrient.target > 0 && (
+              <div className="px-4 py-3">
+                <div className="flex items-center justify-between text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                  <span>Target</span>
+                  <span className="tabular font-semibold" style={{ color: activeNutrient.color }}>
+                    {Math.round((total / activeNutrient.target) * 100)}%
                   </span>
                 </div>
-              )}
-            </div>
+                <div className="tabular mt-1 text-xl leading-tight font-semibold text-zinc-200">
+                  {activeNutrient.target.toLocaleString()}
+                  <span className="ml-1 text-xs font-normal text-zinc-400">
+                    {activeNutrient.unit}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sort Controls: Highest / Lowest / Time */}
