@@ -1,4 +1,4 @@
-import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
+import type { NutritionBarKey, TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { BodyWeightUnitId, UnitSystem } from '@/core/units';
 
 export type BiologicalSex = 'male' | 'female';
@@ -50,6 +50,8 @@ export interface UserProfile {
   pinnedLogNutrients?: ('fiber' | 'sugar' | 'sodium' | 'caffeine' | 'saturatedFat')[];
   /** Nutrients shown inside the Home Nutrients widget */
   pinnedHomeNutrients?: TrackableNutrientKey[];
+  /** Up to 4 bars shown inside the Home Nutrition card (default protein/carbs/fat/fiber) */
+  nutritionCardNutrients?: NutritionBarKey[];
   /** Tabs pinned to the bottom navigation bar */
   pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
   /** Show text labels under bottom navigation icons (default true) */

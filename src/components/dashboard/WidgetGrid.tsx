@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Maximize2, Minimize2, Plus, X } from 'lucide-react';
+import { Maximize2, Minimize2, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import {
@@ -7,6 +7,7 @@ import {
   type DashboardWidgetId,
   type WidgetLayoutItem,
 } from '@/types/dashboard';
+import { NutritionBarsPickerSheet } from './NutritionBarsPickerSheet';
 import { WIDGET_REGISTRY, type WidgetActionHandlers } from './registry';
 
 interface WidgetGridProps {
@@ -58,6 +59,7 @@ function resolveAndPack(
 export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
   const { dashboardLayout, updateDashboardLayout } = useAppStore();
   const [selectedId, setSelectedId] = useState<DashboardWidgetId | null>(null);
+  const [nutritionBarsOpen, setNutritionBarsOpen] = useState(false);
 
   const visibleItems = useMemo(
     () =>
@@ -232,10 +234,26 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
                       setVisible(item.id, false);
                     }}
                     aria-label={`Hide ${def.title}`}
-                    className="absolute -top-2 -left-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#252834] text-zinc-200 shadow hover:bg-rose-500 hover:text-white"
+                    className="absolute -top-2 -left-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-[#252834] text-zinc-200 shadow-md shadow-black/50 hover:bg-rose-500 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
+
+                  {item.id === 'calories_macros' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        haptics.tap();
+                        setNutritionBarsOpen(true);
+                      }}
+                      aria-label="Customize nutrition bars"
+                      title="Customize bars"
+                      className="absolute -top-2 -right-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-[#252834] text-zinc-200 shadow-md shadow-black/50 hover:bg-[#7C6CF6] hover:text-white"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                    </button>
+                  )}
 
                   {canResize && (
                     <button
@@ -287,6 +305,10 @@ export function WidgetGrid({ editing, handlers }: WidgetGridProps) {
           </div>
         </div>
       )}
+      <NutritionBarsPickerSheet
+        open={nutritionBarsOpen}
+        onClose={() => setNutritionBarsOpen(false)}
+      />
     </div>
   );
 }

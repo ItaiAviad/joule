@@ -4,7 +4,9 @@ import { APP_CONFIG } from '@/config/app';
 import { haptics } from '@/core/haptics';
 import {
   DEFAULT_HOME_NUTRIENTS,
+  DEFAULT_NUTRITION_CARD_BARS,
   NUTRIENT_META_BY_KEY,
+  type NutritionBarKey,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
 import { useAppStore } from '@/store/useAppStore';
@@ -39,13 +41,38 @@ function CaloriesMacrosWidget({
   onOpenNutrients: () => void;
   colSpan: 1 | 2;
 }) {
-  const { foodLogs, selectedDate, targets } = useAppStore();
+  const { foodLogs, selectedDate, targets, profile } = useAppStore();
   const [showRemaining, setShowRemaining] = useState(true);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
   const remaining = targets.calories - totals.calories;
   const accents = APP_CONFIG.theme.accents;
+  const selectedBars: NutritionBarKey[] =
+    profile.nutritionCardNutrients ?? DEFAULT_NUTRITION_CARD_BARS;
+
+  const resolveBarSpec = (key: NutritionBarKey) => {
+    if (key === 'protein') {
+      return { label: 'Protein', value: totals.protein, target: targets.protein, unit: 'g', color: accents.protein };
+    }
+    if (key === 'carbs') {
+      return { label: 'Carbs', value: totals.carbs, target: targets.carbs, unit: 'g', color: accents.carbs };
+    }
+    if (key === 'fat') {
+      return { label: 'Fat', value: totals.fat, target: targets.fat, unit: 'g', color: accents.fat };
+    }
+    if (key === 'fiber') {
+      return { label: 'Fiber', value: totals.fiber, target: targets.fiber, unit: 'g', color: accents.fiber };
+    }
+    const meta = NUTRIENT_META_BY_KEY[key];
+    return {
+      label: meta.shortLabel,
+      value: Number(totals[key] ?? 0),
+      target: undefined,
+      unit: meta.unit,
+      color: accents.fiber,
+    };
+  };
 
   const ringTop = showRemaining
     ? Math.abs(remaining).toLocaleString()
@@ -166,10 +193,20 @@ function CaloriesMacrosWidget({
               </span>
             </span>
           </div>
-          <MacroBar label="Protein" value={totals.protein} target={targets.protein} color={accents.protein} compact />
-          <MacroBar label="Carbs" value={totals.carbs} target={targets.carbs} color={accents.carbs} compact />
-          <MacroBar label="Fat" value={totals.fat} target={targets.fat} color={accents.fat} compact />
-          <MacroBar label="Fiber" value={totals.fiber} target={targets.fiber} color={accents.fiber} compact />
+          {selectedBars.map((key) => {
+            const spec = resolveBarSpec(key);
+            return (
+              <MacroBar
+                key={key}
+                label={spec.label}
+                value={spec.value}
+                target={spec.target}
+                unit={spec.unit}
+                color={spec.color}
+                compact
+              />
+            );
+          })}
         </div>
       </div>
     </div>
