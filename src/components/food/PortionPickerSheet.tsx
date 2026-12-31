@@ -265,6 +265,11 @@ export function PortionPickerSheet({
               step="any"
               inputMode="decimal"
               value={amount}
+              onFocus={(e) => {
+                const el = e.currentTarget;
+                el.select();
+                requestAnimationFrame(() => el.select());
+              }}
               onChange={(e) => setAmount(e.target.value)}
               className="tabular h-12 w-full rounded-xl bg-white/[0.07] pr-24 pl-3.5 text-lg font-semibold text-white focus:bg-white/[0.1] focus:outline-none"
             />
