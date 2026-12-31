@@ -49,7 +49,7 @@
 | Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding) |
 | Save a sheet | `ui/SubmitButton` in the sheet `footer` (icon-only check; `children` only when the text carries a number) |
 | Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`lg` beside a `Segmented`, `active` for on/off) |
-| List that rows are added to or deleted from | `ui/AnimatedRows` + `ui/AnimatedRow` (the only height animation) |
+| List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow`, in an `AnimatedCard` when the card ends with the list (transforms only; never animate height) |
 | "kcal P C F" line under a food name | `ui/MacroLine` |
 | Heading above a group, number field with a label | `section-label` class, `ui/LabeledInput` |
 | Choose nutrients, row on the More page | `ui/NutrientChips` (Home widgets: `dashboard/NutrientPickerSheet`), `settings/SettingsRow` |
@@ -58,7 +58,7 @@
 | Amount + unit, portion text | `food/PortionField` with `portionUnits` / `portionText` in `core/portions.ts` (keeps the last unit) |
 | Aligned kcal P C F columns | `MacroColumns` in `ui/MacroLine` |
 | Recipe or food row in the library, recipe form | `recipes/LibraryRow`, `recipes/RecipeEditorSheet` |
-| Hold to select or drag a log row | `hooks/useHoldDrag` + `log/SelectionBar` |
+| Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
 | Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow`, `ui/TimeSlotPicker` |
 | Progress, calories, trend line | `ui/MacroBar` / `ui/ProgressTrack`, `ui/CalorieSummary`, `ui/Sparkline` |

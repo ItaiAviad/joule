@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptics } from '@/core/haptics';
+import { pageScroller, pageViewport } from './pageScroller';
 
 const HOLD_MS = 320;
 /** Finger travel that turns a hold into a scroll, and a held item into a drag */
@@ -19,17 +20,21 @@ interface HoldDragOptions<T> {
 /**
  * Press and hold a row, then drag it to a `[data-hour-slot]` of the same list. Everything that
  * follows the finger is written straight to the DOM; React renders only when the slot changes.
+ * While `dragging`, show an element with `cancelRef` at the bottom: a drop there changes nothing.
  */
 export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const ghostRef = useRef<HTMLDivElement | null>(null);
   const [held, setHeld] = useState<T | null>(null);
+  const cancelRef = useRef<HTMLDivElement | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [overCancel, setOverCancel] = useState(false);
   const [overSlot, setOverSlot] = useState<number | null>(null);
   const options = useRef({ onHold, onDrop, slotOf });
   options.current = { onHold, onDrop, slotOf };
 
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
-  const live = useRef<{ item: T; x: number; y: number; x0: number; y0: number; moved: boolean; slot: number } | null>(null);
+  const live = useRef<{ item: T; x: number; y: number; x0: number; y0: number; moved: boolean; slot: number; cancel: boolean } | null>(null);
   /** Slot that must stay at this height on screen while empty hours appear or disappear around it */
   const anchor = useRef<{ slot: number; top: number } | null>(null);
   const suppressClickUntil = useRef(0);
@@ -49,7 +54,7 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
     const timer = window.setTimeout(() => {
       press.current = null;
       const slot = options.current.slotOf(item);
-      live.current = { item, x, y, x0: x, y0: y, moved: false, slot };
+      live.current = { item, x, y, x0: x, y0: y, moved: false, slot, cancel: false };
       const top = slotTop(slot);
       if (top !== undefined) anchor.current = { slot, top };
       haptics.pick();
@@ -59,13 +64,38 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
     press.current = { timer, x, y };
   }, []);
 
+  /** End the gesture. `commit` false puts everything back. */
+  const finish = useRef((_commit: boolean) => {});
+  finish.current = (commit) => {
+    cancelPress();
+    const l = live.current;
+    if (!l) return;
+    live.current = null;
+    suppressClickUntil.current = performance.now() + 350;
+    const home = options.current.slotOf(l.item);
+    const dropped = commit && l.moved && !l.cancel && l.slot !== home;
+    const keep = dropped ? l.slot : home;
+    const top = slotTop(keep);
+    if (top !== undefined) anchor.current = { slot: keep, top };
+    setHeld(null);
+    setOverSlot(null);
+    setDragging(false);
+    setOverCancel(false);
+    if (dropped) {
+      haptics.success();
+      options.current.onDrop(l.item, l.slot);
+    } else if (commit && !l.moved) {
+      options.current.onHold(l.item);
+    }
+  };
+
   // Empty hours were just added or removed: scroll by the same amount, so nothing moves under the finger
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
     if (!a) return;
     const top = slotTop(a.slot);
-    if (top !== undefined && Math.abs(top - a.top) > 1) window.scrollBy(0, top - a.top);
+    if (top !== undefined && Math.abs(top - a.top) > 1) pageScroller().scrollBy(0, top - a.top);
   }, [held]);
 
   useEffect(() => {
@@ -76,26 +106,13 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
       if (!l || !e.isPrimary) return;
       l.x = e.clientX;
       l.y = e.clientY;
-      if (Math.hypot(l.x - l.x0, l.y - l.y0) > SLOP) l.moved = true;
+      if (!l.moved && Math.hypot(l.x - l.x0, l.y - l.y0) > SLOP) {
+        l.moved = true;
+        setDragging(true);
+      }
     };
     const release = (e: PointerEvent) => {
-      cancelPress();
-      const l = live.current;
-      if (!l || !e.isPrimary) return;
-      live.current = null;
-      suppressClickUntil.current = performance.now() + 350;
-      const dropped = e.type === 'pointerup' && l.moved && l.slot !== options.current.slotOf(l.item);
-      const keep = dropped ? l.slot : options.current.slotOf(l.item);
-      const top = slotTop(keep);
-      if (top !== undefined) anchor.current = { slot: keep, top };
-      setHeld(null);
-      setOverSlot(null);
-      if (dropped) {
-        haptics.success();
-        options.current.onDrop(l.item, l.slot);
-      } else if (!l.moved && e.type === 'pointerup') {
-        options.current.onHold(l.item);
-      }
+      if (e.isPrimary) finish.current(e.type === 'pointerup');
     };
     window.addEventListener('pointermove', track);
     window.addEventListener('pointerup', release);
@@ -131,17 +148,22 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
         ghostRef.current.style.transform = `translate3d(${l.x}px, ${l.y}px, 0) translate(-50%, -135%)`;
       }
       if (l.moved) {
-        const above = EDGE_TOP - l.y;
-        const below = l.y - (window.innerHeight - EDGE_BOTTOM);
-        const speed = above > 0 ? -above : below > 0 ? below : 0;
-        if (speed) window.scrollBy(0, Math.sign(speed) * Math.min(14, 2 + Math.abs(speed) * 0.1));
+        const view = pageViewport();
+        const above = view.top + EDGE_TOP - l.y;
+        const below = l.y - (view.bottom - EDGE_BOTTOM);
+        const bar = cancelRef.current?.getBoundingClientRect();
+        const cancel = bar !== undefined && l.y >= bar.top - 6;
+        const speed = cancel ? 0 : above > 0 ? -above : below > 0 ? below : 0;
+        if (speed) pageScroller().scrollBy(0, Math.sign(speed) * Math.min(14, 2 + Math.abs(speed) * 0.1));
         const slots = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-hour-slot]') ?? [])];
         const hit = slots.find((el) => l.y < el.getBoundingClientRect().bottom) ?? slots[slots.length - 1];
         const slot = Number(hit?.dataset.hourSlot ?? l.slot);
-        if (slot !== l.slot) {
+        if (slot !== l.slot || cancel !== l.cancel) {
           l.slot = slot;
+          l.cancel = cancel;
           haptics.tick();
-          setOverSlot(slot);
+          setOverSlot(cancel ? null : slot);
+          setOverCancel(cancel);
         }
       }
       frame = requestAnimationFrame(step);
@@ -155,6 +177,10 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
     ghostRef,
     held,
     overSlot,
+    dragging,
+    cancelRef,
+    overCancel,
+    cancelDrag: () => finish.current(false),
     onHoldStart,
     /** True right after a hold, when the browser still sends the click of that same touch */
     justHeld: () => performance.now() < suppressClickUntil.current,

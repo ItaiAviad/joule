@@ -11,7 +11,7 @@ import { useBackHandler } from '@/hooks/useBackHandler';
 import { useHoldDrag } from '@/hooks/useHoldDrag';
 import { copyLogs, deleteLogs, moveLogs } from '@/store/logActions';
 import { useStorePick } from '@/store/useAppStore';
-import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { AnimatedCard, AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { MacroColumns } from '@/components/ui/MacroLine';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
 import {
@@ -19,6 +19,7 @@ import {
   type SelectedNutrientInfo,
 } from '@/components/dashboard/NutrientBreakdownSheet';
 import type { FoodLogEntry } from '@/types/nutrition';
+import { BottomDock } from './BottomDock';
 import { CopyToSheet } from './CopyToSheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
 import { LogRow } from './LogRow';
@@ -46,7 +47,14 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
     () =>
       foodLogs
         .filter((l) => l.date === selectedDate)
-        .sort((a, b) => a.hour - b.hour || a.minute - b.minute),
+        .sort(
+          (a, b) =>
+            a.hour - b.hour ||
+            a.minute - b.minute ||
+            // Newest first; a fixed order puts a food back in its own place after Undo
+            b.createdAt.localeCompare(a.createdAt) ||
+            a.id.localeCompare(b.id)
+        ),
     [foodLogs, selectedDate]
   );
   const selected = useMemo(() => dayLogs.filter((e) => selectedIds.has(e.id)), [dayLogs, selectedIds]);
@@ -67,7 +75,18 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
   /** Holding a selected food takes the whole selection along */
   const groupOf = (entry: FoodLogEntry) => (selectedIds.has(entry.id) ? selected : [entry]);
 
-  const { listRef, ghostRef, held, overSlot, onHoldStart, justHeld } = useHoldDrag<FoodLogEntry>({
+  const {
+    listRef,
+    ghostRef,
+    held,
+    overSlot,
+    dragging,
+    cancelRef,
+    overCancel,
+    cancelDrag,
+    onHoldStart,
+    justHeld,
+  } = useHoldDrag<FoodLogEntry>({
     slotOf: (entry) => entry.hour,
     onHold: (entry) => toggle([entry]),
     onDrop: (entry, hour) => {
@@ -75,6 +94,7 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
       clearSelection();
     },
   });
+  useBackHandler(held !== null, cancelDrag);
   const heldGroup = held ? groupOf(held) : [];
 
   // Rows are memoized, so they get handlers that never change and read the newest state here
@@ -158,18 +178,18 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
 
       {/* Hours of the day */}
       <div ref={listRef}>
-        <div key={selectedDate} className="surface-card divide-y divide-white/[0.14] rounded-2xl">
-          <AnimatedRows>
+        <AnimatedCard key={selectedDate}>
+          <AnimatedRows className="divide-y divide-white/[0.14]" instant={held !== null}>
             {hours.map((h) => {
               const entries = byHour.get(h) ?? [];
               const isTarget = held !== null && overSlot === h;
               const temporary = !usualHours.includes(h);
 
               return (
-                <AnimatedRow key={h} instant={temporary}>
+                <AnimatedRow key={h}>
                   <div
                     data-hour-slot={h}
-                    className={`px-4 transition-colors duration-100 ${temporary ? 'py-2.5' : 'pt-3 pb-3.5'} ${
+                    className={`px-4 transition-colors duration-100 ${temporary ? 'py-2.5' : 'pt-4 pb-5'} ${
                       isTarget ? 'bg-accent/22' : ''
                     }`}
                   >
@@ -209,7 +229,7 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
                     </div>
 
                     <div className={temporary ? '' : 'mt-1.5 -mb-1.5'}>
-                      <AnimatedRows>
+                      <AnimatedRows instant={held !== null}>
                         {entries.map((entry) => (
                           <AnimatedRow key={entry.id} className="pb-1.5">
                             <LogRow
@@ -232,15 +252,31 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
               );
             })}
           </AnimatedRows>
-        </div>
+        </AnimatedCard>
       </div>
+
+      {dragging && (
+        <BottomDock>
+          <div
+            ref={cancelRef}
+            className={`glass-floating glass-solid mx-auto flex h-15 max-w-2xl items-center justify-center rounded-[24px] text-sm font-semibold transition-colors duration-100 ${
+              overCancel ? 'text-rose-200' : 'text-zinc-300'
+            }`}
+            style={{ backgroundColor: overCancel ? '#5a2f42' : undefined }}
+          >
+            Cancel
+          </div>
+        </BottomDock>
+      )}
 
       {/* Follows the finger; on the body, so page transforms do not shift it */}
       {held &&
         createPortal(
           <div
             ref={ghostRef}
-            className="pointer-events-none fixed top-0 left-0 z-[9999] flex max-w-[270px] items-center gap-2 rounded-2xl bg-[#2f3449] px-3.5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.7)] ring-1 ring-accent/60"
+            className={`pointer-events-none fixed top-0 left-0 z-[9999] flex max-w-[270px] items-center gap-2 rounded-2xl bg-[#2f3449] px-3.5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.7)] ring-1 ring-accent/60 transition-opacity duration-100 ${
+              overCancel ? 'opacity-0' : ''
+            }`}
             style={{ transform: 'translate3d(-999px, 0, 0)' }}
           >
             <span dir="auto" className="truncate text-xs font-semibold text-white">
