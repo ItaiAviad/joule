@@ -10,6 +10,8 @@ interface WeightCardProps {
   /** Weigh-ins up to the selected day, and their trend */
   entries: WeightEntry[];
   trend: TrendWeightPoint[];
+  /** Null until the weigh-ins can show it */
+  weeklyRateKg: number | null;
   selectedDate: string;
   unit: BodyWeightUnitId;
   onWeighIn: () => void;
@@ -19,7 +21,7 @@ interface WeightCardProps {
  * Trend weight of the selected day, or of the chart point under the finger.
  * Every line keeps its place when it is empty, so the card never changes height.
  */
-export function WeightCard({ entries, trend, selectedDate, unit, onWeighIn }: WeightCardProps) {
+export function WeightCard({ entries, trend, weeklyRateKg, selectedDate, unit, onWeighIn }: WeightCardProps) {
   const [marked, setMarked] = useState<string | null>(null);
   const markedPoint = marked ? trend.find((p) => p.date === marked) : undefined;
   const point = markedPoint ?? trend[trend.length - 1];
@@ -35,6 +37,13 @@ export function WeightCard({ entries, trend, selectedDate, unit, onWeighIn }: We
           <p className={`tabular mt-1 text-3xl font-semibold ${point ? 'text-white' : 'text-zinc-500'}`}>
             {point ? formatWeightValue(point.trendKg, unit) : '—'}
             <span className="ml-1 text-xs font-normal text-zinc-500">{unit} trend</span>
+            {!markedPoint && weeklyRateKg !== null && (
+              <span className="ml-2 text-xs font-normal text-zinc-300">
+                {weeklyRateKg > 0 ? '+' : ''}
+                {formatWeightValue(weeklyRateKg, unit, 2)}
+                <span className="text-zinc-500"> / wk</span>
+              </span>
+            )}
           </p>
         </div>
         <button

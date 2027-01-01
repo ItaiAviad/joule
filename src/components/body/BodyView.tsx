@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { addDays, formatCompactDateLabel, toDateKey } from '@/core/dates';
-import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
+import { computeSmartTdee, computeWeeklyRate, computeWeightTrend } from '@/core/tdee';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
@@ -30,11 +30,12 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
   );
   const trend = useMemo(() => computeWeightTrend(entries), [entries]);
   const latest = trend[trend.length - 1];
+  const weeklyRateKg = useMemo(() => computeWeeklyRate(trend, selectedDate), [trend, selectedDate]);
   const smart = useMemo(() => {
     const today = toDateKey();
     // A past day is complete, so its own food counts; today's does not yet
     const until = selectedDate < today ? addDays(selectedDate, 1) : today;
-    return computeSmartTdee(profile, entries, foodLogs, 14, until);
+    return computeSmartTdee(profile, entries, foodLogs, undefined, until);
   }, [profile, entries, foodLogs, selectedDate]);
 
   const photoEntries = useMemo(
@@ -43,21 +44,18 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
   );
 
   const weightUnit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
-  const { avgIntakeKcal = null, weeklyRateKg = null } = smart?.adaptive ?? {};
-  const measured = [
-    avgIntakeKcal !== null && { label: 'Avg kcal eaten', value: avgIntakeKcal.toLocaleString() },
-    weeklyRateKg !== null && {
-      label: `${weightUnit} / wk`,
-      value: `${weeklyRateKg > 0 ? '+' : ''}${formatWeightValue(weeklyRateKg, weightUnit, 2)}`,
-    },
-    smart?.observedTdee && { label: 'kcal measured', value: smart.observedTdee.toLocaleString() },
-  ].filter((m) => !!m);
+  const measured = smart?.observedTdee != null && [
+    { label: 'kcal eaten / day', value: smart.adaptive.avgIntakeKcal?.toLocaleString() },
+    { label: 'kcal measured', value: smart.observedTdee.toLocaleString() },
+    { label: 'measured share', value: `${Math.round(smart.observedWeight * 100)}%` },
+  ];
 
   return (
     <div className="space-y-4">
       <WeightCard
         entries={entries}
         trend={trend}
+        weeklyRateKg={weeklyRateKg}
         selectedDate={selectedDate}
         unit={weightUnit}
         onWeighIn={() => onOpenWeighIn()}
@@ -110,9 +108,9 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
             </div>
 
             {/* What the weigh-ins and the food log say */}
-            <div className="rounded-xl bg-white/[0.03] px-3 py-3 text-center">
-              {measured.length > 0 && (
-                <div className="mb-2 grid auto-cols-fr grid-flow-col gap-2">
+            {measured ? (
+              <div className="rounded-xl bg-white/[0.03] px-3 py-3 text-center">
+                <div className="mb-2 grid grid-cols-3 gap-2">
                   {measured.map(({ label, value }) => (
                     <div key={label}>
                       <div className="tabular text-[0.84rem] leading-none font-semibold text-zinc-200">{value}</div>
@@ -120,9 +118,11 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
                     </div>
                   ))}
                 </div>
-              )}
-              <p className="text-[0.72rem] leading-4 text-zinc-500">{smart.adaptive.note}</p>
-            </div>
+                <p className="text-[0.72rem] leading-4 text-zinc-500">{smart.adaptive.note}</p>
+              </div>
+            ) : (
+              <p className="text-center text-[0.72rem] leading-4 text-zinc-500">{smart.adaptive.note}</p>
+            )}
           </>
         ) : (
           <p className="text-xs text-zinc-500">Log a weight to calculate TDEE</p>

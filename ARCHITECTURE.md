@@ -20,7 +20,10 @@ Every food source implements `FoodProvider`:
 ## 4. Transparent TDEE & Weight Engine (`src/core/tdee.ts`)
 - **Weight Trend:** Exponential Weighted Moving Average (EWMA, default $\alpha = 0.1$) smoothing daily scale fluctuations into a clean trend line.
 - **Formula TDEE:** Explicit breakdown of `BMR` (Mifflin-St Jeor, or Katch-McArdle when BF% is set) + `NEAT` + `EAT` + `TEF`.
-- **Adaptive Observed TDEE:** Rolling window (7–28 days) combining average logged intake with trend weight velocity ($\approx 7700\text{ kcal/kg}$). Shown as transparent data — never overrides manual user targets automatically.
+- **EAT:** weight × (MET − 1) × hours. BMR already holds 1 MET for those hours. `WORKOUT_INTENSITIES` holds the choices.
+- **Adaptive Observed TDEE:** the last 28 days, only the part with both food and weigh-ins: average food of full days minus 7700 kcal/kg × the least-squares slope of the scale weights (not the EWMA, which lags). Needs 5 full food days and 4 weigh-ins over 7 days. A day below half of the user's usual day or of BMR is half logged and does not count.
+- **Blend:** observed and formula (±300 kcal) count by inverse variance. The observed error comes from the slope's standard error and the share of days without full food. Daily logs give about 10% observed after 1 week, 50% after 2, 90% after 4. NEAT takes the rest of the total. It never changes the user's targets.
+- **Weekly rate:** shown in the Weight card only when its standard error is below 0.3 kg.
 
 ## 5. Barcode Lookup Chain (`src/providers/registry.ts`)
 `lookupBarcodeUnified` returns a typed result (`found | incomplete | not_found | offline | invalid`) and resolves in order:

@@ -4,7 +4,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Formula, type FormulaPart } from '@/components/ui/Formula';
 import { StatTile } from '@/components/ui/StatTile';
 import { computeAgeFromBirthDate } from '@/core/dates';
-import { estimateDailyNeatKcal, resolveDailySteps } from '@/core/tdee';
+import { DEFAULT_WORKOUT_MET, estimateDailyNeatKcal, resolveDailySteps, WORKOUT_INTENSITIES } from '@/core/tdee';
 import type { SmartTdeeResult, UserProfile } from '@/types/biometric';
 import { TDEE_PARTS, type TdeePartKey } from './tdeeParts';
 
@@ -31,6 +31,14 @@ const kcal = (n: number) => Math.round(n).toLocaleString();
 
 function explain(part: TdeePartKey, smart: SmartTdeeResult, profile: UserProfile, kg: number): Explanation {
   const { breakdown } = smart;
+  const manual = profile.useManualTdeeKcal;
+
+  if ((part === 'bmr' || part === 'eat') && breakdown[part] < smart.formula[part]) {
+    return {
+      method: 'Limited by your measured expenditure',
+      note: { label: manual && part === 'eat' ? 'Your own number' : 'Formula', value: `${kcal(smart.formula[part])} kcal` },
+    };
+  }
 
   if (part === 'bmr') {
     if (breakdown.formulaUsed === 'katch' && profile.bodyFatPercent !== undefined) {
@@ -59,7 +67,8 @@ function explain(part: TdeePartKey, smart: SmartTdeeResult, profile: UserProfile
 
   if (part === 'neat') {
     const steps = resolveDailySteps(profile);
-    const note = { label: 'Estimate from steps', value: `${kcal(estimateDailyNeatKcal(breakdown.bmr, kg, steps))} kcal` };
+    const fromSteps = { label: 'Estimate from steps', value: `${kcal(estimateDailyNeatKcal(smart.formula.bmr, kg, steps))} kcal` };
+    const own = manual && typeof profile.customNeatKcal === 'number';
     if (smart.observedWeight > 0) {
       return {
         method: 'The rest of your measured expenditure',
@@ -67,12 +76,10 @@ function explain(part: TdeePartKey, smart: SmartTdeeResult, profile: UserProfile
           { value: kcal(smart.tdee), name: 'total' }, '−', { value: kcal(breakdown.bmr), name: 'BMR' }, '−',
           { value: kcal(breakdown.eat), name: 'EAT' }, '−', { value: kcal(breakdown.tef), name: 'TEF' },
         ],
-        note,
+        note: own ? { label: 'Your own number', value: `${kcal(smart.formula.neat)} kcal` } : fromSteps,
       };
     }
-    if (profile.useManualTdeeKcal && typeof profile.customNeatKcal === 'number') {
-      return { method: 'Your own number', note };
-    }
+    if (own) return { method: 'Your own number', note: fromSteps };
     return {
       method: 'Posture and steps',
       formula: [
@@ -83,14 +90,17 @@ function explain(part: TdeePartKey, smart: SmartTdeeResult, profile: UserProfile
   }
 
   if (part === 'eat') {
-    if (profile.useManualTdeeKcal) return { method: 'Your own number' };
+    if (manual) return { method: 'Your own number' };
     const hours = ((profile.workoutsPerWeek ?? 3) * (profile.avgWorkoutMinutes ?? 50)) / 60;
+    const met = profile.workoutMet ?? DEFAULT_WORKOUT_MET;
+    const level = WORKOUT_INTENSITIES.find((i) => i.met === met)?.label.toLowerCase();
     return {
-      method: `${profile.workoutsPerWeek ?? 3} workouts of ${profile.avgWorkoutMinutes ?? 50} min`,
+      method: `${profile.workoutsPerWeek ?? 3} ${level ? `${level} ` : ''}workouts of ${profile.avgWorkoutMinutes ?? 50} min`,
       formula: [
         {
           over: [
-            { value: r1(kg), name: 'kg' }, '×', { value: '4.8', name: 'intensity' }, '×',
+            { value: r1(kg), name: 'kg' }, '×',
+            '(', { value: r1(met), name: 'MET' }, '−', { value: '1', name: 'in BMR' }, ')', '×',
             { value: r1(hours), name: 'hours' },
           ],
           under: [{ value: '7', name: 'days' }],

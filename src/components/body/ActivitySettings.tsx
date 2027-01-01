@@ -1,6 +1,7 @@
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { NumberField } from '@/components/ui/NumberField';
 import { ToggleRow } from '@/components/ui/ToggleRow';
-import { resolveDailySteps } from '@/core/tdee';
+import { DEFAULT_WORKOUT_MET, resolveDailySteps, WORKOUT_INTENSITIES } from '@/core/tdee';
 import { useStorePick } from '@/store/useAppStore';
 
 /**
@@ -9,6 +10,7 @@ import { useStorePick } from '@/store/useAppStore';
  */
 export function ActivitySettings() {
   const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
+  const met: number = profile.workoutMet ?? DEFAULT_WORKOUT_MET;
 
   return (
     <div className="space-y-2">
@@ -31,29 +33,35 @@ export function ActivitySettings() {
           />
         </>
       ) : (
-        <>
+        <div className="grid grid-cols-2 gap-2">
           <NumberField
             label="Steps / day"
             whole
             value={resolveDailySteps(profile)}
             onChange={(v) => void updateProfile({ dailySteps: Number(v) || 0 })}
           />
-          <div className="grid grid-cols-2 gap-2">
-            <NumberField
-              label="Workouts / wk"
-              whole
-              value={profile.workoutsPerWeek ?? 3}
-              onChange={(v) => void updateProfile({ workoutsPerWeek: Number(v) || 0 })}
-            />
-            <NumberField
-              label="Workout"
-              unit="min"
-              whole
-              value={profile.avgWorkoutMinutes ?? 50}
-              onChange={(v) => void updateProfile({ avgWorkoutMinutes: Number(v) || 0 })}
-            />
-          </div>
-        </>
+          <NumberField
+            label="Workouts / wk"
+            whole
+            value={profile.workoutsPerWeek ?? 3}
+            onChange={(v) => void updateProfile({ workoutsPerWeek: Number(v) || 0 })}
+          />
+          <NumberField
+            label="Workout"
+            unit="min"
+            whole
+            value={profile.avgWorkoutMinutes ?? 50}
+            onChange={(v) => void updateProfile({ avgWorkoutMinutes: Number(v) || 0 })}
+          />
+          <FloatingSelect
+            compact
+            align="right"
+            value={met}
+            displayValue={`${WORKOUT_INTENSITIES.find((i) => i.met === met)?.label ?? `${met} MET`} effort`}
+            options={WORKOUT_INTENSITIES.map((i) => ({ value: i.met, label: `${i.label}: ${i.example}` }))}
+            onChange={(workoutMet) => void updateProfile({ workoutMet })}
+          />
+        </div>
       )}
 
       <div className="surface-card overflow-hidden rounded-xl">

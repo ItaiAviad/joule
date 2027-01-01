@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { computeAgeFromBirthDate, diffDays, toDateKey } from './dates';
+import { addDays, computeAgeFromBirthDate, diffDays, toDateKey } from './dates';
 import type {
   ActivityPreset,
   AdaptiveTdeeResult,
@@ -74,17 +74,30 @@ export function computeWeightTrend(
 }
 
 /**
- * Estimate daily EAT from weekly training sessions & duration.
- * ~4.8 net METs average across resistance + moderate conditioning.
+ * Workout intensities as total MET (Compendium of Physical Activities).
+ * The default gives the same energy as before the choice existed.
+ */
+export const DEFAULT_WORKOUT_MET = 5.8;
+export const WORKOUT_INTENSITIES = [
+  { met: 4, label: 'Light', example: 'skills, long rests' },
+  { met: DEFAULT_WORKOUT_MET, label: 'Moderate', example: 'weights' },
+  { met: 7.5, label: 'Hard', example: 'circuits' },
+  { met: 10, label: 'Very hard', example: 'jump rope' },
+] as const;
+
+/**
+ * Estimate daily EAT from weekly training sessions, duration and intensity.
+ * BMR already holds the energy at rest (1 MET) for these hours, so only MET - 1 counts.
  */
 export function estimateDailyEatKcal(
   weightKg: number,
   workoutsPerWeek: number,
-  avgMinutes: number = 50
+  avgMinutes: number = 50,
+  met: number = DEFAULT_WORKOUT_MET
 ): number {
   if (workoutsPerWeek <= 0 || avgMinutes <= 0 || weightKg <= 0) return 0;
   const weeklyHours = (workoutsPerWeek * avgMinutes) / 60;
-  return Math.round((weightKg * 4.8 * weeklyHours) / 7);
+  return Math.round((weightKg * Math.max(0, met - 1) * weeklyHours) / 7);
 }
 
 /**
@@ -143,7 +156,7 @@ export function computeFormulaTdee(
   const eat =
     profile.useManualTdeeKcal
       ? Math.max(0, profile.eatKcal || 0)
-      : estimateDailyEatKcal(latestWeightKg, workouts, profile.avgWorkoutMinutes ?? 50);
+      : estimateDailyEatKcal(latestWeightKg, workouts, profile.avgWorkoutMinutes ?? 50, profile.workoutMet);
 
   const tefRate = Math.max(0, Math.min(0.25, profile.tefPercent ?? APP_CONFIG.defaults.tefPercent));
   const nonTef = bmr + neat + eat;
@@ -161,159 +174,167 @@ export function computeFormulaTdee(
   };
 }
 
+/** Long enough for the weight slope to stand out from daily water changes */
+const WINDOW_DAYS = 28;
+/** Less data than this gives no measurement; just above it the blend still trusts the formulas most */
+const MIN_SPAN_DAYS = 7;
+const MIN_WEIGH_INS = 4;
+const MIN_FOOD_DAYS = 5;
+/** Usual daily scatter of the scale (kg), counted as this many weigh-ins until the user's own scatter is known */
+const SCALE_NOISE_KG = 0.6;
+const SCALE_NOISE_WEIGH_INS = 10;
+/** How far food on days without a full log can be from the days with one */
+const UNLOGGED_DAY_ERROR_KCAL = 800;
+/** Usual error of the formula total for one person */
+const FORMULA_ERROR_KCAL = 300;
+/** A weekly rate with a larger error than this says nothing; daily weigh-ins get below it in about two weeks */
+const MAX_RATE_ERROR_KG = 0.3;
+
 /**
- * Rolling Adaptive Observed TDEE from real intake + trend weight velocity.
+ * Least-squares line through the scale weights, with the standard error of its slope.
+ * The EWMA trend starts flat and lags, so its two ends show only half of a real change after two weeks.
+ */
+function fitWeightSlope(points: TrendWeightPoint[]): { kgPerDay: number; error: number } | null {
+  if (points.length < 2) return null;
+  const n = points.length;
+  const xs = points.map((p) => diffDays(points[0]!.date, p.date));
+  const meanX = xs.reduce((a, b) => a + b, 0) / n;
+  const meanY = points.reduce((a, p) => a + p.scaleKg, 0) / n;
+  let sxx = 0;
+  let sxy = 0;
+  points.forEach((p, i) => {
+    sxx += (xs[i]! - meanX) ** 2;
+    sxy += (xs[i]! - meanX) * (p.scaleKg - meanY);
+  });
+  const kgPerDay = sxy / sxx;
+  const scatter = points.reduce((a, p, i) => a + (p.scaleKg - meanY - kgPerDay * (xs[i]! - meanX)) ** 2, 0);
+  const variance =
+    (SCALE_NOISE_WEIGH_INS * SCALE_NOISE_KG ** 2 + scatter) / (SCALE_NOISE_WEIGH_INS + n - 2);
+  return { kgPerDay, error: Math.sqrt(variance / sxx) };
+}
+
+/** Weight change per week over the last four weeks, or null while the weigh-ins cannot show it yet. */
+export function computeWeeklyRate(trend: TrendWeightPoint[], todayKey: string = toDateKey()): number | null {
+  const from = addDays(todayKey, -WINDOW_DAYS);
+  const slope = fitWeightSlope(trend.filter((p) => p.date >= from && p.date <= todayKey));
+  return slope && slope.error * 7 <= MAX_RATE_ERROR_KG ? Math.round(slope.kgPerDay * 700) / 100 : null;
+}
+
+/** Calories of each full food day. A day far below the user's usual day, or below half of BMR, is half logged. */
+function fullFoodDays(foodLogs: FoodLogEntry[], from: string, before: string, bmr: number): Map<string, number> {
+  const days = new Map<string, number>();
+  for (const log of foodLogs) {
+    if (log.date >= from && log.date < before) {
+      days.set(log.date, (days.get(log.date) ?? 0) + log.nutrients.calories);
+    }
+  }
+  const sorted = [...days.values()].filter((kcal) => kcal >= 400).sort((a, b) => a - b);
+  // The upper quartile stays a full day even when most days are half logged
+  const usual = sorted[Math.floor(sorted.length * 0.75)] ?? 0;
+  const least = Math.max(400, usual / 2, bmr / 2);
+  for (const [date, kcal] of days) if (kcal < least) days.delete(date);
+  return days;
+}
+
+/**
+ * Observed TDEE = average food - energy of the weight change, over the days that have both.
+ * `errorKcal` tells how far off it can be: it falls with more weigh-ins, a longer span and fewer food gaps.
  */
 export function computeAdaptiveTdee(
   weightEntries: WeightEntry[],
   foodLogs: FoodLogEntry[],
-  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays,
-  todayKey: string = toDateKey()
+  windowDays: number = WINDOW_DAYS,
+  todayKey: string = toDateKey(),
+  bmr: number = 0
 ): AdaptiveTdeeResult {
-  const trend = computeWeightTrend(weightEntries);
-  if (trend.length < 2) {
-    return {
-      estimatedTdee: null,
-      windowDays,
-      loggedCalorieDays: 0,
-      avgIntakeKcal: null,
-      trendChangeKg: null,
-      weeklyRateKg: null,
-      confidence: 'low',
-      note: 'Log at least 2 weights for adaptive TDEE',
-    };
+  const from = addDays(todayKey, -windowDays);
+  const food = fullFoodDays(foodLogs, from, todayKey, bmr);
+  const foodDates = [...food.keys()].sort();
+  const pending = (note: string): AdaptiveTdeeResult => ({
+    estimatedTdee: null,
+    errorKcal: null,
+    windowDays: 0,
+    loggedCalorieDays: food.size,
+    avgIntakeKcal: null,
+    trendChangeKg: null,
+    confidence: 'low',
+    note,
+  });
+  const needsFood = (logged: number) => pending(`Measured after ${MIN_FOOD_DAYS} full food days (${logged} logged)`);
+  if (food.size < MIN_FOOD_DAYS) return needsFood(food.size);
+
+  // The weigh-in on the morning after the last food day still shows that food
+  const firstFood = foodDates[0]!;
+  const afterFood = addDays(foodDates[foodDates.length - 1]!, 1);
+  const points = computeWeightTrend(weightEntries).filter((p) => p.date >= firstFood && p.date <= afterFood);
+  const spanDays = points.length > 0 ? diffDays(points[0]!.date, points[points.length - 1]!.date) : 0;
+  const slope = fitWeightSlope(points);
+  if (!slope || points.length < MIN_WEIGH_INS || spanDays < MIN_SPAN_DAYS) {
+    return pending(`Measured after ${MIN_WEIGH_INS} weigh-ins over ${MIN_SPAN_DAYS} days`);
   }
 
-  const latest = trend[trend.length - 1]!;
-  let start = trend[0]!;
-  for (let i = trend.length - 2; i >= 0; i--) {
-    const candidate = trend[i]!;
-    const span = diffDays(candidate.date, latest.date);
-    start = candidate;
-    if (span >= windowDays) break;
-  }
+  const first = points[0]!.date;
+  const last = points[points.length - 1]!.date;
+  const intakes = foodDates.filter((d) => d >= first && d < last).map((d) => food.get(d)!);
+  if (intakes.length < MIN_FOOD_DAYS) return needsFood(intakes.length);
 
-  const actualSpanDays = diffDays(start.date, latest.date);
-  if (actualSpanDays < 3) {
-    return {
-      estimatedTdee: null,
-      windowDays: actualSpanDays,
-      loggedCalorieDays: 0,
-      avgIntakeKcal: null,
-      trendChangeKg: null,
-      weeklyRateKg: null,
-      confidence: 'low',
-      note: 'Log weights across 3+ days',
-    };
-  }
-
-  const dailyCalories = new Map<string, number>();
-  for (const log of foodLogs) {
-    if (log.date >= start.date && log.date <= latest.date && log.date < todayKey) {
-      dailyCalories.set(log.date, (dailyCalories.get(log.date) ?? 0) + log.nutrients.calories);
-    }
-  }
-
-  const validDays = Array.from(dailyCalories.values()).filter((kcal) => kcal >= 400);
-  if (validDays.length < 3) {
-    return {
-      estimatedTdee: null,
-      windowDays: actualSpanDays,
-      loggedCalorieDays: validDays.length,
-      avgIntakeKcal: null,
-      trendChangeKg: Math.round((latest.trendKg - start.trendKg) * 100) / 100,
-      weeklyRateKg: Math.round(((latest.trendKg - start.trendKg) / actualSpanDays) * 7 * 100) / 100,
-      confidence: 'low',
-      note: `Log food on 3+ days (${validDays.length} logged)`,
-    };
-  }
-
-  const avgIntake = validDays.reduce((a, b) => a + b, 0) / validDays.length;
-  const trendChangeKg = latest.trendKg - start.trendKg;
-  const dailyEnergyImbalance =
-    (trendChangeKg * APP_CONFIG.defaults.kcalPerKgBodyweight) / actualSpanDays;
-  const estimatedTdee = Math.round(avgIntake - dailyEnergyImbalance);
-  const weeklyRateKg = Math.round((trendChangeKg / actualSpanDays) * 7 * 100) / 100;
-
-  const coverage = validDays.length / actualSpanDays;
-  const confidence: AdaptiveTdeeResult['confidence'] =
-    actualSpanDays >= 12 && coverage >= 0.75
-      ? 'high'
-      : actualSpanDays >= 6 && coverage >= 0.5
-        ? 'medium'
-        : 'low';
+  const avgIntake = intakes.reduce((a, b) => a + b, 0) / intakes.length;
+  const kcalPerKg = APP_CONFIG.defaults.kcalPerKgBodyweight;
+  const gaps = 1 - intakes.length / spanDays;
+  const errorKcal = Math.hypot(slope.error * kcalPerKg, gaps * UNLOGGED_DAY_ERROR_KCAL);
 
   return {
-    estimatedTdee: Math.max(800, Math.min(7000, estimatedTdee)),
-    windowDays: actualSpanDays,
-    loggedCalorieDays: validDays.length,
+    estimatedTdee: Math.max(800, Math.min(7000, Math.round(avgIntake - slope.kgPerDay * kcalPerKg))),
+    errorKcal: Math.round(errorKcal),
+    windowDays: spanDays,
+    loggedCalorieDays: intakes.length,
     avgIntakeKcal: Math.round(avgIntake),
-    trendChangeKg: Math.round(trendChangeKg * 100) / 100,
-    weeklyRateKg,
-    confidence,
-    note: `Based on ${validDays.length} logged days`,
+    trendChangeKg: Math.round(slope.kgPerDay * spanDays * 100) / 100,
+    confidence: errorKcal <= FORMULA_ERROR_KCAL / 2 ? 'high' : errorKcal <= FORMULA_ERROR_KCAL ? 'medium' : 'low',
+    note: `From ${intakes.length} full food days and ${points.length} weigh-ins`,
   };
 }
 
 /**
  * Smart Unified TDEE + Reverse Decomposition:
- * 1. Computes Formula TDEE prior from all user inputs (weight, BF%, steps, workouts).
- * 2. Computes Observed TDEE from real calories & trend weight.
- * 3. Smoothly blends Observed + Prior by confidence (0 -> 1) so early noise stays stable.
- * 4. Reverse-decomposes the final TDEE back into BMR, TEF, EAT, and adaptive NEAT residual.
+ * 1. Formula TDEE from all user inputs (weight, BF%, steps, workouts).
+ * 2. Observed TDEE from real calories and weight change.
+ * 3. Each counts by its error (inverse variance): with daily logs the observed part is about
+ *    10% after 1 week, 50% after 2 weeks and 90% after 4 weeks.
+ * 4. BMR, EAT and TEF keep their size and NEAT takes the rest, so the parts always add up to the total.
  */
 export function computeSmartTdee(
   profile: UserProfile,
   weightEntries: WeightEntry[],
   foodLogs: FoodLogEntry[],
-  windowDays: number = APP_CONFIG.defaults.adaptiveWindowDays,
+  windowDays: number = WINDOW_DAYS,
   todayKey: string = toDateKey()
 ): SmartTdeeResult | null {
   const trend = computeWeightTrend(weightEntries);
-  const latestKg = trend[trend.length - 1]?.trendKg ?? trend[trend.length - 1]?.scaleKg;
-  const formula = computeFormulaTdee(profile, latestKg);
+  const formula = computeFormulaTdee(profile, trend[trend.length - 1]?.trendKg);
   if (!formula) return null;
 
-  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs, windowDays, todayKey);
+  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs, windowDays, todayKey, formula.bmr);
+  const observedWeight =
+    adaptive.errorKcal === null
+      ? 0
+      : Math.round((100 * FORMULA_ERROR_KCAL ** 2) / (FORMULA_ERROR_KCAL ** 2 + adaptive.errorKcal ** 2)) / 100;
+  const observed = adaptive.estimatedTdee ?? formula.total;
+  const tdee = Math.round(formula.total * (1 - observedWeight) + observed * observedWeight);
 
-  let observedWeight = 0;
-  if (adaptive.estimatedTdee !== null) {
-    // Ramp smoothly from 0.25 at 3 days to 0.92 at 14+ high-confidence days
-    const dayFactor = Math.min(1, adaptive.loggedCalorieDays / 14);
-    const confBoost = adaptive.confidence === 'high' ? 0.92 : adaptive.confidence === 'medium' ? 0.68 : 0.35;
-    observedWeight = Math.round(Math.min(confBoost, 0.2 + dayFactor * 0.72) * 100) / 100;
-  }
-
-  const finalTdee =
-    adaptive.estimatedTdee !== null
-      ? Math.round(formula.total * (1 - observedWeight) + adaptive.estimatedTdee * observedWeight)
-      : formula.total;
-
-  const mode: SmartTdeeResult['mode'] =
-    observedWeight >= 0.8 ? 'observed' : observedWeight > 0 ? 'blended' : 'estimated';
-
-  // Reverse decomposition of finalTdee into BMR, TEF, EAT, and NEAT residual
   const tefRate = Math.max(0, Math.min(0.25, profile.tefPercent ?? APP_CONFIG.defaults.tefPercent));
-  const tef = Math.round((adaptive.avgIntakeKcal ?? finalTdee) * tefRate);
-  const bmr = formula.bmr;
-  const eat = formula.eat;
-  const neat = Math.max(0, finalTdee - bmr - eat - tef);
+  const tef = Math.round((adaptive.avgIntakeKcal ?? tdee) * tefRate);
+  // A measured total can be too small for all parts
+  const bmr = Math.max(0, Math.min(formula.bmr, tdee - tef));
+  const eat = Math.min(formula.eat, tdee - tef - bmr);
 
   return {
-    tdee: finalTdee,
-    formulaTdee: formula.total,
+    tdee,
+    formula,
     observedTdee: adaptive.estimatedTdee,
     observedWeight,
-    mode,
-    breakdown: {
-      formulaUsed: formula.formulaUsed,
-      bmr,
-      neat,
-      eat,
-      tef,
-      total: bmr + neat + eat + tef,
-      leanBodyMassKg: formula.leanBodyMassKg,
-    },
+    mode: observedWeight >= 0.8 ? 'observed' : observedWeight > 0 ? 'blended' : 'estimated',
+    breakdown: { ...formula, bmr, neat: tdee - tef - bmr - eat, eat, tef, total: tdee },
     adaptive,
   };
 }

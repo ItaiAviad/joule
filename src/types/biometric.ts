@@ -31,6 +31,8 @@ export interface UserProfile {
   workoutsPerWeek?: number;
   /** Average session duration in minutes (default 50) */
   avgWorkoutMinutes?: number;
+  /** Total MET of a usual workout (default DEFAULT_WORKOUT_MET) */
+  workoutMet?: number;
   /** Optional explicit NEAT override (kcal/day) */
   customNeatKcal?: number;
   /** Optional explicit EAT override (kcal/day); leave undefined to compute from workouts */
@@ -134,11 +136,13 @@ export interface FormulaTdeeBreakdown {
 
 export interface AdaptiveTdeeResult {
   estimatedTdee: number | null;
+  /** Standard error of the estimate */
+  errorKcal: number | null;
+  /** Days between the first and the last weigh-in that count */
   windowDays: number;
   loggedCalorieDays: number;
   avgIntakeKcal: number | null;
   trendChangeKg: number | null;
-  weeklyRateKg: number | null;
   confidence: 'low' | 'medium' | 'high';
   note: string;
 }
@@ -147,7 +151,7 @@ export interface SmartTdeeResult {
   /** Best current TDEE (blended observed + formula prior) */
   tdee: number;
   /** Pure formula estimate from profile, steps, and workouts */
-  formulaTdee: number;
+  formula: FormulaTdeeBreakdown;
   /** Pure observed TDEE from intake + weight trend (null if insufficient data) */
   observedTdee: number | null;
   /** Weight given to observed data (0..1) */
