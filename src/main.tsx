@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { installNumberFieldSelect } from './components/ui/inputSelect';
+import { installTapRescue } from './components/ui/tapRescue';
 import { useAppStore } from './store/useAppStore';
 import './index.css';
 
@@ -9,6 +10,7 @@ import './index.css';
 void useAppStore.getState().hydrate();
 
 installNumberFieldSelect();
+installTapRescue();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
