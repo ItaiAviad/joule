@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Eye, EyeOff, SlidersHorizontal, User } from 'lucide-react';
+import { Copy, Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { haptics } from '@/core/haptics';
 import { handleBackStack } from '@/core/backStack';
@@ -18,7 +18,7 @@ import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
 import type { SettingsSection } from '@/components/settings/SettingsView';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
-import type { PlusButtonAction } from '@/types/biometric';
+import type { PlusButtonAction, WeightEntry } from '@/types/biometric';
 import type { FoodItem, FoodLogEntry, LastPortion } from '@/types/nutrition';
 
 const loadNutrientsView = () =>
@@ -145,6 +145,7 @@ export function App() {
   const [logNutrientsOpen, setLogNutrientsOpen] = useState(false);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
   const [quickWeighInOpen, setQuickWeighInOpen] = useState(false);
+  const [weighInEntry, setWeighInEntry] = useState<WeightEntry | null>(null);
   const [weighInResetKey, setWeighInResetKey] = useState(0);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
   const [settingsResetTick, setSettingsResetTick] = useState(0);
@@ -203,6 +204,14 @@ export function App() {
     setActiveTab(tab);
   };
 
+  /** One weigh-in per day: a day that has one opens it */
+  const openWeighIn = (entry?: WeightEntry) => {
+    const { weightEntries, selectedDate } = useAppStore.getState();
+    setWeighInEntry(entry ?? weightEntries.find((w) => w.date === selectedDate) ?? null);
+    setWeighInResetKey((k) => k + 1);
+    setQuickWeighInOpen(true);
+  };
+
   useEffect(() => {
     const win = window as Window & {
       __jouleShortcut?: (action: string) => void;
@@ -222,8 +231,7 @@ export function App() {
       } else if (action === 'weigh-in') {
         setSearchOpen(false);
         setBarcodeOpen(false);
-        setWeighInResetKey((k) => k + 1);
-        setQuickWeighInOpen(true);
+        openWeighIn();
       }
     };
     win.__jouleShortcut = runShortcut;
@@ -242,7 +250,7 @@ export function App() {
       { icon: SlidersHorizontal, label: 'Log preferences', onPress: () => setLogNutrientsOpen(true) },
       { icon: Copy, label: 'Copy from another day', onPress: () => setCopyDayOpen(true) },
     ],
-    body: [{ icon: User, label: 'Profile', onPress: () => setOnboardingOpen(true) }],
+    body: [{ icon: SlidersHorizontal, label: 'Body preferences', onPress: () => setOnboardingOpen(true) }],
     nutrients: [
       { icon: SlidersHorizontal, label: 'Edit targets', onPress: () => setTargetsOpen(true) },
       {
@@ -594,7 +602,7 @@ export function App() {
       setLogHour(undefined);
       setSearchOpen(true);
     } else if (action === 'weigh_in') {
-      setQuickWeighInOpen(true);
+      openWeighIn();
     } else if (action === 'quick_add') {
       setLogHour(undefined);
       setQuickAddOpen(true);
@@ -654,7 +662,7 @@ export function App() {
               setQuickAddOpen(true);
             },
             onOpenCustomFood: () => openNewFood(),
-            onOpenWeighIn: () => setQuickWeighInOpen(true),
+            onOpenWeighIn: () => openWeighIn(),
             onOpenNutrients: (key) => {
               setFocusNutrient(key ?? null);
               navigateTab('nutrients');
@@ -691,7 +699,7 @@ export function App() {
       );
     }
     if (tab === 'body') {
-      return <BodyView />;
+      return <BodyView onOpenWeighIn={openWeighIn} />;
     }
     return (
       <SettingsView
@@ -905,7 +913,7 @@ export function App() {
         {(prewarmReady || quickWeighInOpen) && (
           <EditWeightEntrySheet
             open={quickWeighInOpen}
-            entry={null}
+            entry={weighInEntry}
             resetKey={weighInResetKey}
             onClose={() => setQuickWeighInOpen(false)}
           />

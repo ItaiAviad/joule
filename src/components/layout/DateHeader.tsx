@@ -31,7 +31,6 @@ const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const TITLE_WIDTH = 'min-w-[2.4rem]';
 
 const TAB_TITLES: Partial<Record<NavTabId, string>> = {
-  body: 'Body',
   recipes: 'Recipes',
   settings: 'More',
 };
@@ -72,7 +71,7 @@ export function DateHeader({
   onToggleEditGrid,
   actions = [],
 }: DateHeaderProps) {
-  const { selectedDate, setSelectedDate, foodLogs, profile, updateDashboardLayout } = useStorePick('selectedDate', 'setSelectedDate', 'foodLogs', 'profile', 'updateDashboardLayout');
+  const { selectedDate, setSelectedDate, foodLogs, weightEntries, profile, updateDashboardLayout } = useStorePick('selectedDate', 'setSelectedDate', 'foodLogs', 'weightEntries', 'profile', 'updateDashboardLayout');
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;
@@ -115,10 +114,13 @@ export function DateHeader({
     });
   }, [selectedDate, weekStartDay]);
 
-  const loggedDateSet = useMemo(
-    () => new Set(foodLogs.map((l) => l.date)),
-    [foodLogs]
+  // Body marks the days with a weigh-in, the other pages the days with food
+  const onBody = activeTab === 'body';
+  const markedDates = useMemo(
+    () => new Set((onBody ? weightEntries : foodLogs).map((l) => l.date)),
+    [onBody, weightEntries, foodLogs]
   );
+  const dotColor = onBody ? 'bg-accent-soft' : 'bg-[#FB7299]';
 
   // The year shows only when it is not this year
   const { month, year } = useMemo(() => {
@@ -133,7 +135,8 @@ export function DateHeader({
   const showCalendar =
     activeTab === 'dashboard' ||
     activeTab === 'log' ||
-    activeTab === 'nutrients';
+    activeTab === 'nutrients' ||
+    onBody;
 
   // The week strip opens and closes in one step; the page below glides to its new place
   const weekRef = useRef<HTMLDivElement | null>(null);
@@ -384,7 +387,7 @@ export function DateHeader({
                 {weekDays.map((d) => {
                   const selected = d.key === selectedDate;
                   const isCurrentDay = d.key === today;
-                  const hasLogs = loggedDateSet.has(d.key);
+                  const marked = markedDates.has(d.key);
 
                   return (
                     <button
@@ -421,7 +424,7 @@ export function DateHeader({
                       </span>
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          hasLogs ? (selected ? 'bg-white' : 'bg-[#FB7299]') : 'bg-transparent'
+                          marked ? (selected ? 'bg-white' : dotColor) : 'bg-transparent'
                         }`}
                       />
                     </button>
@@ -434,10 +437,11 @@ export function DateHeader({
 
         {/* Floating full calendar popover when tapping month/year */}
         {showCalendar && calendarOpen && (
-          <div className="glass-floating animate-popover-in absolute top-13 left-3.5 z-40 w-[300px] max-w-[calc(100%-1.75rem)] rounded-2xl p-3">
+          <div className="glass-floating glass-solid animate-popover-in absolute top-13 left-3.5 z-40 w-[300px] max-w-[calc(100%-1.75rem)] rounded-2xl p-3">
             <CalendarPanel
               value={selectedDate}
-              markedDates={loggedDateSet}
+              markedDates={markedDates}
+              dotColor={dotColor}
               onSelect={(key) => {
                 setSelectedDate(key);
                 setCalendarOpen(false);

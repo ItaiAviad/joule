@@ -14,7 +14,6 @@ import {
   toKg,
   type BodyWeightUnitId,
 } from '@/core/units';
-import { toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { showUndo } from '@/store/useToast';
@@ -31,8 +30,8 @@ interface EditWeightEntrySheetProps {
 export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWeightEntrySheetProps) {
   // Two copies of this sheet can be mounted, so a fixed id would submit the wrong form
   const formId = useId();
-  const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile } = useStorePick('profile', 'weightEntries', 'upsertWeightEntry', 'deleteWeightEntry', 'updateProfile');
-  const [date, setDate] = useState(() => toDateKey());
+  const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile, selectedDate } = useStorePick('profile', 'weightEntries', 'upsertWeightEntry', 'deleteWeightEntry', 'updateProfile', 'selectedDate');
+  const [date, setDate] = useState(selectedDate);
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<BodyWeightUnitId>(profile.weightUnit ?? 'kg');
   const [bf, setBf] = useState('');
@@ -67,7 +66,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       setNote(entry.note ?? '');
       setPhotoDataUrl(entry.photoDataUrl);
     } else if (!userEditedWeightRef.current) {
-      setDate(toDateKey());
+      setDate(selectedDate);
       setWeight(
         latestWeightEntry ? String(fromKg(latestWeightEntry.weightKg, preferred)) : ''
       );
@@ -76,7 +75,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       setNote('');
       setPhotoDataUrl(undefined);
     }
-  }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent]);
+  }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent, selectedDate]);
 
   // Separate focus + keyboard effect so async hydration never cancels keyboard opening
   useEffect(() => {

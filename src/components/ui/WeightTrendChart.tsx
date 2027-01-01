@@ -28,7 +28,7 @@ export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps
   const sliced = (() => {
     if (range === 'all') return points;
     if (range === 'ytd') {
-      const yearStart = `${new Date().getFullYear()}-01-01`;
+      const yearStart = `${(points[points.length - 1]?.date ?? '').slice(0, 4)}-01-01`;
       return points.filter((p) => p.date >= yearStart);
     }
     const days = range === '7d' ? 7 : range === '14d' ? 14 : 30;

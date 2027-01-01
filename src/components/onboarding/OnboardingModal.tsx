@@ -8,6 +8,7 @@ import {
 } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
+import { ExpenditureSettings } from '@/components/body/ExpenditureSettings';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import type { BiologicalSex } from '@/types/biometric';
@@ -18,11 +19,12 @@ interface OnboardingModalProps {
 }
 
 /**
- * Fully optional, skippable body profile setup.
- * Holds only facts that live nowhere else: weight, body fat and activity belong to the Body page.
+ * The body facts behind the expenditure, and how it is calculated: the preferences of the Body page.
+ * The first run shows the same facts as an optional setup with Skip and Save; later, closing saves.
  */
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
+  const firstRun = !profile.onboardingDismissed;
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile.unitSystem ?? 'metric');
   const [sex, setSex] = useState<BiologicalSex>(profile.sex ?? 'male');
   const [birthDate, setBirthDate] = useState(profile.birthDate ?? '');
@@ -49,7 +51,9 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       setHeightFt('');
       setHeightIn('');
     }
-  }, [open, profile]);
+    // Only when it opens: the settings below save at once and must not undo what is typed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const switchUnitSystem = (next: UnitSystem) => {
     if (next === unitSystem) return;
@@ -83,10 +87,12 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   };
 
   const handleSave = async () => {
-    haptics.success();
+    if (firstRun) haptics.success();
     await updateProfile({
       unitSystem,
-      weightUnit: unitSystem === 'imperial' ? 'lb' : 'kg',
+      ...(unitSystem !== (profile.unitSystem ?? 'metric') && {
+        weightUnit: unitSystem === 'imperial' ? ('lb' as const) : ('kg' as const),
+      }),
       sex,
       birthDate: birthDate || undefined,
       heightCm: resolvedHeightCm,
@@ -102,11 +108,11 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   return (
     <BottomSheet
       open={open}
-      onClose={() => void handleSkip()}
+      onClose={() => void (firstRun ? handleSkip() : handleSave())}
       size="tall"
-      title={profile.onboardingDismissed ? undefined : 'Profile'}
+      title={firstRun ? 'Profile' : undefined}
       headerRight={
-        !profile.onboardingDismissed ? (
+        firstRun ? (
           <button
             type="button"
             onClick={() => void handleSkip()}
@@ -116,9 +122,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           </button>
         ) : undefined
       }
-      footer={
-        <SubmitButton label="Save profile" onClick={() => void handleSave()} />
-      }
+      footer={firstRun && <SubmitButton label="Save profile" onClick={() => void handleSave()} />}
     >
       <div className="space-y-3.5 pb-2">
         {/* Sex + Units segmented controls */}
@@ -211,6 +215,12 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
             </div>
           )}
         </div>
+
+        {!firstRun && (
+          <div className="pt-2">
+            <ExpenditureSettings />
+          </div>
+        )}
       </div>
     </BottomSheet>
   );
