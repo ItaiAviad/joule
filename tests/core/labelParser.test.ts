@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mergeOcrPasses, parseNutritionLabel } from '@/core/labelParser';
+import { mergeOcrPasses } from '@/core/labelMerge';
+import { parseNutritionLabel } from '@/core/labelParser';
 
 describe('nutrition label parser', () => {
   it('ignores digits that the Latin model read on top of a Hebrew word', () => {
@@ -138,6 +139,102 @@ describe('nutrition label parser', () => {
   });
 });
 
+// Text that the recognizer gave for the pictures of the scan benchmark and for real packs
+describe('nutrition label parser, real OCR text', () => {
+  it('reads Og as 0 g and a small US panel with <1g', () => {
+    const out = parseNutritionLabel(`
+      Nutrition Facts
+      Serving size 3/4 cup (170g)
+      Amount per serving
+      Calories 60
+      % Daily Value*
+      Total Fat Og 0%
+      Saturated Fat Og 0%
+      Trans Fat Og
+      Cholesterol <5mg 1%
+      Sodium 65mg 3%
+      Total Carbohydrate 8g 3%
+      Dietary Fiber <1g 2%
+      Total Sugars 6g
+      Includes Og Added Sugars ~~ 0%
+      Protein 6g
+    `);
+    expect(out.servingGrams).toBe(170);
+    expect(out.values).toEqual({
+      calories: 60, fat: 0, saturatedFat: 0, transFat: 0, cholesterol: 0, sodium: 65,
+      carbs: 8, fiber: 0, sugar: 6, addedSugar: 0, protein: 6,
+    });
+  });
+
+  it('reads two panels that stand side by side', () => {
+    const out = parseNutritionLabel(`
+      L Total Fat 16g 21% Total Carb.8g %
+      a § Sat, Fat 3.5g 16% Fiber 2g fo Y
+      4 oy Trans Fat Og Total Sugars 3g ;
+      3 Cholest, Omg 0% Incl.2g Added Sugars # 4
+      Sodium 140mg 6% Protein 7g " 3
+      Amount/Serving % DV*
+    `);
+    expect(out.basis).toBe('perServing');
+    expect(out.values).toEqual({
+      fat: 16, saturatedFat: 3.5, transFat: 0, cholesterol: 0, sodium: 140,
+      carbs: 8, fiber: 2, sugar: 3, addedSugar: 2, protein: 7,
+    });
+  });
+
+  it('skips rows that hold another value: calories from fat, unsaturated fat, soluble fiber', () => {
+    const out = parseNutritionLabel(`
+      Serving Size 1 cup (28g)
+      Calories from Fat 15 20 10
+      Calories 100 150 80
+      Polyunsaturated Fat 0.5g 0.5g
+      Total Fat 2g 3% 3% | 1.5g
+      Soluble Fiber 1g 0g
+      Dietary Fiber 3g 11% 11% 2g
+      Other Carbohydrate 16g 12g
+      Carbohydrate 20g 7% 9% 15g
+    `);
+    expect(out.values).toEqual({ calories: 100, fat: 2, fiber: 3, carbs: 20 });
+  });
+
+  it('does not read the daily amounts under a US panel', () => {
+    const out = parseNutritionLabel(`
+      Serving Size 3 cookies (34g)
+      Total Fat 7g 11%
+      Sodium 135mg 6%
+      Protein 1g
+      *Percent Daily Values are based on a 2,000
+      calorie diet. Your daily values may be higher
+      | Calories: 2,000 2,500
+      Total Carbohydrate 300g 375g
+    `);
+    expect(out.values).toEqual({ fat: 7, sodium: 135, protein: 1 });
+  });
+
+  it('prefers the kcal row to the kJ row', () => {
+    const out = parseNutritionLabel('Average values 100 ml 250 ml\nEnergy (kJ) 195 488\nEnergy (kcal) 46 115\nFibre (9) 0.8 2.0');
+    expect(out.values).toEqual({ calories: 46, fiber: 0.8 });
+    const two = parseNutritionLabel('per 100g\nEnergy value 2252 kJ\n539 kcal');
+    expect(two.values.calories).toBe(539);
+    expect(parseNutritionLabel('per 100g\nEnergy 1046kJ / 250keal 314kJ / 75keal').values.calories).toBe(250);
+    expect(parseNutritionLabel('per 30g | per 100g\nEnergy (kJ/kcal) 314/75 1046/250').values.calories).toBe(250);
+  });
+
+  it('ignores the reference intake of an adult', () => {
+    expect(parseNutritionLabel('per 100g\nReference intake of an average adult (8400kJ/2000kcal)').values).toEqual({});
+  });
+
+  it('keeps thousands apart from a decimal comma', () => {
+    const out = parseNutritionLabel('per 100 g\nSodium 2,400mg\nFat 30,9 g\nSalt 6,1 g');
+    expect(out.values).toEqual({ sodium: 2400, fat: 30.9 });
+  });
+
+  it('repairs a misread Hebrew name', () => {
+    const out = parseNutritionLabel('ב-100 גרם\nמלסטרול(מ"ג 15\nתלבונים (גרם) 11\nחן השתנים (גרם) - 5\nטידן (מ"ג) 100');
+    expect(out.values).toEqual({ cholesterol: 15, protein: 11, fat: 5, calcium: 100 });
+  });
+});
+
 describe('two-pass OCR merge', () => {
   it('takes labels from the Hebrew pass and numbers from the digits pass', () => {
     // Real output shape: the Hebrew model drops decimal points and misreads digits
@@ -168,5 +265,14 @@ describe('two-pass OCR merge', () => {
       [{ text: '99', y0: 400, y1: 440 }]
     );
     expect(merged).toBe('חלבונים (גרם) 11');
+  });
+
+  it('drops numbers that stand right of a Hebrew name, and keeps one that the Hebrew model read as a letter', () => {
+    const at = { y0: 0, y1: 30 };
+    const primary = [
+      { ...at, text: 'סוכרים (גרם) ו', words: [{ text: 'סוכרים', x0: 869, x1: 964 }, { text: '(גרם)', x0: 786, x1: 856 }, { text: 'ו', x0: 230, x1: 271 }] },
+    ];
+    const digits = [{ ...at, text: '4.2 0*1210 4', words: [{ text: '4.2', x0: 230, x1: 271 }, { text: '0*1210', x0: 869, x1: 964 }, { text: '4', x0: 1050, x1: 1062 }] }];
+    expect(mergeOcrPasses(primary, digits)).toBe('סוכרים (גרם) ו 4.2');
   });
 });

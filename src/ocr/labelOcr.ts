@@ -9,7 +9,7 @@
 import type { Page, Worker as TesseractWorker } from 'tesseract.js';
 import { findRows, flattenLight, removeLines, unbend, type GrayImage } from '@/core/labelImage';
 import { repairWords, type Glyph } from '@/core/labelGlyphs';
-import { isHebrewLabel, mergeOcrPasses, type OcrLine } from '@/core/labelParser';
+import { isHebrewLabel, mergeOcrPasses, type OcrLine } from '@/core/labelMerge';
 
 const OCR_BASE = `${import.meta.env.BASE_URL}ocr/`;
 const IDLE_SHUTDOWN_MS = 90_000;
