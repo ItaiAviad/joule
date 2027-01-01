@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Capacitor } from '@capacitor/core';
 import { SHEET_EXIT_MS } from '@/core/motion';
 import { capabilitiesOf, openCamera } from './openCamera';
+import { steadyExposure } from './steadyExposure';
+import { native } from '@/native';
 
 export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
 
@@ -86,6 +88,8 @@ export function useCamera({
   const [torchOn, setTorchOn] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const trackRef = useRef<MediaStreamTrack | null>(null);
+  const torchRef = useRef(torchOn);
+  torchRef.current = torchOn;
   const activeRef = useRef(active);
   activeRef.current = active;
   // Android stops the camera when the screen locks or the app goes to the background
@@ -111,6 +115,7 @@ export function useCamera({
     let retriesLeft = 3;
     let watchdog = 0;
     let torchCheck = 0;
+    let stopSteady = () => {};
     let retryTimer = 0;
     let wakeLock: { release: () => Promise<void> } | null = null;
 
@@ -145,6 +150,9 @@ export function useCamera({
         setTorchSupported(Boolean(capabilitiesOf(track).torch));
         video.style.visibility = '';
         setStatus('live');
+        native()?.mark?.(`camera live ${video.videoWidth}`);
+        // Photos and labels need the picture quality more than the speed
+        if (track && quality === 'fast') stopSteady = steadyExposure(video, track, () => torchRef.current);
         // The picture is on screen; focus and flashlight follow without holding it back
         if (capabilitiesOf(track).focusMode?.includes('continuous')) {
           const focus: ExtConstraintSet = { focusMode: 'continuous' };
@@ -208,6 +216,7 @@ export function useCamera({
       alive = false;
       window.clearTimeout(retryTimer);
       window.clearTimeout(torchCheck);
+      stopSteady();
       window.clearInterval(watchdog);
       void wakeLock?.release();
       trackRef.current = null;

@@ -7,11 +7,18 @@ const SIZES = { fast: [1920, 1080], sharp: [2560, 1440] } as const;
 const WIDTH_KEY = 'joule:mainCameraWidth';
 
 // Camera capabilities newer than the bundled DOM typings
-export type CameraCapabilities = MediaTrackCapabilities & { torch?: boolean; focusMode?: string[] };
+type Range = { min: number; max: number };
+export type CameraCapabilities = MediaTrackCapabilities & {
+  torch?: boolean;
+  focusMode?: string[];
+  exposureMode?: string[];
+  exposureTime?: Range;
+  iso?: Range;
+};
 export const capabilitiesOf = (track: MediaStreamTrack | null | undefined): CameraCapabilities =>
   track?.getCapabilities?.() ?? {};
 
-/** Known until the app restarts; the browser gives its cameras new names each time */
+/** Known until the page reloads; the browser gives its cameras new names each time */
 let mainCamera: string | null = null;
 
 const request = (video: MediaTrackConstraints, [width, height]: readonly [number, number]) =>

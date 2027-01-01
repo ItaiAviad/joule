@@ -180,12 +180,6 @@ export function App() {
     };
   }, [readyToRender]);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    // Restored data can also end the setup
-    setOnboardingOpen(!profile.onboardingDismissed);
-  }, [hydrated, profile.onboardingDismissed]);
-
   const navigateTab = (tab: AppTab, recordHistory = true) => {
     if (recordHistory && tab !== activeTab) {
       const hist = tabHistoryRef.current;

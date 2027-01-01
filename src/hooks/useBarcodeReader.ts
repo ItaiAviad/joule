@@ -14,7 +14,8 @@ const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
 const MAX_SIDE = 1600;
 /** Height of the guide area compared with its width; every third picture is the whole view */
 const BAND = 0.85;
-const PAUSE_MS = 30;
+/** Rest between two readings: the preview needs the phone too */
+const PAUSE_MS = 90;
 /** The phone's own decoder gets help when it finds nothing for this long */
 const HELP_AFTER_MS = 2000;
 
