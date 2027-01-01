@@ -90,7 +90,7 @@ export function NutrientsSheet({ open, focus, onClose }: NutrientsSheetProps) {
           {NUTRIENT_SECTION_ORDER.map((title) => {
             const items = TRACKABLE_NUTRIENTS.filter((n) => n.section === title);
             const logged = (key: TrackableNutrientKey) => (totals[key] ?? 0) > 0;
-            const rows = items.filter((n) => !hideZero || logged(n.key) || pinned.includes(n.key) || n.key === focus);
+            const rows = items.filter((n) => !hideZero || logged(n.key) || n.key === focus);
             const isOpen = openSections.includes(title);
 
             return (

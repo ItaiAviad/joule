@@ -34,10 +34,11 @@ export function NutrientStrip({ totals, onOpenAll, onSelect }: NutrientStripProp
           haptics.tap();
           onOpenAll();
         }}
-        className="glass-btn flex shrink-0 items-center gap-1.5 rounded-xl px-3 text-[0.76rem] font-semibold text-zinc-100 active:scale-95"
+        aria-label="Nutrients"
+        // The press area is larger than the button
+        className="glass-btn relative flex w-12 shrink-0 items-center justify-center rounded-xl active:scale-95 before:absolute before:-inset-x-3 before:-inset-y-2.5"
       >
-        <PieChart className="h-3.5 w-3.5 text-accent-soft" />
-        Nutrients
+        <PieChart className="h-4.5 w-4.5 text-accent-soft" />
       </button>
       {/* Reaches the screen edge at the right; at the left the tiles fade out before the button */}
       <div
