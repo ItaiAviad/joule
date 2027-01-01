@@ -5,6 +5,9 @@ interface JouleAndroid {
   consumePendingShortcut?: () => string | null;
   showKeyboard?: () => void;
   hideKeyboard?: () => void;
+  /** Keeps the app in memory, so shortcuts open at once */
+  fastStart?: () => boolean;
+  setFastStart?: (on: boolean) => void;
   haptic?: (kind: string) => void;
   suppressActionMode?: (ms: number) => void;
   saveFile?: (name: string, mime: string, text: string) => string | null;

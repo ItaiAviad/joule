@@ -602,7 +602,7 @@ export function BottomSheet({
               haptics.tap();
               setExpanded((v) => !v);
             }}
-            className="flex justify-center pt-3 pb-2"
+            className={`flex justify-center pt-3 ${headerRight && !title ? 'pb-7' : 'pb-2'}`}
           >
             <div
               className={`rounded-full transition-all duration-150 ${
@@ -615,15 +615,16 @@ export function BottomSheet({
             />
           </div>
 
-          {(title || headerRight) && (
+          {/* Without a title the button sits beside the handle and needs no row of its own */}
+          {headerRight && !title && <div className="absolute top-3 right-4">{headerRight}</div>}
+
+          {title && (
             <div className="flex items-center justify-between gap-2 px-4 pt-0.5 pb-3">
               {/* Title and subtitle share one line when they fit. Long names wrap: never cut them off */}
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                {title && (
-                  <h2 dir="auto" className="max-w-full text-[0.95rem] leading-snug font-semibold text-pretty break-words text-white">
-                    {renderMiddotText(title)}
-                  </h2>
-                )}
+                <h2 dir="auto" className="max-w-full text-[0.95rem] leading-snug font-semibold text-pretty break-words text-white">
+                  {renderMiddotText(title)}
+                </h2>
                 {subtitle && (
                   <p dir="auto" className="max-w-full text-[0.76rem] leading-snug break-words text-zinc-400">
                     {renderMiddotText(subtitle, 'text-zinc-600')}

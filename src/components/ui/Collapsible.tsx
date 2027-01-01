@@ -5,8 +5,6 @@ import { glideFrom } from '@/hooks/glide';
 
 interface CollapsibleProps {
   title: string;
-  /** Small number beside the title, such as how many values it holds */
-  count?: number;
   open: boolean;
   onToggle: () => void;
   /** Small button beside the arrow */
@@ -18,7 +16,7 @@ interface CollapsibleProps {
  * Card that opens under its title. The new height applies at once; the content fades in and
  * everything below glides to its new place, so no frame needs layout.
  */
-export function Collapsible({ title, count, open, onToggle, action, children }: CollapsibleProps) {
+export function Collapsible({ title, open, onToggle, action, children }: CollapsibleProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const last = useRef({ open, height: 0 });
 
@@ -47,15 +45,6 @@ export function Collapsible({ title, count, open, onToggle, action, children }: 
         className="flex h-12 w-full items-center gap-2 px-4 text-left active:bg-white/[0.03]"
       >
         <span className="text-xs font-semibold text-zinc-200">{title}</span>
-        {count !== undefined && (
-          <span
-            className={`tabular rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[0.7rem] ${
-              count > 0 ? 'text-zinc-400' : 'text-zinc-600'
-            }`}
-          >
-            {count}
-          </span>
-        )}
         <ChevronDown
           className={`ml-auto h-4 w-4 text-zinc-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />

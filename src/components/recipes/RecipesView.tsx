@@ -4,7 +4,7 @@ import { computeRecipeNutrition, displayAmount, recipeToFoodItem, scaleNutrients
 import { resolveQuickPortion } from '@/core/portions';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
-import { showUndo } from '@/store/useToast';
+import { deleteFood, deleteRecipe } from '@/store/recordActions';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { IconButton } from '@/components/ui/IconButton';
 import { Segmented } from '@/components/ui/Segmented';
@@ -20,14 +20,7 @@ interface RecipesViewProps {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function RecipesView({ onLogRecipe }: RecipesViewProps) {
-  const { recipes, upsertRecipe, deleteRecipe, customFoods, upsertCustomFood, deleteCustomFood } = useStorePick(
-    'recipes',
-    'upsertRecipe',
-    'deleteRecipe',
-    'customFoods',
-    'upsertCustomFood',
-    'deleteCustomFood'
-  );
+  const { recipes, customFoods } = useStorePick('recipes', 'customFoods');
   const [subTab, setSubTab] = useState<'recipes' | 'foods'>('recipes');
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
   const [foodSheetOpen, setFoodSheetOpen] = useState(false);
@@ -35,14 +28,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
 
   const removeRecipe = (id: string) => {
     const recipe = recipes.find((r) => r.id === id);
-    if (!recipe) return;
-    void deleteRecipe(id);
-    showUndo('Deleted', () => void upsertRecipe(recipe));
-  };
-
-  const removeFood = (food: FoodItem) => {
-    void deleteCustomFood(food.id);
-    showUndo('Deleted', () => void upsertCustomFood(food));
+    if (recipe) deleteRecipe(recipe);
   };
 
   const empty = (icon: React.ReactNode, text: string) => (
@@ -123,7 +109,7 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
                           setFoodSheetOpen(true);
                         }}
                         onLog={() => onLogRecipe(f)}
-                        onDelete={() => removeFood(f)}
+                        onDelete={() => deleteFood(f)}
                       />
                     </AnimatedRow>
                   );

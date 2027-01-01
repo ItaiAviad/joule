@@ -14,10 +14,10 @@ import {
   toKg,
   type BodyWeightUnitId,
 } from '@/core/units';
-import { native } from '@/native';
+import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
-import { showUndo } from '@/store/useToast';
+import { deleteWeighIn, saveWeighIn } from '@/store/recordActions';
 import { useStorePick } from '@/store/useAppStore';
 import { PhotoCameraSheet } from './PhotoCameraSheet';
 import type { WeightEntry } from '@/types/biometric';
@@ -32,7 +32,7 @@ interface EditWeightEntrySheetProps {
 export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWeightEntrySheetProps) {
   // Two copies of this sheet can be mounted, so a fixed id would submit the wrong form
   const formId = useId();
-  const { profile, weightEntries, upsertWeightEntry, deleteWeightEntry, updateProfile, selectedDate } = useStorePick('profile', 'weightEntries', 'upsertWeightEntry', 'deleteWeightEntry', 'updateProfile', 'selectedDate');
+  const { profile, weightEntries, updateProfile, selectedDate } = useStorePick('profile', 'weightEntries', 'updateProfile', 'selectedDate');
   const [date, setDate] = useState(selectedDate);
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<BodyWeightUnitId>(profile.weightUnit ?? 'kg');
@@ -78,30 +78,9 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     }
   }, [open, entry, latestWeightEntry, profile.weightUnit, profile.bodyFatPercent, selectedDate]);
 
-  // Separate focus + keyboard effect so async hydration never cancels keyboard opening
-  useEffect(() => {
-    if (!open) return;
-    const focusAndShow = () => {
-      const el = weightInputRef.current;
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      selectInputSilently(el);
-      native()?.showKeyboard?.();
-    };
-    const t1 = window.setTimeout(focusAndShow, 120);
-    const t2 = window.setTimeout(() => {
-      const el = weightInputRef.current;
-      if (el && document.activeElement !== el) {
-        focusAndShow();
-      } else if (el && !userEditedWeightRef.current && el.value) {
-        selectInputSilently(el);
-      }
-    }, 320);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [open, resetKey]);
+  useFocusOnOpen(weightInputRef, open, resetKey, (el) => {
+    if (!userEditedWeightRef.current && el.value) selectInputSilently(el);
+  });
 
   const handleUnitChange = (nextUnit: BodyWeightUnitId) => {
     if (nextUnit === unit) return;
@@ -136,10 +115,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     };
     onClose();
     afterSheetExit(() => {
-      // A weigh-in moved to another date replaces its old record
-      if (entry && entry.id !== nextId) void deleteWeightEntry(entry.id);
-      void upsertWeightEntry(saved);
-      if (validBf !== undefined) void updateProfile({ bodyFatPercent: validBf });
+      saveWeighIn(saved, entry ?? null);
     });
   };
 
@@ -148,8 +124,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     haptics.delete();
     onClose();
     afterSheetExit(() => {
-      void deleteWeightEntry(entry.id);
-      showUndo('Deleted', () => void upsertWeightEntry(entry));
+      deleteWeighIn(entry);
     });
   };
 

@@ -15,6 +15,7 @@ import {
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { IconButton } from '@/components/ui/IconButton';
 import { IncrementalList } from '@/components/ui/IncrementalList';
+import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { useSettledStore } from '@/hooks/useSettledStore';
 import {
   getOwnFoods,
@@ -26,7 +27,7 @@ import {
 } from '@/providers/registry';
 import { currentTimeSlot } from '@/core/dates';
 import { APP_CONFIG } from '@/config/app';
-import { closeKeyboard, native } from '@/native';
+import { closeKeyboard } from '@/native';
 import { haptics } from '@/core/haptics';
 import { lastPortionsByFood } from '@/core/portions';
 import { useStorePick } from '@/store/useAppStore';
@@ -86,29 +87,7 @@ export function FoodSearchSheet({
     if (el) el.scrollLeft = 0;
   }, [open, resetKey]);
 
-  useEffect(() => {
-    if (!open) {
-      searchInputRef.current?.blur();
-      return;
-    }
-    const focusAndShow = () => {
-      const el = searchInputRef.current;
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      native()?.showKeyboard?.();
-    };
-    const t1 = window.setTimeout(focusAndShow, 120);
-    const t2 = window.setTimeout(() => {
-      const el = searchInputRef.current;
-      if (el && document.activeElement !== el) {
-        focusAndShow();
-      }
-    }, 320);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [open, resetKey]);
+  useFocusOnOpen(searchInputRef, open, resetKey);
 
   useEffect(() => {
     if (resetKey === undefined) return;

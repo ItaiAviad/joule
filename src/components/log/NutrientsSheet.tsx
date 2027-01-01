@@ -3,7 +3,7 @@ import { Pin } from 'lucide-react';
 import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Collapsible } from '@/components/ui/Collapsible';
-import { Segmented } from '@/components/ui/Segmented';
+import { ShowAllButton } from '@/components/ui/ShowAllButton';
 import {
   NUTRIENT_SECTION_ORDER,
   TRACKABLE_NUTRIENTS,
@@ -49,18 +49,20 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
 
   return (
     <>
-      <BottomSheet open={open} onClose={onClose} size="tall" expandable keepMounted>
-        <div className="space-y-2.5 pb-2">
-          <Segmented
-            label="Nutrients to show"
-            options={[
-              { id: 'logged', label: 'Logged' },
-              { id: 'all', label: 'All' },
-            ]}
-            value={hideZero ? 'logged' : 'all'}
-            onChange={(id) => void updateProfile({ hideZeroNutrients: id === 'logged' })}
+      <BottomSheet
+        open={open}
+        onClose={onClose}
+        size="tall"
+        expandable
+        keepMounted
+        headerRight={
+          <ShowAllButton
+            showAll={!hideZero}
+            onChange={(showAll) => void updateProfile({ hideZeroNutrients: !showAll })}
           />
-
+        }
+      >
+        <div className="space-y-2.5 pb-2">
           {/* Gone once the user knows it */}
           {profile.pinnedLogNutrients === undefined && (
             <p className="text-center text-[0.72rem] text-zinc-500">Hold a nutrient to pin it to the Log</p>
@@ -69,15 +71,13 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
           {/* Every group stays, also on a day without food */}
           {NUTRIENT_SECTION_ORDER.map((title) => {
             const items = TRACKABLE_NUTRIENTS.filter((n) => n.section === title);
-            const logged = (key: TrackableNutrientKey) => (totals[key] ?? 0) > 0;
-            const rows = items.filter((n) => !hideZero || logged(n.key));
+            const rows = items.filter((n) => !hideZero || (totals[n.key] ?? 0) > 0);
             const isOpen = openSections.includes(title);
 
             return (
               <Collapsible
                 key={title}
                 title={title}
-                count={items.filter((n) => logged(n.key)).length}
                 open={isOpen}
                 onToggle={() => setSectionOpen(title, !isOpen)}
               >

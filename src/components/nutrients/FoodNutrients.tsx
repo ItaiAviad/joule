@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { NUTRIENT_SECTION_ORDER, TRACKABLE_NUTRIENTS } from '@/core/nutrientsCatalog';
 import { preciseAmount } from '@/core/nutrition';
-import { haptics } from '@/core/haptics';
 import { Collapsible } from '@/components/ui/Collapsible';
+import { ShowAllButton } from '@/components/ui/ShowAllButton';
 import { useStorePick } from '@/store/useAppStore';
 import type { NutrientProfile } from '@/types/nutrition';
 
@@ -22,26 +22,9 @@ export function FoodNutrients({ nutrients }: { nutrients: NutrientProfile }) {
   return (
     <Collapsible
       title="Nutrients"
-      count={known.length}
       open={open}
       onToggle={() => void updateProfile({ foodNutrientsOpen: !open })}
-      action={
-        open && (
-          <button
-            type="button"
-            aria-pressed={showAll}
-            onClick={() => {
-              haptics.tap();
-              setShowAll((v) => !v);
-            }}
-            className={`rounded-lg px-2.5 py-1 text-[0.72rem] font-medium ${
-              showAll ? 'glass-pill-violet' : 'glass-btn text-zinc-300'
-            }`}
-          >
-            Show all
-          </button>
-        )
-      }
+      action={open && <ShowAllButton showAll={showAll} onChange={setShowAll} />}
     >
       <div className="space-y-3 px-4 pt-3 pb-3.5">
         {NUTRIENT_SECTION_ORDER.map((section) => {

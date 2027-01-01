@@ -12,7 +12,7 @@ import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { clearBarcodeMiss } from '@/providers/registry';
 import { afterSheetExit } from '@/core/motion';
-import { showUndo } from '@/store/useToast';
+import { deleteFood, saveFood } from '@/store/recordActions';
 import { useStorePick } from '@/store/useAppStore';
 import { BarcodeScannerSheet } from './BarcodeScannerSheet';
 import { LabelScannerSheet } from './LabelScannerSheet';
@@ -67,7 +67,7 @@ export function CustomFoodSheet({
   onSaved,
   onSaveAndLog,
 }: CustomFoodSheetProps) {
-  const { customFoods, upsertCustomFood, deleteCustomFood } = useStorePick('customFoods', 'upsertCustomFood', 'deleteCustomFood');
+  const { customFoods, upsertCustomFood } = useStorePick('customFoods', 'upsertCustomFood');
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -241,13 +241,15 @@ export function CustomFoodSheet({
     const food = buildFood();
     if (!food) return;
     haptics.success();
-    await upsertCustomFood(food);
     if (food.barcode) clearBarcodeMiss(food.barcode);
     afterSheetExit(resetForm);
     if (andLog) {
+      // The log offers Undo; the food itself stays
+      await upsertCustomFood(food);
       onSaveAndLog(food);
     } else {
       onSaved(food);
+      afterSheetExit(() => saveFood(food));
     }
   };
 
@@ -288,8 +290,7 @@ export function CustomFoodSheet({
                 haptics.delete();
                 onClose();
                 afterSheetExit(() => {
-                  void deleteCustomFood(initialFood.id);
-                  showUndo('Deleted', () => void upsertCustomFood(initialFood));
+                  deleteFood(initialFood);
                 });
               }}
             />
@@ -417,7 +418,6 @@ export function CustomFoodSheet({
 
         <Collapsible
           title="Nutrients"
-          count={EXTRA_FIELDS.filter((x) => Number(vals[x.key]) > 0).length}
           open={showMore}
           onToggle={() => setShowMore((v) => !v)}
         >

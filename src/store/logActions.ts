@@ -41,6 +41,13 @@ export function copyLogs(entries: FoodLogEntry[], date: string, hour?: number): 
   );
 }
 
+/** Saves changes to one entry; a save that changes nothing stays silent. */
+export function updateLog(before: FoodLogEntry, after: FoodLogEntry): void {
+  if (JSON.stringify(before) === JSON.stringify(after)) return;
+  void store().putFoodLogs([after]);
+  showUndo('Updated', () => void store().putFoodLogs([before]));
+}
+
 export function moveLogs(entries: FoodLogEntry[], hour: number): void {
   void store().putFoodLogs(entries.map((e) => ({ ...e, hour })));
   showUndo('Moved', () => void store().putFoodLogs(entries));

@@ -7,7 +7,7 @@ import { fromGrams } from '@/core/units';
 import { afterSheetExit } from '@/core/motion';
 import { haptics } from '@/core/haptics';
 import { foodOfEntry } from '@/providers/registry';
-import { copyLogs, deleteLogs } from '@/store/logActions';
+import { copyLogs, deleteLogs, updateLog } from '@/store/logActions';
 import { useAppStore } from '@/store/useAppStore';
 import { NumberField } from '@/components/ui/NumberField';
 import { SubmitButton } from '@/components/ui/SubmitButton';
@@ -111,10 +111,9 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     };
     onClose();
     afterSheetExit(() => {
-      const { putFoodLogs, rememberPortion } = useAppStore.getState();
-      void putFoodLogs([updated]);
+      updateLog(activeEntry, updated);
       // A corrected amount becomes the one offered next time
-      if (!isQuick && measured) void rememberPortion(updated.foodId, portion);
+      if (!isQuick && measured) void useAppStore.getState().rememberPortion(updated.foodId, portion);
     });
   };
 

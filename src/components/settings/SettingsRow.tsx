@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { renderMiddotText } from '@/components/ui/MiddotText';
 import { haptics } from '@/core/haptics';
@@ -8,11 +9,13 @@ interface SettingsRowProps {
   subtitle: string;
   /** Color of the icon; gray without it */
   color?: string;
+  /** In place of the arrow, such as a switch */
+  trailing?: ReactNode;
   onClick: () => void;
 }
 
 /** One row of the More page: opens a page or an option */
-export function SettingsRow({ icon: Icon, title, subtitle, color, onClick }: SettingsRowProps) {
+export function SettingsRow({ icon: Icon, title, subtitle, color, trailing, onClick }: SettingsRowProps) {
   return (
     <button
       type="button"
@@ -36,7 +39,7 @@ export function SettingsRow({ icon: Icon, title, subtitle, color, onClick }: Set
           </div>
         </div>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600" />
+      {trailing ?? <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600" />}
     </button>
   );
 }

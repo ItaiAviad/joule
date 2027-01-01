@@ -1,6 +1,7 @@
+import { startShortcut } from './boot';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { App, loadForShortcut } from './App';
 import { installNumberFieldSelect } from './components/ui/inputSelect';
 import { installTapRescue } from './components/ui/tapRescue';
 import { useAppStore } from './store/useAppStore';
@@ -14,8 +15,11 @@ installNumberFieldSelect();
 installTapRescue();
 setUpOffline();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
+// The sheet of a shortcut is part of the first picture
+void loadForShortcut(startShortcut).finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  )
 );

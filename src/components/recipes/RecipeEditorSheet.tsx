@@ -6,6 +6,7 @@ import { afterSheetExit } from '@/core/motion';
 import { computeRecipeNutrition, scaleNutrients } from '@/core/nutrition';
 import { portionText } from '@/core/portions';
 import { lookupBarcodeUnified } from '@/providers/registry';
+import { saveRecipe } from '@/store/recordActions';
 import { useStorePick } from '@/store/useAppStore';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { NumberField } from '@/components/ui/NumberField';
@@ -42,12 +43,7 @@ const MACRO_LETTERS = [
 /** Name, servings and ingredients of a recipe. Foods are added with the same sheets as in the log. */
 export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeEditorSheetProps) {
   const formId = useId();
-  const { recipes, upsertRecipe, customFoods, cachedFoods } = useStorePick(
-    'recipes',
-    'upsertRecipe',
-    'customFoods',
-    'cachedFoods'
-  );
+  const { recipes, customFoods, cachedFoods } = useStorePick('recipes', 'customFoods', 'cachedFoods');
   const [ingSearchOpen, setIngSearchOpen] = useState(false);
   const [ingBarcodeOpen, setIngBarcodeOpen] = useState(false);
   const [ingCustomOpen, setIngCustomOpen] = useState(false);
@@ -153,7 +149,7 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
     setIngCustomOpen(true);
   };
 
-  const saveRecipe = (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || ingredients.length === 0) return;
     haptics.success();
@@ -171,7 +167,7 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
     };
     onClose();
     afterSheetExit(() => {
-      void upsertRecipe(recipe);
+      saveRecipe(recipe);
       onSaved?.(recipe);
     });
   };
@@ -204,7 +200,7 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
           </div>
         }
       >
-        <form noValidate id={formId} onSubmit={saveRecipe} className="space-y-3.5 pb-2">
+        <form noValidate id={formId} onSubmit={handleSave} className="space-y-3.5 pb-2">
           <input
             required
             dir="auto"

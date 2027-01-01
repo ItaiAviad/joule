@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, SlidersHorizontal } from 'lucide-react';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
+import { startShortcut } from '@/boot';
 import { native } from '@/native';
 import { handleBackStack } from '@/core/backStack';
 import { currentTimeSlot } from '@/core/dates';
@@ -65,6 +66,15 @@ const EditWeightEntrySheet = lazy(loadEditWeightEntrySheet);
 const SettingsView = lazy(loadSettingsView);
 const OnboardingModal = lazy(loadOnboardingModal);
 
+const SHORTCUT_SHEETS: Record<string, () => Promise<unknown>> = {
+  'add-food': loadFoodSearchSheet,
+  barcode: loadBarcodeScannerSheet,
+  'weigh-in': loadEditWeightEntrySheet,
+};
+export const loadForShortcut = async (action: string | null): Promise<void> => {
+  if (action) await SHORTCUT_SHEETS[action]?.();
+};
+
 function prewarmLazyChunks() {
   void loadFoodSearchSheet();
   void loadPortionPickerSheet();
@@ -79,6 +89,11 @@ function prewarmLazyChunks() {
   void loadLogPreferencesSheet();
   void loadCopyDaySheet();
 }
+
+const weighInOfDay = (): WeightEntry | null => {
+  const { weightEntries, selectedDate } = useAppStore.getState();
+  return weightEntries.find((w) => w.date === selectedDate) ?? null;
+};
 
 export function App() {
   // Only what the shell shows: a logged food must not re-render every sheet
@@ -98,9 +113,9 @@ export function App() {
   const orderedTabs = useMemo<AppTab[]>(() => resolveNavTabs(profile.pinnedNavTabs), [profile.pinnedNavTabs]);
 
   // Sheets state
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(startShortcut === 'add-food');
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [barcodeOpen, setBarcodeOpen] = useState(startShortcut === 'barcode');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [customFoodOpen, setCustomFoodOpen] = useState(false);
   const [customFoodBarcode, setCustomFoodBarcode] = useState('');
@@ -115,8 +130,10 @@ export function App() {
   const [nutrientsOpen, setNutrientsOpen] = useState(false);
   const [logPrefsOpen, setLogPrefsOpen] = useState(false);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
-  const [quickWeighInOpen, setQuickWeighInOpen] = useState(false);
-  const [weighInEntry, setWeighInEntry] = useState<WeightEntry | null>(null);
+  const [quickWeighInOpen, setQuickWeighInOpen] = useState(startShortcut === 'weigh-in');
+  const [weighInEntry, setWeighInEntry] = useState<WeightEntry | null>(() =>
+    startShortcut === 'weigh-in' ? weighInOfDay() : null
+  );
   const [weighInResetKey, setWeighInResetKey] = useState(0);
   const [settingsResetTick, setSettingsResetTick] = useState(0);
   const [recipeDraft, setRecipeDraft] = useState<RecipeDraft | null>(null);
@@ -137,10 +154,14 @@ export function App() {
         native()?.notifyReady?.();
       });
     });
-    const timer = window.setTimeout(() => {
-      prewarmLazyChunks();
-      setPrewarmReady(true);
-    }, 120);
+    // The other pages and sheets get ready later, in small steps: never against the keyboard or camera
+    const timer = window.setTimeout(
+      () => {
+        prewarmLazyChunks();
+        startTransition(() => setPrewarmReady(true));
+      },
+      startShortcut ? 1500 : 250
+    );
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
@@ -170,8 +191,7 @@ export function App() {
 
   /** One weigh-in per day: a day that has one opens it */
   const openWeighIn = (entry?: WeightEntry) => {
-    const { weightEntries, selectedDate } = useAppStore.getState();
-    setWeighInEntry(entry ?? weightEntries.find((w) => w.date === selectedDate) ?? null);
+    setWeighInEntry(entry ?? weighInOfDay());
     setWeighInResetKey((k) => k + 1);
     setQuickWeighInOpen(true);
   };
@@ -198,10 +218,6 @@ export function App() {
       }
     };
     win.__jouleShortcut = runShortcut;
-    const pending = native()?.consumePendingShortcut?.();
-    if (pending) {
-      runShortcut(pending);
-    }
     return () => {
       delete win.__jouleShortcut;
     };
@@ -565,7 +581,6 @@ export function App() {
           <RecipeEditorSheet
             draft={recipeDraft}
             onClose={() => setRecipeDraft(null)}
-            onSaved={() => showToast('Recipe saved')}
           />
         )}
 

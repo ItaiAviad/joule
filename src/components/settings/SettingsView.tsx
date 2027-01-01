@@ -6,6 +6,7 @@ import { pageScroller } from '@/hooks/pageScroller';
 import { useStorePick } from '@/store/useAppStore';
 import { resolveNavTabs, type NavTabId } from '@/types/navigation';
 import { DataPage } from './DataPage';
+import { FastStartRow } from './FastStartRow';
 import { SettingsRow } from './SettingsRow';
 
 interface SettingsViewProps {
@@ -72,6 +73,7 @@ export function SettingsView({ active, resetKey, onNavigateTab, onEditNav }: Set
             setDataOpen(true);
           }}
         />
+        <FastStartRow />
       </div>
 
       <p className="pb-2 text-center text-[0.7rem] text-zinc-600">
