@@ -67,7 +67,7 @@ export const LogRow = memo(function LogRow({
         {selected !== null && (
           <span
             className={`absolute bottom-2 left-3 flex h-4.5 w-4.5 items-center justify-center rounded-full ${
-              selected ? 'bg-accent text-white' : 'ring-1 ring-white/25 ring-inset'
+              selected ? 'glass-accent-violet text-white' : 'ring-1 ring-white/25 ring-inset'
             }`}
           >
             {selected && <Check className="h-3 w-3 stroke-[3]" />}

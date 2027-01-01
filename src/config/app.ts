@@ -17,7 +17,7 @@ export const APP_CONFIG = {
       fat: '#FFC53D',         // Golden yellow
       fiber: '#B27CFF',       // Vibrant orchid-violet
       expenditure: '#FB7299', // Rose: energy out, distinct from calories eaten
-      weightTrend: '#A78BFA', // Rich violet weight trend
+      weightTrend: '#9F8AE8', // The accent: the trend line is the app's own number
       weightScale: '#94A3B8', // Crisp slate scale dots
     },
   },

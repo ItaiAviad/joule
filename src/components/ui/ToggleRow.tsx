@@ -13,7 +13,7 @@ export function Switch({ checked }: { checked: boolean }) {
     <span
       aria-hidden="true"
       className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${
-        checked ? 'bg-accent' : 'bg-white/[0.12]'
+        checked ? 'bg-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]' : 'bg-white/[0.12]'
       }`}
     >
       <span

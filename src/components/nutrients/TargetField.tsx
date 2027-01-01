@@ -23,10 +23,9 @@ export function TargetField({ nutrient, total }: { nutrient: keyof NutrientProfi
   return (
     <label className="block min-w-0 cursor-text px-4 py-3">
       <span className="flex items-center justify-between gap-2 text-[0.7rem] font-medium text-zinc-400 uppercase">
-        <span className="flex items-center gap-1.5">
-          Target
+        <span className="flex items-center gap-1.5 whitespace-nowrap">
+          {past ? 'Day target' : 'Target'}
           <Pencil className="h-2.5 w-2.5 text-zinc-500" />
-          {past && <span className="text-zinc-500 normal-case">this day</span>}
         </span>
         {target && (
           <span className="tabular font-semibold" style={{ color }}>

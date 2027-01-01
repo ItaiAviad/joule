@@ -101,7 +101,7 @@ export function CalendarPanel({
             }}
             className={`rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
               pickerView === 'months'
-                ? 'bg-accent/25 text-white'
+                ? 'glass-pill-violet'
                 : 'text-white hover:bg-white/[0.08]'
             }`}
           >
@@ -115,7 +115,7 @@ export function CalendarPanel({
             }}
             className={`tabular rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
               pickerView === 'years'
-                ? 'bg-accent/25 text-white'
+                ? 'glass-pill-violet'
                 : 'text-zinc-200 hover:bg-white/[0.08] hover:text-white'
             }`}
           >
@@ -157,7 +157,7 @@ export function CalendarPanel({
                 }}
                 className={`rounded-xl py-2.5 text-xs font-semibold active:scale-95 ${
                   active
-                    ? 'bg-accent text-white'
+                    ? 'glass-accent-violet text-white'
                     : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
                 }`}
               >
@@ -181,7 +181,7 @@ export function CalendarPanel({
                 }}
                 className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
                   active
-                    ? 'bg-accent text-white'
+                    ? 'glass-accent-violet text-white'
                     : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
                 }`}
               >
@@ -272,7 +272,7 @@ export function CalendarPanel({
                     }}
                     className={`tabular relative flex h-8 items-center justify-center rounded-xl text-xs font-medium active:scale-95 ${
                       isSelected
-                        ? 'bg-accent font-semibold text-white'
+                        ? 'glass-accent-violet font-semibold text-white'
                         : isToday
                           ? 'bg-white/[0.1] font-semibold text-white'
                           : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'

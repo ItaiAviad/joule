@@ -186,7 +186,7 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
 
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors ${
-                        checked ? 'bg-accent text-white' : 'bg-white/[0.08] text-transparent'
+                        checked ? 'glass-accent-violet text-white' : 'bg-white/[0.08] text-transparent'
                       }`}
                     >
                       <Check className="h-3 w-3 stroke-[3]" />

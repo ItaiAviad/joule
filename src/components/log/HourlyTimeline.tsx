@@ -254,7 +254,7 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
               {heldGroup.length > 1 ? `${heldGroup.length} foods` : held.foodName}
             </span>
             {overSlot !== null && (
-              <span className="tabular shrink-0 rounded-lg bg-accent px-2 py-0.5 text-[0.72rem] font-semibold text-white">
+              <span className="tabular shrink-0 glass-accent-violet rounded-lg px-2 py-0.5 text-[0.72rem] font-semibold text-white">
                 {formatHour(overSlot)}
               </span>
             )}

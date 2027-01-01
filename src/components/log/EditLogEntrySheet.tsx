@@ -147,9 +147,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       }
     >
       <div className="space-y-3.5">
-        {/* Live macro breakdown */}
-        <MacroPreview nutrients={preview} />
-
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (
           <div className="grid grid-cols-2 gap-2">
@@ -181,6 +178,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           onChangeMinute={setMinute}
         />
 
+        {/* What the portion above gives; a quick add shows the same numbers in its fields */}
+        {!isQuick && <MacroPreview nutrients={preview} />}
         <FoodNutrients nutrients={preview} />
       </div>
     </BottomSheet>

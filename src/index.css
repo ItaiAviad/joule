@@ -3,9 +3,9 @@
 
 /* Capital labels need room between letters: one value for both utility names */
 @theme {
-  --color-accent: #6558c0;
-  --color-accent-soft: #a78bfa;
-  --color-accent-pale: #c4b5fd;
+  --color-accent: #5b4fa3;
+  --color-accent-soft: #9f8ae8;
+  --color-accent-pale: #bfb1f5;
   --color-accent-light: #d4ccff;
   --tracking-wide: 0.05em;
   --tracking-wider: 0.05em;
@@ -118,7 +118,7 @@
     height: 18px;
     border-radius: 9999px;
     background: #ffffff;
-    border: 2px solid #7c6cf6;
+    border: 2px solid var(--color-accent-soft);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     cursor: pointer;
   }
@@ -128,7 +128,7 @@
     height: 18px;
     border-radius: 9999px;
     background: #ffffff;
-    border: 2px solid #7c6cf6;
+    border: 2px solid var(--color-accent-soft);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     cursor: pointer;
   }
@@ -322,7 +322,7 @@ header[data-over] {
 }
 
 .glass-input::selection {
-  background: rgba(124, 108, 246, 0.72);
+  background: rgba(91, 79, 163, 0.9);
   color: #ffffff;
 }
 

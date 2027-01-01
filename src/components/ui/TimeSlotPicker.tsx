@@ -114,7 +114,7 @@ export function TimeSlotPicker({
                   }}
                   className={`tabular rounded-lg py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                     active
-                      ? 'bg-accent text-white'
+                      ? 'glass-accent-violet text-white'
                       : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
@@ -139,7 +139,7 @@ export function TimeSlotPicker({
                     }}
                     className={`tabular rounded-lg py-1.5 text-[0.76rem] font-semibold active:scale-95 ${
                       active
-                        ? 'bg-accent text-white'
+                        ? 'glass-accent-violet text-white'
                         : 'bg-white/[0.04] text-zinc-400 hover:bg-white/[0.1] hover:text-white'
                     }`}
                   >

@@ -132,9 +132,6 @@ export function PortionPickerSheet({
       }
     >
       <div className="space-y-3.5">
-        {/* Live macro preview */}
-        <MacroPreview nutrients={preview} />
-
         <PortionField
           units={unitOptions}
           unit={activeUnit}
@@ -156,6 +153,8 @@ export function PortionPickerSheet({
           />
         )}
 
+        {/* What the portion above gives, in one block */}
+        <MacroPreview nutrients={preview} />
         <FoodNutrients nutrients={preview} />
       </div>
     </BottomSheet>
