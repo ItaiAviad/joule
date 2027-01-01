@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { haptics } from '@/core/haptics';
 import { flingExit, smoothVelocity } from '@/core/motion';
 import { closeKeyboard, keyboardInset } from '@/native';
-import { glideFrom } from '@/hooks/glide';
+import { glideFrom, keyboardRoomUsed } from '@/hooks/glide';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { renderMiddotText } from './MiddotText';
 
@@ -28,7 +28,8 @@ interface BottomSheetProps {
   footerBelowKeyboard?: boolean;
 }
 
-const OPEN_TRANSITION = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+const OPEN_MS = 200;
+const OPEN_TRANSITION = `transform ${OPEN_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
 const SNAP_TRANSITION = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
 const EXIT_MS = 210;
 const EXIT_TRANSITION = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
@@ -117,32 +118,30 @@ export function BottomSheet({
   openRef.current = open;
 
   const dismissFocusAndKeyboard = () => {
-    const run = () => {
-      closeKeyboard();
-      window.getSelection()?.removeAllRanges();
-    };
-    run();
-    window.setTimeout(run, 0);
+    // A sheet that opened in the meantime keeps its focus and its keyboard
+    const focusedSheet = document.activeElement?.closest('[data-sheet]');
+    if (focusedSheet && focusedSheet !== containerRef.current) return;
+    closeKeyboard();
+    window.getSelection()?.removeAllRanges();
   };
 
   useEffect(() => {
     return () => {
-      if (openRef.current) {
-        dismissFocusAndKeyboard();
-      }
+      if (openRef.current) dismissFocusAndKeyboard();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useBackHandler(open, () => onBackOrCloseRef.current());
 
+  const keyboardWork = useRef(0);
+  const openedAt = useRef(0);
+
   /** Undo everything the keyboard changed. Only while the sheet is off screen, so it never jumps. */
   const resetKeyboardAdjust = () => {
-    const sheetEl = sheetRef.current;
-    if (sheetEl) {
-      sheetEl.style.height = '';
-      sheetEl.style.removeProperty('--sheet-kb');
-    }
+    window.clearTimeout(keyboardWork.current);
+    if (sheetRef.current) sheetRef.current.style.height = '';
+    footerRef.current?.style.removeProperty('--sheet-kb');
     scrollRef.current?.style.removeProperty('--sheet-kb-pad');
   };
 
@@ -151,48 +150,64 @@ export function BottomSheet({
 
   // When the soft keyboard opens while an input inside this sheet is focused,
   // scroll the sheet body ONLY if the focused input is actually covered by the keyboard.
-  // A closing sheet stops listening: its footer stays where it is and slides out with the sheet.
+  // The footer moves at once (a transform); layout work waits until the sheet does not slide.
+  // A closing sheet is frozen: nothing in it changes until it is off screen.
   useEffect(() => {
     if (!open) return;
-    let keyboardPx = 0;
+    const frozen = () => !openRef.current || dismissedByDrag.current;
+    const liftFooter = (px: number) => footerRef.current?.style.setProperty('--sheet-kb', `${px}px`);
 
-    const onKeyboard = (px: number) => {
+    const makeRoom = (px: number) => {
       const sheetEl = sheetRef.current;
       const scrollEl = scrollRef.current;
-      if (!sheetEl || !scrollEl || dismissedByDrag.current) return;
-      const active = document.activeElement;
-      sheetEl.style.setProperty('--sheet-kb', `${px}px`);
-
-      if (px <= 0) {
-        if (keyboardPx > 0) {
-          if (active instanceof HTMLElement && containerRef.current?.contains(active)) active.blur();
-          window.getSelection()?.removeAllRanges();
-        }
-        keyboardPx = 0;
-        const scrolled = scrollEl.scrollTop;
-        sheetEl.style.height = '';
-        scrollEl.style.removeProperty('--sheet-kb-pad');
-        // The room for the keyboard is gone: what was scrolled into it glides back instead of jumping
-        const moved = scrolled - scrollEl.scrollTop;
-        if (moved > 1) {
-          for (const el of scrollEl.children) glideFrom(el, `translate3d(0, ${-moved}px, 0)`);
-        }
-        return;
-      }
-      keyboardPx = px;
+      if (!sheetEl || !scrollEl || frozen()) return;
       // Lock the height first, so the extra scroll room below never resizes an auto-height sheet
-      if (!sheetEl.style.height) sheetEl.style.height = `${sheetEl.offsetHeight}px`;
+      if (resolvedSize === 'auto' && !expandable && !sheetEl.style.height) {
+        sheetEl.style.height = `${sheetEl.offsetHeight}px`;
+      }
       scrollEl.style.setProperty('--sheet-kb-pad', `${px}px`);
 
+      const active = document.activeElement;
       if (!(active instanceof HTMLElement) || !scrollEl.contains(active)) return;
-      window.setTimeout(() => {
-        // Sheet and footer can still be sliding in: compare the places where both will rest
-        const restTop = window.innerHeight - sheetEl.offsetHeight + (expandedRef.current ? 0 : getRestOffset());
-        const stillToMove = sheetEl.getBoundingClientRect().top - restTop;
-        const bottom = active.getBoundingClientRect().bottom - stillToMove;
-        const visibleBottom = window.innerHeight - px - (footerBelowKeyboard ? 0 : (footerRef.current?.offsetHeight ?? 0)) - 24;
-        if (bottom > visibleBottom) scrollEl.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
-      }, 40);
+      // Sheet and footer can still be moving: compare the places where both will rest
+      const restTop = window.innerHeight - sheetEl.offsetHeight + (expandedRef.current ? 0 : getRestOffset());
+      const stillToMove = sheetEl.getBoundingClientRect().top - restTop;
+      const bottom = active.getBoundingClientRect().bottom - stillToMove;
+      const visibleBottom = window.innerHeight - px - (footerBelowKeyboard ? 0 : (footerRef.current?.offsetHeight ?? 0)) - 24;
+      if (bottom > visibleBottom) scrollEl.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
+    };
+
+    const removeRoom = () => {
+      const scrollEl = scrollRef.current;
+      if (!scrollEl || frozen()) return;
+      const scrolled = scrollEl.scrollTop;
+      if (sheetRef.current) sheetRef.current.style.height = '';
+      scrollEl.style.removeProperty('--sheet-kb-pad');
+      // What was scrolled into the room for the keyboard glides back instead of jumping
+      const moved = scrolled - scrollEl.scrollTop;
+      if (moved > 1) {
+        for (const el of scrollEl.children) glideFrom(el, `translate3d(0, ${-moved}px, 0)`);
+      }
+    };
+
+    const onKeyboard = (px: number) => {
+      const scrollEl = scrollRef.current;
+      if (!scrollEl || frozen()) return;
+      const active = document.activeElement;
+      const focusInside = Boolean(containerRef.current?.contains(active));
+      // The keyboard of a popover or of a sheet above this one
+      if (px > 0 && !focusInside) return;
+      window.clearTimeout(keyboardWork.current);
+      liftFooter(px);
+      if (px > 0) {
+        const slideLeft = OPEN_MS + 20 - (performance.now() - openedAt.current);
+        keyboardWork.current = window.setTimeout(() => makeRoom(px), Math.max(40, slideLeft));
+        return;
+      }
+      if (focusInside && active instanceof HTMLElement) active.blur();
+      if (!scrollEl.style.getPropertyValue('--sheet-kb-pad')) return;
+      if (keyboardRoomUsed(scrollEl) > 1) removeRoom();
+      else keyboardWork.current = window.setTimeout(removeRoom, 320); // nobody sees it: after the motion
     };
 
     const onKb = (e: Event) => onKeyboard((e as CustomEvent<number>).detail ?? 0);
@@ -200,16 +215,17 @@ export function BottomSheet({
       const px = keyboardInset();
       if (px > 0) onKeyboard(px);
     };
-    sheetRef.current?.style.setProperty('--sheet-kb', `${keyboardInset()}px`);
+    liftFooter(keyboardInset());
     window.addEventListener('joule-keyboard', onKb);
     const scrollEl = scrollRef.current;
     scrollEl?.addEventListener('focusin', onFocusIn);
     return () => {
+      window.clearTimeout(keyboardWork.current);
       window.removeEventListener('joule-keyboard', onKb);
       scrollEl?.removeEventListener('focusin', onFocusIn);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, Boolean(footer)]);
 
   const resolvedSize = size ?? (tall ? 'tall' : 'auto');
   const baseHeightRatio =
@@ -244,6 +260,8 @@ export function BottomSheet({
 
     if (open) {
       dismissedByDrag.current = false;
+      container?.removeAttribute('data-leaving');
+      openedAt.current = performance.now();
       resetKeyboardAdjust();
       // A pre-warmed sheet keeps its old scroll position; every opening starts at the top
       if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -283,10 +301,9 @@ export function BottomSheet({
       return;
     }
 
-    // Closing — immediately blur any focused input, clear text selection, and dismiss Android keyboard
-    dismissFocusAndKeyboard();
-
+    // Closing — a sheet that was swiped away did all of this at the release
     if (!dismissedByDrag.current) {
+      dismissFocusAndKeyboard();
       exitMs.current = EXIT_MS;
       sheet.style.transition = EXIT_TRANSITION;
       sheet.style.transform = 'translate3d(0, 100%, 0)';
@@ -416,6 +433,7 @@ export function BottomSheet({
     // 1. Dismiss if pulled well below resting position or flicked down fast
     if (overRest > 68 || (overRest > 16 && s.vy > 0.45) || (!expandable && s.vy > 0.45 && rawDy > 20)) {
       dismissedByDrag.current = true;
+      containerRef.current?.setAttribute('data-leaving', '');
       haptics.tap();
       // A finger that paused before lifting has no fling speed left
       const velocity = releasedAt - s.lastT > 80 ? 0 : s.vy;
@@ -559,6 +577,7 @@ export function BottomSheet({
   const content = (
     <div
       ref={containerRef}
+      data-sheet
       aria-hidden={!open}
       style={{ margin: 0 }}
       className={`fixed inset-0 z-50 m-0! flex items-end justify-center ${expandable ? 'pt-0' : 'pt-6'}`}
@@ -567,7 +586,6 @@ export function BottomSheet({
         ref={backdropRef}
         onPointerDown={(e) => {
           e.preventDefault();
-          dismissFocusAndKeyboard();
           onClose();
         }}
         style={{ willChange: 'opacity' }}
@@ -638,6 +656,7 @@ export function BottomSheet({
 
         <div
           ref={scrollRef}
+          data-sheet-body
           style={{
             overscrollBehaviorY: 'contain',
             WebkitOverflowScrolling: 'touch',

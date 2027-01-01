@@ -19,7 +19,8 @@ export function useFocusOnOpen(
     if (!open) return;
     const focus = () => {
       const el = ref.current;
-      if (!el) return;
+      // The user already swipes the sheet away: the keyboard must not come back
+      if (!el || el.closest('[data-leaving]')) return;
       const focused = document.activeElement === el;
       if (!focused) el.focus({ preventScroll: true });
       latest.current?.(el);

@@ -15,8 +15,8 @@ interface ToastState {
 export const useToast = create<ToastState>(() => ({ id: 0, message: null, action: null }));
 
 /** Long enough to notice a mistake and reach Undo */
-const ACTION_MS = 4200;
-const PLAIN_MS = 1600;
+const ACTION_MS = 2800;
+const PLAIN_MS = 1300;
 let timer = 0;
 
 export function hideToast(): void {

@@ -1,8 +1,12 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptics } from '@/core/haptics';
+import { keyboardInset } from '@/native';
 import { hideToast, useToast } from '@/store/useToast';
 
 type Current = ReturnType<typeof useToast.getState>;
+/** From its place above the nav bar to 0.75rem above an open keyboard */
+const lift = (keyboardPx: number) => `translate3d(0, min(0px, calc(5.25rem - ${keyboardPx}px)), 0)`;
+
 type Shown = Current & { leaving?: 'replaced' | 'out' };
 
 /**
@@ -12,6 +16,15 @@ type Shown = Current & { leaving?: 'replaced' | 'out' };
 export function Toast() {
   const current = useToast();
   const [shown, setShown] = useState<Shown[]>([]);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onKeyboard = () => {
+      if (rootRef.current) rootRef.current.style.transform = lift(keyboardInset());
+    };
+    window.addEventListener('joule-keyboard', onKeyboard);
+    return () => window.removeEventListener('joule-keyboard', onKeyboard);
+  }, []);
 
   useLayoutEffect(() => {
     const isNew = current.message !== null;
@@ -26,9 +39,11 @@ export function Toast() {
   if (shown.length === 0) return null;
   return (
     <div
+      ref={rootRef}
+      // A tap must not take the focus from a field, which would close the keyboard
+      onMouseDown={(e) => e.preventDefault()}
       className="pointer-events-none fixed inset-x-0 bottom-24 z-[80] grid justify-items-center transition-transform duration-150 ease-out"
-      // 6rem above the bottom for the nav bar, or 0.75rem above an open keyboard
-      style={{ transform: 'translate3d(0, min(0px, calc(5.25rem - var(--keyboard-inset, 0px))), 0)' }}
+      style={{ transform: lift(keyboardInset()) }}
     >
       {shown.map(({ id, message, action, leaving }) => (
         <div

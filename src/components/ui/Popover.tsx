@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { closeKeyboard } from '@/native';
-import { restingRect } from '@/hooks/glide';
+import { keyboardRoomUsed, restingRect } from '@/hooks/glide';
 import { useBackHandler } from '@/hooks/useBackHandler';
 
 interface PopoverProps {
@@ -32,10 +32,18 @@ function visibleArea() {
   };
 }
 
+/** Where the control rests when the keyboard is closed */
+function finalRect(el: HTMLElement) {
+  const rect = restingRect(el);
+  const body = el.closest<HTMLElement>('[data-sheet-body]');
+  const shift = body ? keyboardRoomUsed(body) : 0;
+  return { ...rect, top: rect.top + shift, bottom: rect.bottom + shift };
+}
+
 /**
  * Floating panel for dropdowns and pickers. It lives above the sheets, so a sheet's header, footer
- * or scroll area never covers it, and it always stays fully on screen. It closes the keyboard, so it
- * opens once at its final place. Mount it while it is open.
+ * or scroll area never covers it, and it always stays fully on screen. It opens at once, at the place
+ * where its control rests without the keyboard, and then closes the keyboard. Mount it while it is open.
  */
 export function Popover({ anchor, onClose, align = 'left', className = '', children }: PopoverProps) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -45,10 +53,11 @@ export function Popover({ anchor, onClose, align = 'left', className = '', child
 
   const placedAt = useRef(0);
   useLayoutEffect(() => {
-    closeKeyboard();
+    // After the first frame, so the work of the closing keyboard never delays the popover
+    requestAnimationFrame(() => window.setTimeout(closeKeyboard));
     const place = () => {
       const el = ref.current;
-      const from = anchor.current && restingRect(anchor.current);
+      const from = anchor.current && finalRect(anchor.current);
       if (!el || !from) return;
       placedAt.current = from.top;
       const area = visibleArea();
@@ -89,7 +98,7 @@ export function Popover({ anchor, onClose, align = 'left', className = '', child
     // The page moved away from under the popover
     const onScroll = (e: Event) => {
       const at = anchor.current;
-      if (at && (e.target as Node).contains(at) && Math.abs(restingRect(at).top - placedAt.current) > 4) {
+      if (at && (e.target as Node).contains(at) && Math.abs(finalRect(at).top - placedAt.current) > 4) {
         closeRef.current();
       }
     };

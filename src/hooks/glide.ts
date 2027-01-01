@@ -1,6 +1,7 @@
-const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+/** Starts gently: a page that moves a quarter of its way in the first frame looks like a jump */
+const EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /** Everything that moves in one change shares this duration, or the parts drift against each other */
-const GLIDE_MS = 280;
+const GLIDE_MS = 300;
 
 const running = new WeakMap<Element, Animation>();
 
@@ -24,6 +25,13 @@ export function restingRect(el: Element): { top: number; bottom: number; left: n
   let shift = 0;
   for (let n: Element | null = el; n; n = n.parentElement) shift += glidingMatrix(n)?.m42 ?? 0;
   return { top: top - shift, bottom: bottom - shift, left, right, width };
+}
+
+/** How far a sheet body is scrolled into its room for the keyboard: it moves back by this when that closes */
+export function keyboardRoomUsed(body: HTMLElement): number {
+  const room = parseFloat(body.style.getPropertyValue('--sheet-kb-pad')) || 0;
+  if (room === 0) return 0;
+  return Math.max(0, body.scrollTop - Math.max(0, body.scrollHeight - room - body.clientHeight));
 }
 
 /** For an element on a page that glides by `shift`: keeps it at the same place on the screen. */
