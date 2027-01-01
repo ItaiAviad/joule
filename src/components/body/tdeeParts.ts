@@ -12,7 +12,7 @@ export const TDEE_PARTS = [
     key: 'neat',
     label: 'NEAT',
     title: 'Non-Exercise Activity',
-    about: 'Steps and daily movement, without workouts',
+    about: 'Steps and daily movement',
     color: '#38BDF8',
     tint: 'glass-tile-sky',
   },
