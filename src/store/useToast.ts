@@ -6,7 +6,7 @@ interface ToastAction {
 }
 
 interface ToastState {
-  /** Changes with every toast, so the same text shown twice animates again */
+  /** Changes with every toast, so a new one replaces the old one with a motion */
   id: number;
   message: string | null;
   action: ToastAction | null;
@@ -15,8 +15,8 @@ interface ToastState {
 export const useToast = create<ToastState>(() => ({ id: 0, message: null, action: null }));
 
 /** Long enough to notice a mistake and reach Undo */
-const ACTION_MS = 6000;
-const PLAIN_MS = 2200;
+const ACTION_MS = 4200;
+const PLAIN_MS = 1600;
 let timer = 0;
 
 export function hideToast(): void {

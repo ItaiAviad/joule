@@ -403,6 +403,29 @@ a:focus-visible,
   animation: popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* A new toast rises into place while the one it replaces moves up and away */
+@keyframes toast-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-replaced {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.94); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.97); }
+}
+.animate-toast-in {
+  animation: toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-toast-replaced {
+  animation: toast-replaced 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-toast-out {
+  animation: toast-out 160ms ease-in both;
+}
+
 /* Apple-style continuous curvature corners (smooth ease-in from straight edge) */
 @supports (corner-shape: squircle) {
   .squircle,
