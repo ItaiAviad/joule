@@ -53,14 +53,17 @@ export function ActivitySettings() {
             value={profile.avgWorkoutMinutes ?? 50}
             onChange={(v) => void updateProfile({ avgWorkoutMinutes: Number(v) || 0 })}
           />
-          <FloatingSelect
-            compact
-            align="right"
-            value={met}
-            displayValue={`${WORKOUT_INTENSITIES.find((i) => i.met === met)?.label ?? `${met} MET`} effort`}
-            options={WORKOUT_INTENSITIES.map((i) => ({ value: i.met, label: `${i.label}: ${i.example}` }))}
-            onChange={(workoutMet) => void updateProfile({ workoutMet })}
-          />
+          {/* As high as the number fields */}
+          <div className="[&>div>button]:h-12 [&>div>button]:py-0">
+            <FloatingSelect
+              label="Intensity"
+              align="right"
+              value={met}
+              displayValue={WORKOUT_INTENSITIES.find((i) => i.met === met)?.label ?? `${met} MET`}
+              options={WORKOUT_INTENSITIES.map((i) => ({ value: i.met, label: `${i.label}: ${i.example}` }))}
+              onChange={(workoutMet) => void updateProfile({ workoutMet })}
+            />
+          </div>
         </div>
       )}
 
