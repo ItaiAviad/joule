@@ -6,7 +6,6 @@ import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { selectInputSilently } from '@/components/ui/inputSelect';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
-import { compressImageToDataUrl } from '@/core/images';
 import {
   BODY_WEIGHT_UNIT_BY_ID,
   BODY_WEIGHT_UNITS,
@@ -18,6 +17,7 @@ import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { showUndo } from '@/store/useToast';
 import { useStorePick } from '@/store/useAppStore';
+import { PhotoCameraSheet } from './PhotoCameraSheet';
 import type { WeightEntry } from '@/types/biometric';
 
 interface EditWeightEntrySheetProps {
@@ -37,8 +37,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
   const [bf, setBf] = useState('');
   const [note, setNote] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const weightInputRef = useRef<HTMLInputElement | null>(null);
   const userEditedWeightRef = useRef(false);
 
@@ -114,20 +113,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     void updateProfile({ weightUnit: nextUnit });
   };
 
-  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const dataUrl = await compressImageToDataUrl(file);
-      setPhotoDataUrl(dataUrl);
-      haptics.tap();
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = '';
-    }
-  };
-
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const raw = Number(weight);
@@ -171,6 +156,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     'glass-input tabular h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
 
   return (
+    <>
     <BottomSheet
       open={open}
       onClose={onClose}
@@ -186,14 +172,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       }
     >
       <form noValidate id={formId} onSubmit={handleSave} className="space-y-3 pb-2">
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          onChange={(e) => void handlePickPhoto(e)}
-          className="hidden"
-        />
-
         {photoDataUrl && (
           <div className="relative overflow-hidden rounded-2xl bg-black/40">
             <img
@@ -269,8 +247,10 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           </div>
           <button
             type="button"
-            disabled={uploading}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => {
+              haptics.tap();
+              setCameraOpen(true);
+            }}
             aria-label={photoDataUrl ? 'Replace photo' : 'Add photo'}
             title={photoDataUrl ? 'Replace photo' : 'Add photo'}
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:scale-95 ${
@@ -299,5 +279,14 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
         </div>
       </form>
     </BottomSheet>
+    <PhotoCameraSheet
+      open={cameraOpen}
+      onClose={() => setCameraOpen(false)}
+      onPhoto={(photo) => {
+        setCameraOpen(false);
+        afterSheetExit(() => setPhotoDataUrl(photo));
+      }}
+    />
+    </>
   );
 }

@@ -7,13 +7,13 @@ import { ZOOM_STEPS, type CameraController } from '@/hooks/useCamera';
 
 const ZOOM_OPTIONS = ZOOM_STEPS.map((z) => ({ id: z, label: `${z}×` }));
 
+export type CameraFrame = 'barcode' | 'label';
+
 interface CameraViewportProps {
   videoRef: RefObject<HTMLVideoElement | null>;
   camera: CameraController;
-  /** Tailwind aspect class for the viewport box */
-  aspectClass?: string;
-  /** Guide frame drawn over the live preview */
-  frame: 'barcode' | 'label';
+  /** Guide drawn over the live preview; a photo has none */
+  frame?: CameraFrame;
   /** Short instruction pill shown while live */
   hint?: ReactNode;
   /** Shown instead of the hint while the camera is warming up */
@@ -36,14 +36,12 @@ function CornerFrame({ className }: { className: string }) {
 }
 
 /**
- * Shared scanner viewport for the barcode and nutrition-label scanners:
- * live preview, calm dark placeholder while the camera starts, corner-bracket
- * guide, zoom selector and torch toggle.
+ * The camera picture of every `CameraSheet`: live preview, calm dark placeholder while the camera
+ * starts, corner-bracket guide, zoom selector and flashlight. It fills its parent.
  */
 export function CameraViewport({
   videoRef,
   camera,
-  aspectClass = 'aspect-[4/3]',
   frame,
   hint,
   idleLabel = 'Starting camera',
@@ -51,26 +49,26 @@ export function CameraViewport({
 }: CameraViewportProps) {
   const live = camera.status === 'live';
   const failed = camera.status === 'error';
-  const frameCls = frame === 'barcode' ? 'h-[44%] w-[72%]' : 'h-[82%] w-[80%]';
+  const frameCls = frame === 'barcode' ? 'aspect-[3/2] w-[82%]' : 'mb-10 h-[80%] w-[88%]';
 
   return (
-    <div className={`camera-stage relative w-full overflow-hidden rounded-2xl ${aspectClass}`}>
+    <div className="camera-stage relative h-full w-full overflow-hidden rounded-2xl">
       <video
         ref={videoRef}
         playsInline
         muted
-        style={{ transform: `scale(${camera.zoom})` }}
-        className={`h-full w-full object-cover transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        style={{ transform: `scale(${camera.mirrored ? -camera.zoom : camera.zoom}, ${camera.zoom})` }}
+        className={`h-full w-full object-cover transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           live ? 'opacity-100' : 'opacity-0'
         }`}
       />
 
-      {/* Guide frame: soft vignette outside, corner brackets, scan line for barcodes */}
-      {!failed && (
+      {/* Guide frame: dim outside, corner brackets, scan line for barcodes */}
+      {!failed && frame && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div
             className={`${frameCls} relative rounded-xl ${
-              live ? 'shadow-[0_0_0_999px_rgba(10,12,20,0.42)]' : ''
+              live ? (frame === 'barcode' ? 'shadow-[0_0_0_999px_rgba(10,12,20,0.5)]' : 'shadow-[0_0_0_999px_rgba(10,12,20,0.3)]') : ''
             }`}
           >
             <CornerFrame className={`h-full w-full ${live ? 'opacity-100' : 'opacity-40'}`} />
@@ -122,12 +120,12 @@ export function CameraViewport({
       {live && (
         <>
           {hint && (
-            <div className="glass-floating pointer-events-none absolute top-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] font-medium whitespace-nowrap text-zinc-200">
+            <div className="glass-floating pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] font-medium whitespace-nowrap text-zinc-200">
               {hint}
             </div>
           )}
           {/* Zoom sits in the center, the flashlight on the right */}
-          <div className="absolute inset-x-2.5 bottom-2.5 grid grid-cols-[1fr_auto_1fr] items-center">
+          <div className="absolute inset-x-3 bottom-3 grid grid-cols-[1fr_auto_1fr] items-center">
             <div className="col-start-2 w-48 rounded-xl bg-[#161A25]/70 backdrop-blur-md">
               <Segmented
                 label="Zoom"
@@ -140,9 +138,9 @@ export function CameraViewport({
             {camera.torchSupported && (
               <div className="justify-self-end rounded-xl bg-[#161A25]/70 backdrop-blur-md">
                 <IconButton
-                  icon={camera.torchOn ? <Flashlight className="h-4 w-4" /> : <FlashlightOff className="h-4 w-4" />}
+                  icon={camera.torchOn ? <Flashlight className="h-5 w-5" /> : <FlashlightOff className="h-5 w-5" />}
                   label={camera.torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
-                  size="md"
+                  size="lg"
                   active={camera.torchOn}
                   onClick={() => {
                     haptics.tap();

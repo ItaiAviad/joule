@@ -63,7 +63,11 @@
 | Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow`, `ui/TimeSlotPicker` |
 | Progress, calories, trend line | `ui/MacroBar` / `ui/ProgressTrack`, `ui/CalorieSummary`, `ui/Sparkline` |
 | List over ~30 rows | `ui/IncrementalList` |
-| Camera, barcode reading | `food/CameraViewport` + `hooks/useCamera`, `hooks/useBarcodeReader` |
+| Any camera screen, shutter and library buttons, barcode reading | `food/CameraSheet`, `food/CaptureBar` + `hooks/useCamera`, `hooks/useBarcodeReader` |
+| Anything that floats over a sheet (menu, calendar) | `ui/Popover` (never `absolute` inside a sheet) |
+| Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
+| kcal and macros of one portion | `ui/MacroPreview` |
+| Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
 
 - **Surfaces:** `surface-card`, `surface-elevated`, `glass-tile[-coral/sky/emerald/amber/violet]`. **Controls:** `glass-btn`, `glass-btn-rose` (destructive), `glass-input`, `glass-accent-violet` (primary), `glass-pill-violet` (selected). All in `src/index.css`.
 - **Day totals:** calories and macros use `ui/MacroTiles` on Home, Log and Nutrition, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`; never restyle one page alone. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.

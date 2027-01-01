@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Aperture, ImageUp, Loader2, RotateCcw } from 'lucide-react';
-import { SubmitButton } from '@/components/ui/SubmitButton';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Loader2 } from 'lucide-react';
 import { parseNutritionLabel, type ParsedLabel } from '@/core/labelParser';
 import { haptics } from '@/core/haptics';
-import { useCamera, visibleVideoRect } from '@/hooks/useCamera';
-import { CameraViewport } from './CameraViewport';
+import { photoDataUrl } from '@/core/images';
+import { captureFrame, useCamera } from '@/hooks/useCamera';
+import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
+import { CameraSheet } from './CameraSheet';
+import { CaptureBar } from './CaptureBar';
 
 interface LabelScannerSheetProps {
   open: boolean;
@@ -16,8 +17,6 @@ interface LabelScannerSheetProps {
 
 type Phase = 'aim' | 'reading' | 'failed';
 
-const VIEWPORT_ASPECT = 3 / 4;
-
 /**
  * Offline nutrition label scanner: capture (or pick) a photo of the nutrition
  * table, run on-device Hebrew + English OCR, and hand the parsed values back
@@ -25,7 +24,6 @@ const VIEWPORT_ASPECT = 3 / 4;
  */
 export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheetProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const [phase, setPhase] = useState<Phase>('aim');
   const [progress, setProgress] = useState(0);
   const [snapshot, setSnapshot] = useState<string | null>(null);
@@ -40,24 +38,27 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
     zoomStorageKey: 'joule:labelZoom',
   });
 
+  // Load the reader while the user aims, so the scan starts at once
   useEffect(() => {
-    if (open) return;
-    runRef.current++;
+    if (open) void import('@/ocr/labelOcr').then((m) => m.warmLabelReader());
+    else runRef.current++;
+  }, [open]);
+
+  useOnSheetClosed(open, () => {
     setPhase('aim');
     setSnapshot(null);
     setProgress(0);
     setFailure('');
-  }, [open]);
+  });
 
   const readImage = async (source: CanvasImageSource, width: number, height: number) => {
     const run = ++runRef.current;
+    setSnapshot(photoDataUrl(source, width, height, 720, 0.7));
     setPhase('reading');
     setProgress(0);
     try {
-      const { prepareLabelImage, recognizeLabelText } = await import('@/ocr/labelOcr');
-      const prepared = prepareLabelImage(source, width, height);
-      setSnapshot(prepared.toDataURL('image/jpeg', 0.7));
-      const text = await recognizeLabelText(prepared, (pct) => {
+      const { recognizeLabel } = await import('@/ocr/labelOcr');
+      const text = await recognizeLabel(source, width, height, (pct) => {
         if (runRef.current === run) setProgress(pct);
       });
       if (runRef.current !== run) return;
@@ -67,7 +68,7 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
         onParsed(parsed);
         return;
       }
-      setFailure('No nutrition values found. Fill the frame with the table. Hold the phone still.');
+      setFailure('Fill the frame with the table. Hold the phone still.');
       setPhase('failed');
     } catch (err) {
       if (runRef.current !== run) return;
@@ -81,27 +82,12 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
   };
 
   const capture = () => {
-    const video = videoRef.current;
-    if (!video || camera.status !== 'live' || !video.videoWidth) return;
-    haptics.tap();
-    // Capture exactly the framed region at the sensor's native resolution
-    const { sx, sy, sw, sh } = visibleVideoRect(
-      video.videoWidth,
-      video.videoHeight,
-      VIEWPORT_ASPECT,
-      camera.zoom
-    );
-    const frame = document.createElement('canvas');
-    frame.width = Math.round(sw);
-    frame.height = Math.round(sh);
-    frame.getContext('2d')?.drawImage(video, sx, sy, sw, sh, 0, 0, frame.width, frame.height);
+    const frame = camera.status === 'live' ? captureFrame(videoRef.current, camera.zoom) : null;
+    if (!frame) return;
     void readImage(frame, frame.width, frame.height);
   };
 
-  const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const pickFile = async (file: File) => {
     try {
       const { loadImageFile } = await import('@/ocr/labelOcr');
       const img = await loadImageFile(file);
@@ -113,23 +99,30 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
   };
 
   const reset = () => {
-    haptics.tap();
     runRef.current++;
     setSnapshot(null);
     setPhase('aim');
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} size="tall">
-      <div className="space-y-4">
-        <CameraViewport
-          videoRef={videoRef}
-          camera={camera}
-          frame="label"
-          aspectClass="aspect-[3/4]"
-          hint="Fill the frame with the nutrition table"
-          idleLabel={phase === 'reading' ? '' : 'Starting camera'}
-        >
+    <CameraSheet
+      open={open}
+      onClose={onClose}
+      videoRef={videoRef}
+      camera={camera}
+      frame="label"
+      hint="Fill the frame"
+      idleLabel={phase === 'reading' ? '' : undefined}
+      controls={
+        <CaptureBar
+          ready={camera.status === 'live' && phase === 'aim'}
+          onCapture={capture}
+          onPickFile={(file) => void pickFile(file)}
+          pickDisabled={phase === 'reading'}
+          onRetry={phase === 'failed' ? reset : undefined}
+        />
+      }
+    >
           {phase !== 'aim' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#141824]">
               {snapshot && (
@@ -163,41 +156,6 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
               )}
             </div>
           )}
-        </CameraViewport>
-
-        <div className="grid grid-cols-[48px_1fr_48px] items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              fileRef.current?.click();
-            }}
-            disabled={phase === 'reading'}
-            aria-label="Choose a photo"
-            title="Choose a photo"
-            className="glass-btn flex h-12 w-12 items-center justify-center rounded-2xl text-zinc-200 active:scale-95 disabled:opacity-40"
-          >
-            <ImageUp className="h-5 w-5" />
-          </button>
-          {phase === 'failed' ? (
-            <SubmitButton label="Try again" onClick={reset}>
-              <RotateCcw className="h-4 w-4" />
-              <span>Try Again</span>
-            </SubmitButton>
-          ) : (
-            <SubmitButton
-              label="Capture label"
-              onClick={capture}
-              disabled={camera.status !== 'live' || phase === 'reading'}
-              >
-              <Aperture className="h-4.5 w-4.5" />
-              <span>Capture</span>
-            </SubmitButton>
-          )}
-          <span aria-hidden="true" />
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void pickFile(e)} />
-      </div>
-    </BottomSheet>
+    </CameraSheet>
   );
 }

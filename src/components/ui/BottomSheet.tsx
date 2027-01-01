@@ -20,11 +20,15 @@ interface BottomSheetProps {
   expandable?: boolean;
   /** Pre-warm offscreen after initial paint so first open has 0ms mount/layout delay */
   keepMounted?: boolean;
+  /** The content fills the body exactly and never scrolls, also with the keyboard open */
+  fill?: boolean;
+  /** The keyboard covers the footer instead of lifting it: for long forms, which need the space */
+  footerBelowKeyboard?: boolean;
 }
 
 const OPEN_TRANSITION = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
 const SNAP_TRANSITION = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
-const EXIT_MS = 150;
+const EXIT_MS = 210;
 const EXIT_TRANSITION = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
 
 type SheetStackEntry = {
@@ -70,6 +74,8 @@ export function BottomSheet({
   size,
   expandable = false,
   keepMounted = false,
+  fill = false,
+  footerBelowKeyboard = false,
 }: BottomSheetProps) {
   const [rendered, setRendered] = useState(open);
   const [warmed, setWarmed] = useState(false);
@@ -186,7 +192,7 @@ export function BottomSheet({
         const restTop = window.innerHeight - sheetEl.offsetHeight + (expandedRef.current ? 0 : getRestOffset());
         const stillToMove = sheetEl.getBoundingClientRect().top - restTop;
         const bottom = active.getBoundingClientRect().bottom - stillToMove;
-        const visibleBottom = window.innerHeight - px - (footerRef.current?.offsetHeight ?? 0) - 24;
+        const visibleBottom = window.innerHeight - px - (footerBelowKeyboard ? 0 : (footerRef.current?.offsetHeight ?? 0)) - 24;
         if (bottom > visibleBottom) scrollEl.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
       }, 40);
     };
@@ -638,13 +644,15 @@ export function BottomSheet({
           style={{
             overscrollBehaviorY: 'contain',
             WebkitOverflowScrolling: 'touch',
-            paddingBottom: footer
+            paddingBottom: fill
+              ? '0.75rem'
+              : footer
               ? 'calc(1rem + var(--sheet-kb-pad, 0px))'
               : expandable && !expanded
                 ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))`
                 : 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))',
           }}
-          className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-1"
+          className={`no-scrollbar min-h-0 flex-1 px-4 pt-1 ${fill ? 'overflow-hidden' : 'overflow-y-auto'}`}
         >
           {children}
         </div>
@@ -656,7 +664,9 @@ export function BottomSheet({
               transform:
                 expandable && !expanded
                   ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--sheet-kb, 0px))), 0)`
-                  : 'translate3d(0, calc(-1 * var(--sheet-kb, 0px)), 0)',
+                  : footerBelowKeyboard
+                    ? undefined
+                    : 'translate3d(0, calc(-1 * var(--sheet-kb, 0px)), 0)',
               transition: 'transform 160ms cubic-bezier(0.2, 0, 0, 1)',
               willChange: 'transform',
               backfaceVisibility: 'hidden',

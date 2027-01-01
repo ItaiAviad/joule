@@ -1,12 +1,23 @@
-/**
- * Compress a user-selected image file to a compact JPEG data URL
- * so progress photos stay fast in local IndexedDB and portable in JSON backups.
- */
-export async function compressImageToDataUrl(
-  file: File,
+/** Compact JPEG data URL, so progress photos stay fast in IndexedDB and portable in JSON backups. */
+export function photoDataUrl(
+  source: CanvasImageSource,
+  sourceWidth: number,
+  sourceHeight: number,
   maxDim = 1080,
   quality = 0.82
-): Promise<string> {
+): string {
+  const scale = Math.min(1, maxDim / Math.max(sourceWidth, sourceHeight, 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+  canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+/** The same for an image file that the user picked. */
+export async function compressImageToDataUrl(file: File): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -16,18 +27,7 @@ export async function compressImageToDataUrl(
       el.src = objectUrl;
     });
 
-    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight, 1));
-    const width = Math.max(1, Math.round(img.naturalWidth * scale));
-    const height = Math.max(1, Math.round(img.naturalHeight * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas unavailable');
-
-    ctx.drawImage(img, 0, 0, width, height);
-    return canvas.toDataURL('image/jpeg', quality);
+    return photoDataUrl(img, img.naturalWidth, img.naturalHeight);
   } finally {
     URL.revokeObjectURL(objectUrl);
   }

@@ -13,6 +13,8 @@ const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
 /** Widest picture given to the decoder: enough for thin bars, small enough to stay fast */
 const MAX_WIDTH = 1280;
 const PAUSE_MS = 30;
+/** Height of the part that is read, compared with its width */
+const BAND = 0.85;
 
 /** The phone's own decoder, or null where it is missing or cannot read product codes */
 async function nativeDecoder(): Promise<Decode | null> {
@@ -53,6 +55,10 @@ async function zxingDecoder(): Promise<Decode> {
   };
 }
 
+/** Loads the decoder while the camera still opens, so the first barcode does not wait for it. */
+export const preloadBarcodeDecoder = (): void =>
+  void nativeDecoder().then((decoder) => (decoder ? null : import('@zxing/library')));
+
 interface BarcodeReaderOptions {
   active: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -62,7 +68,7 @@ interface BarcodeReaderOptions {
 }
 
 /**
- * Reads barcodes from the part of the camera picture that the user sees. Decoding only that part
+ * Reads barcodes from the middle of the camera picture that the user sees. Decoding only that part
  * is faster than the whole frame, and a zoomed preview gives the decoder a larger barcode.
  */
 export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeReaderOptions): void {
@@ -87,12 +93,16 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
         const video = videoRef.current;
         if (!running) return;
         if (video && ctx && video.videoWidth > 0 && video.clientHeight > 0) {
-          const { sx, sy, sw, sh } = visibleVideoRect(
+          const view = visibleVideoRect(
             video.videoWidth,
             video.videoHeight,
             video.clientWidth / video.clientHeight,
             latest.current.zoom
           );
+          // Only the band around the guide frame: a tall picture would slow the decoder down
+          const { sx, sw } = view;
+          const sh = Math.min(view.sh, sw * BAND);
+          const sy = view.sy + (view.sh - sh) / 2;
           const scale = Math.min(1, MAX_WIDTH / sw);
           canvas.width = Math.round(sw * scale);
           canvas.height = Math.round(sh * scale);

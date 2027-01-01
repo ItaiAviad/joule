@@ -20,7 +20,7 @@ export function smoothVelocity(previous: number, deltaPx: number, deltaMs: numbe
 }
 
 /** How long a closing sheet needs to leave the screen */
-export const SHEET_EXIT_MS = 170;
+export const SHEET_EXIT_MS = 230;
 
 /** Run work that re-renders pages after the sheet that caused it is gone, so its exit stays smooth. */
 export function afterSheetExit(work: () => void): void {

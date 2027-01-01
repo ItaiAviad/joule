@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { BottomSheet } from '@/components/ui/BottomSheet';
 import { cleanBarcode } from '@/core/barcode';
 import { haptics } from '@/core/haptics';
-import { useBarcodeReader } from '@/hooks/useBarcodeReader';
+import { preloadBarcodeDecoder, useBarcodeReader } from '@/hooks/useBarcodeReader';
 import { useCamera } from '@/hooks/useCamera';
-import { CameraViewport } from './CameraViewport';
+import { CameraSheet } from './CameraSheet';
 
 interface BarcodeScannerSheetProps {
   open: boolean;
@@ -19,9 +18,13 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
   const camera = useCamera({
     active: open,
     videoRef,
-    defaultZoom: 1.5,
-    zoomStorageKey: 'joule:barcodeZoom',
+    defaultZoom: 1,
+    zoomStorageKey: 'joule:barcodeZoom2',
+    quality: 'fast',
   });
+  useEffect(() => {
+    if (open) preloadBarcodeDecoder();
+  }, [open]);
   useBarcodeReader({
     active: open && camera.status === 'live',
     videoRef,
@@ -42,33 +45,33 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} keepMounted>
-      <div className="space-y-4">
-        <CameraViewport
-          videoRef={videoRef}
-          camera={camera}
-          frame="barcode"
-          hint="Center the barcode"
-        />
-
-        <form onSubmit={submitManual} className="flex gap-2">
+    <CameraSheet
+      open={open}
+      onClose={onClose}
+      keepMounted
+      videoRef={videoRef}
+      camera={camera}
+      frame="barcode"
+      hint="Center the barcode"
+      controls={
+        <form onSubmit={submitManual} className="flex gap-2.5">
           <input
             type="text"
             inputMode="numeric"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Barcode (EAN / UPC)"
-            className="glass-input h-11 min-w-0 flex-1 rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500"
+            placeholder="Type a barcode"
+            className="glass-input tabular h-12 min-w-0 flex-1 rounded-2xl px-4 text-sm text-white placeholder:text-zinc-500"
           />
           <button
             type="submit"
             aria-label="Look up barcode"
-            className="glass-btn flex h-11 w-12 shrink-0 items-center justify-center rounded-xl text-accent-pale active:scale-95"
+            className="glass-accent-violet flex h-12 w-14 shrink-0 items-center justify-center rounded-2xl text-white active:scale-95"
           >
-            <Search className="h-4 w-4 stroke-[2.4]" />
+            <Search className="h-5 w-5 stroke-[2.4]" />
           </button>
         </form>
-      </div>
-    </BottomSheet>
+      }
+    />
   );
 }

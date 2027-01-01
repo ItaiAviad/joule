@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { SHEET_EXIT_MS } from '@/core/motion';
 
 export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
 
@@ -16,6 +17,8 @@ export interface CameraController {
   torchSupported: boolean;
   torchOn: boolean;
   toggleTorch: () => void;
+  /** The front camera shows a mirror picture, as people expect */
+  mirrored: boolean;
   retry: () => void;
 }
 
@@ -26,9 +29,13 @@ interface UseCameraOptions {
   defaultZoom?: number;
   /** localStorage key remembering the user's last zoom choice */
   zoomStorageKey?: string;
-  /** Delay before opening the stream so a sheet's slide-in animation never stalls */
-  startDelayMs?: number;
+  /** `fast` opens sooner and is enough for a barcode; `sharp` is for small print and photos */
+  quality?: 'fast' | 'sharp';
+  facing?: 'environment' | 'user';
 }
+
+/** The last picture stays while the sheet slides away; only then the camera stops */
+const RELEASE_MS = SHEET_EXIT_MS + 40;
 
 // Camera capabilities newer than the bundled DOM typings
 type ExtCapabilities = MediaTrackCapabilities & {
@@ -73,7 +80,8 @@ export function useCamera({
   videoRef,
   defaultZoom = 1.5,
   zoomStorageKey,
-  startDelayMs = 220,
+  quality = 'sharp',
+  facing = 'environment',
 }: UseCameraOptions): CameraController {
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +90,8 @@ export function useCamera({
   const [torchOn, setTorchOn] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const trackRef = useRef<MediaStreamTrack | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   // Android stops the camera when the screen locks or the app goes to the background
   const [awake, setAwake] = useState(() => document.visibilityState !== 'hidden');
   useEffect(() => {
@@ -92,13 +102,14 @@ export function useCamera({
 
   useEffect(() => {
     if (!active || !awake) {
-      setStatus('idle');
-      return;
+      const idle = window.setTimeout(() => setStatus('idle'), active ? 0 : RELEASE_MS);
+      return () => window.clearTimeout(idle);
     }
     let alive = true;
     let stream: MediaStream | null = null;
     let retriesLeft = 3;
     let watchdog = 0;
+    let torchCheck = 0;
     let retryTimer = 0;
     let wakeLock: { release: () => Promise<void> } | null = null;
 
@@ -114,10 +125,9 @@ export function useCamera({
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
-            facingMode: { ideal: 'environment' },
-            // Enough pixels to resolve dense barcodes and small label print when zoomed
-            width: { ideal: 2560 },
-            height: { ideal: 1440 },
+            facingMode: { ideal: facing },
+            width: { ideal: quality === 'fast' ? 1920 : 2560 },
+            height: { ideal: quality === 'fast' ? 1080 : 1440 },
             frameRate: { ideal: 30 },
           },
         });
@@ -131,16 +141,19 @@ export function useCamera({
 
         const track = stream.getVideoTracks()[0] ?? null;
         trackRef.current = track;
-        const caps = (track?.getCapabilities?.() ?? {}) as ExtCapabilities;
-        const advanced: ExtConstraintSet[] = [];
-        if (caps.focusMode?.includes('continuous')) advanced.push({ focusMode: 'continuous' });
-        setTorchSupported(Boolean(caps.torch));
+        const capabilities = () => (track?.getCapabilities?.() ?? {}) as ExtCapabilities;
         setTorchOn(false);
-        if (track && advanced.length > 0) {
-          await track.applyConstraints({ advanced } as MediaTrackConstraints).catch(() => undefined);
-        }
-        if (!alive) return;
+        setTorchSupported(Boolean(capabilities().torch));
         setStatus('live');
+        // The picture is on screen; focus and flashlight follow without holding it back
+        if (capabilities().focusMode?.includes('continuous')) {
+          const focus: ExtConstraintSet = { focusMode: 'continuous' };
+          void track?.applyConstraints({ advanced: [focus] } as MediaTrackConstraints).catch(() => undefined);
+        }
+        // Some phones report the flashlight only a moment after the first picture
+        torchCheck = window.setTimeout(() => {
+          if (alive) setTorchSupported(Boolean(capabilities().torch));
+        }, 900);
         // A frozen picture after unlocking gives no event: restart when frames stop coming
         let seen = -1;
         watchdog = window.setInterval(() => {
@@ -189,27 +202,27 @@ export function useCamera({
       }
     };
 
-    // "Try again" asks at once; only the first start waits for the sheet to arrive
-    const timer = window.setTimeout(
-      () => {
-        if (alive) void start();
-      },
-      retryTick > 0 ? 0 : startDelayMs
-    );
+    void start();
 
     return () => {
       alive = false;
-      window.clearTimeout(timer);
       window.clearTimeout(retryTimer);
+      window.clearTimeout(torchCheck);
       window.clearInterval(watchdog);
       void wakeLock?.release();
       trackRef.current = null;
-      stream?.getTracks().forEach((t) => t.stop());
       const video = videoRef.current;
-      if (video) video.srcObject = null;
+      const closing = stream;
+      const release = () => {
+        closing?.getTracks().forEach((t) => t.stop());
+        if (video && video.srcObject === closing) video.srcObject = null;
+      };
+      if (activeRef.current || document.visibilityState === 'hidden') return release();
+      video?.pause();
+      window.setTimeout(release, RELEASE_MS);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, awake, retryTick]);
+  }, [active, awake, retryTick, facing]);
 
   const setZoom = useCallback(
     (value: number) => {
@@ -237,7 +250,7 @@ export function useCamera({
 
   const retry = useCallback(() => setRetryTick((n) => n + 1), []);
 
-  return { status, error, zoom, setZoom, torchSupported, torchOn, toggleTorch, retry };
+  return { status, error, zoom, setZoom, torchSupported, torchOn, toggleTorch, mirrored: facing === 'user', retry };
 }
 
 /**
@@ -259,4 +272,16 @@ export function visibleVideoRect(
   sw /= z;
   sh /= z;
   return { sx: (videoWidth - sw) / 2, sy: (videoHeight - sh) / 2, sw, sh };
+}
+
+/** The framed part of the picture at the camera's own resolution, or null while it has none. */
+export function captureFrame(video: HTMLVideoElement | null, zoom: number): HTMLCanvasElement | null {
+  if (!video?.videoWidth || !video.clientHeight) return null;
+  const aspect = video.clientWidth / video.clientHeight;
+  const { sx, sy, sw, sh } = visibleVideoRect(video.videoWidth, video.videoHeight, aspect, zoom);
+  const frame = document.createElement('canvas');
+  frame.width = Math.round(sw);
+  frame.height = Math.round(sh);
+  frame.getContext('2d')?.drawImage(video, sx, sy, sw, sh, 0, 0, frame.width, frame.height);
+  return frame;
 }
