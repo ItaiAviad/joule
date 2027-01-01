@@ -10,7 +10,7 @@ import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useHoldDrag } from '@/hooks/useHoldDrag';
 import { copyLogs, deleteLogs, moveLogs } from '@/store/logActions';
-import { useStorePick } from '@/store/useAppStore';
+import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import { AnimatedCard, AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { MacroColumns } from '@/components/ui/MacroLine';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
@@ -37,7 +37,8 @@ const ALL_HOURS = Array.from({ length: 24 }, (_, i) => i);
 const NONE: ReadonlySet<string> = new Set();
 
 export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTimelineProps) {
-  const { foodLogs, selectedDate, targets, profile } = useStorePick('foodLogs', 'selectedDate', 'targets', 'profile');
+  const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
+  const targets = useDayTargets();
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
   const [copying, setCopying] = useState<FoodLogEntry[] | null>(null);
@@ -189,7 +190,7 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
                 <AnimatedRow key={h}>
                   <div
                     data-hour-slot={h}
-                    className={`px-4 transition-colors duration-100 ${temporary ? 'py-2.5' : 'pt-4 pb-5'} ${
+                    className={`px-4 transition-colors duration-100 ${temporary ? 'py-2.5' : 'pt-5 pb-6'} ${
                       isTarget ? 'bg-accent/22' : ''
                     }`}
                   >
@@ -220,9 +221,12 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
                               onAddAtHour(h);
                             }}
                             aria-label={`Add food at ${formatHour(h)}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 active:scale-90 hover:bg-white/[0.08] hover:text-white"
+                            // The press area is larger than the circle and reaches the card edge
+                            className="group -my-2 -mr-4 flex h-12 w-14 items-center justify-center"
                           >
-                            <Plus className="h-4 w-4" />
+                            <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-100 group-active:scale-90 group-active:bg-white/[0.16]">
+                              <Plus className="h-4 w-4 stroke-[2.2]" />
+                            </span>
                           </button>
                         </div>
                       )}

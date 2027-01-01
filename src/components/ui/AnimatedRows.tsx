@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { glideFrom, glidingMatrix } from '@/hooks/glide';
+import { glideFrom, glideMs, glidingMatrix, holdStill } from '@/hooks/glide';
 import { pageScroller, pageViewport } from '@/hooks/pageScroller';
 
 const FADE_IN: KeyframeAnimationOptions = { duration: 180, delay: 60, easing: 'ease-out', fill: 'backwards' };
@@ -79,6 +79,11 @@ export function AnimatedRows({
     last.current = next;
     if (!prev || instant || prev.instant || next.width === 0 || prev.width !== next.width) return;
 
+    // The page became shorter than its scroll position: it glides there instead of jumping
+    const scrolled = pageScroller().scrollTop - scrollBefore;
+    const page = outermost && Math.abs(scrolled) > 1 ? list.closest('main [data-page]') : null;
+    const ms = glideMs(Math.max(Math.abs(scrolled), Math.abs(next.surfaceHeight - prev.surfaceHeight)));
+
     for (const [el, box] of rows) {
       const old = prev.rows.get(el);
       if (!old) {
@@ -87,21 +92,23 @@ export function AnimatedRows({
       }
       if (old.top === box.top) continue;
       const shift = old.top - box.top + (glidingMatrix(el)?.m42 ?? 0);
-      if (nearScreen(el, shift)) glideFrom(el, `translate3d(0, ${shift}px, 0)`);
+      if (nearScreen(el, shift)) glideFrom(el, `translate3d(0, ${shift}px, 0)`, ms);
     }
-    for (const [el, box] of prev.rows) if (!el.isConnected) fadeOut(el, box, list);
+    for (const [el, box] of prev.rows) {
+      if (el.isConnected) continue;
+      fadeOut(el, box, list);
+      // It fades where it was, not on its way down with the page
+      if (page) holdStill(el, scrolled, ms);
+    }
 
     if (surface && prev.surfaceHeight > 0 && prev.surfaceHeight !== next.surfaceHeight) {
       const height = prev.surfaceHeight * (glidingMatrix(surface)?.m22 ?? 1);
-      glideFrom(surface, `scaleY(${height / next.surfaceHeight})`);
+      glideFrom(surface, `scaleY(${height / next.surfaceHeight})`, ms);
     }
 
-    // The page became shorter than its scroll position: glide there instead of jumping
-    const scrolled = pageScroller().scrollTop - scrollBefore;
-    const page = outermost ? list.closest('main [data-page]') : null;
-    if (page && Math.abs(scrolled) > 1) {
+    if (page) {
       for (const el of [page, document.querySelector('header')]) {
-        if (el) glideFrom(el, `translate3d(0, ${scrolled + (glidingMatrix(el)?.m42 ?? 0)}px, 0)`);
+        if (el) glideFrom(el, `translate3d(0, ${scrolled + (glidingMatrix(el)?.m42 ?? 0)}px, 0)`, ms);
       }
     }
   });
