@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Zap } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
+import { foodSubtitles } from '@/core/foodDb';
 import { haptics } from '@/core/haptics';
 import { scaleNutrients } from '@/core/nutrition';
 import { resolveQuickPortion } from '@/core/portions';
@@ -55,12 +56,12 @@ function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
           <span dir="auto" className={`tabular shrink-0 ${shown ? 'text-zinc-300' : ''}`}>
             {shown ? shown.label : '100g'}
           </span>
-          {food.nameHe && (
-            <span dir="rtl" className="truncate">
-              · {food.nameHe}
-            </span>
-          )}
-          {food.brand && !food.isRecipe && <span className="truncate">· {food.brand}</span>}
+          {!food.isRecipe &&
+            foodSubtitles(food).map((text) => (
+              <span key={text} className="truncate">
+                · <bdi>{text}</bdi>
+              </span>
+            ))}
         </div>
       </div>
 

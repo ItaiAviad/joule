@@ -8,7 +8,7 @@ import { APP_CONFIG } from '@/config/app';
 import { entryPer100g, entryPortion } from '@/core/portions';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { dedupeFoods } from '@/core/foodDb';
-import { rankPredictedFoods } from '@/core/foodPrediction';
+import { rankPredictedFoods, usualFoods } from '@/core/foodPrediction';
 import { fuzzyScore } from '@/core/fuzzySearch';
 import type { FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 
@@ -52,7 +52,7 @@ function isGenericFood(item: FoodItem): boolean {
 /**
  * Ranking signals layered on top of the text match so the best *kind* of
  * result wins between equally good name matches:
- * - the user's own foods and foods they have logged come first,
+ * - the user's own foods come first (`rankSearchResults` puts the foods they eat above all),
  * - a generic query ("olive oil") prefers generic reference foods (USDA, BINAT,
  *   staples) from any region over long branded product names,
  * - Hebrew queries lean towards Israeli sources; Latin queries do not.
@@ -91,8 +91,7 @@ export function nameAffinity(query: string, name: string): number {
 function rankBonus(
   item: FoodItem,
   query: string,
-  hebrewQuery: boolean,
-  loggedIds?: Set<string>
+  hebrewQuery: boolean
 ): number {
   let affinity = nameAffinity(query, item.name);
   if (item.nameHe && hebrewQuery) affinity = Math.max(affinity, nameAffinity(query, item.nameHe));
@@ -102,7 +101,6 @@ function rankBonus(
   if (item.isCustom || item.isRecipe || item.source === 'custom' || item.source === 'recipe') {
     bonus += 24;
   }
-  if (loggedIds?.has(item.id)) bonus += 18;
   // Generic reference foods beat branded products; BINAT (Israeli) entries get the
   // full generic boost only for Hebrew queries so they don't crowd out global results.
   const liveBinat = item.source === 'binat' && !item.id.startsWith('seed:');
@@ -133,26 +131,39 @@ function rankRemoteResults(query: string, items: FoodItem[]): FoodItem[] {
     .map((x) => x.item);
 }
 
+/** A guess from a typo is not enough to put a food above exact matches */
+const MIN_USUAL_MATCH = 40;
+
 /**
  * One ranked list from local + remote results. Local and remote entries
  * compete on the same score (text match + rank bonus) instead of local always
  * being listed first, so strong global matches are not buried under weak
  * local ones. Local records win ties and duplicates.
+ *
+ * Foods in `usual` (see `getUsualFoods`) that match well come before everything else.
  */
 export function rankSearchResults(
   query: string,
   ctx: LocalSearchContext,
   remote: FoodItem[],
-  loggedIds?: Set<string>
+  usual?: Map<string, number>
 ): FoodItem[] {
   const q = query.trim();
   if (!q) return searchLocalFoods('', ctx);
   const hebrew = HEBREW_RE.test(q);
 
-  const scored = scoreLocalFoods(q, ctx).map(({ item, score }) => ({
+  const topHabit = Math.max(1e-9, ...(usual?.values() ?? []));
+  const eaten: { item: FoodItem; score: number }[] = [];
+  const local = scoreLocalFoods(q, ctx).filter(({ item, score }) => {
+    const habit = usual?.get(item.id);
+    if (habit === undefined || score < MIN_USUAL_MATCH) return true;
+    eaten.push({ item, score: score + nameAffinity(q, item.name) + (habit / topHabit) * 60 });
+    return false;
+  });
+  const scored = local.map(({ item, score }) => ({
     item,
     // Small edge for vetted, instantly available local data
-    score: score + rankBonus(item, q, hebrew, loggedIds) + 3,
+    score: score + rankBonus(item, q, hebrew) + 3,
   }));
   // Anything in the local pool (even if it did not match, e.g. a renamed edit)
   // shadows its remote twin, by id or by barcode
@@ -165,7 +176,7 @@ export function rankSearchResults(
     if (poolIds.has(item.id) || (bc && poolBarcodes.has(bc))) continue;
     const text = scoreRemote(q, item);
     if (text <= 0) continue;
-    scored.push({ item, score: text + rankBonus(item, q, hebrew, loggedIds) });
+    scored.push({ item, score: text + rankBonus(item, q, hebrew) });
   }
 
   // Identically named products from different brands would otherwise fill the first
@@ -180,7 +191,8 @@ export function rankSearchResults(
     nameCounts.set(key, seen + 1);
     (seen < 2 || item.isCustom || item.isRecipe ? lead : tail).push(item);
   }
-  return [...lead, ...tail].slice(0, 60);
+  eaten.sort((a, b) => b.score - a.score);
+  return [...eaten.map((x) => x.item), ...lead, ...tail].slice(0, 60);
 }
 
 /**
@@ -342,12 +354,37 @@ export async function lookupBarcodeUnified(
 
 /** The food behind a logged entry, or a copy rebuilt from the entry when it no longer exists. */
 export function foodOfEntry(entry: FoodLogEntry, ctx: LocalSearchContext): FoodItem {
-  return logEntryToFoodItem(entry, new Map(getLocalPool(ctx).map((f) => [f.id, f])));
+  return findLogged(entry, ctx) ?? foodFromEntry(entry);
 }
 
-function logEntryToFoodItem(entry: FoodLogEntry, byId: Map<string, FoodItem>): FoodItem {
-  const existing = byId.get(entry.foodId);
-  if (existing) return existing;
+const indexes = new WeakMap<FoodItem[], { byId: Map<string, FoodItem>; byBarcode: Map<string, FoodItem> }>();
+
+/**
+ * The stored food of an entry. The barcode is the second way to find it: a food that the user
+ * created for a known barcode replaces the old record, and its old name must not come back.
+ */
+function findLogged(entry: FoodLogEntry, ctx: LocalSearchContext): FoodItem | undefined {
+  const pool = getLocalPool(ctx);
+  let index = indexes.get(pool);
+  if (!index) {
+    index = {
+      byId: new Map(pool.map((f) => [f.id, f])),
+      byBarcode: new Map(pool.filter((f) => f.barcode).map((f) => [barcodeKey(f.barcode), f])),
+    };
+    indexes.set(pool, index);
+  }
+  const key = barcodeKey(entry.barcode);
+  return index.byId.get(entry.foodId) ?? (key ? index.byBarcode.get(key) : undefined);
+}
+
+/** Entries under the id their food has now, so a replaced food and its successor count as one */
+const withCurrentIds = (foodLogs: FoodLogEntry[], ctx: LocalSearchContext) =>
+  foodLogs.map((entry) => {
+    const id = findLogged(entry, ctx)?.id;
+    return id && id !== entry.foodId ? { ...entry, foodId: id } : entry;
+  });
+
+function foodFromEntry(entry: FoodLogEntry): FoodItem {
   const portion = entryPortion(entry);
   return {
     id: entry.foodId,
@@ -381,15 +418,20 @@ export function getFrequentFoods(
   ctx: LocalSearchContext,
   opts?: { targetHour?: number; useTimeOfDay?: boolean; frequentLimit?: number }
 ): FoodItem[] {
-  // Resolve against the whole local pool so servings and micronutrients survive
-  const byId = new Map(getLocalPool(ctx).map((f) => [f.id, f]));
-  return rankPredictedFoods(foodLogs, {
+  return rankPredictedFoods(withCurrentIds(foodLogs, ctx), {
     targetHour: opts?.targetHour ?? new Date().getHours(),
     useTimeOfDay: opts?.useTimeOfDay ?? true,
   })
     .slice(0, opts?.frequentLimit ?? APP_CONFIG.defaults.frequentLimit)
-    .map((r) => logEntryToFoodItem(r.lastEntry, byId));
+    .map((r) => foodOfEntry(r.lastEntry, ctx));
 }
+
+/** Foods that go first in search results: id and habit score (see `usualFoods`). */
+export const getUsualFoods = (
+  foodLogs: FoodLogEntry[],
+  ctx: LocalSearchContext,
+  opts: { targetHour: number; useTimeOfDay: boolean }
+): Map<string, number> => usualFoods(withCurrentIds(foodLogs, ctx), opts);
 
 /** Offline starter list for the empty search state: cached + bundled foods, without the user's own. */
 export function getStapleFoods(ctx: LocalSearchContext, limit = 25): FoodItem[] {

@@ -74,3 +74,28 @@ export function rankPredictedFoods(
     .map(([foodId, data]) => ({ foodId, score: data.score, lastEntry: data.lastEntry }))
     .sort((a, b) => b.score - a.score);
 }
+
+const USUAL_DAYS = 45;
+const DAYS_PER_REPEAT = 15;
+const MAX_USUAL_DAYS = 180;
+
+/**
+ * Foods the user still eats, with their `rankPredictedFoods` score. A food eaten once counts for
+ * 45 days. Each more day it was eaten keeps it 15 days longer, so a habit survives a break.
+ */
+export function usualFoods(foodLogs: FoodLogEntry[], opts: PredictionOptions): Map<string, number> {
+  const todayKey = opts.todayKey ?? toDateKey();
+  const days = new Map<string, Set<string>>();
+  for (const log of foodLogs) {
+    if (log.source === 'quick') continue;
+    const seen = days.get(log.foodId) ?? new Set();
+    days.set(log.foodId, seen.add(log.date));
+  }
+  const usual = new Map<string, number>();
+  for (const { foodId, score } of rankPredictedFoods(foodLogs, opts)) {
+    const dates = [...days.get(foodId)!].sort();
+    const window = Math.min(MAX_USUAL_DAYS, USUAL_DAYS + (dates.length - 1) * DAYS_PER_REPEAT);
+    if (diffDays(dates[dates.length - 1]!, todayKey) <= window) usual.set(foodId, score);
+  }
+  return usual;
+}

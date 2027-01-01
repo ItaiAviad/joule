@@ -20,6 +20,7 @@ import {
   getOwnFoods,
   getFrequentFoods,
   getStapleFoods,
+  getUsualFoods,
   rankSearchResults,
   searchRemoteFoods,
 } from '@/providers/registry';
@@ -129,7 +130,6 @@ export function FoodSearchSheet({
   const ownFoods = useMemo(() => getOwnFoods(localCtx), [localCtx]);
   const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
   const ownCount = ownFoods.recipes.length + ownFoods.custom.length;
-  const loggedIds = useMemo(() => new Set(foodLogs.map((l) => l.foodId)), [foodLogs]);
 
   const frequent = useMemo(
     () =>
@@ -139,6 +139,11 @@ export function FoodSearchSheet({
         frequentLimit,
       }),
     [rankingLogs, localCtx, targetHour, timeOfDayPrediction, frequentLimit]
+  );
+
+  const usual = useMemo(
+    () => getUsualFoods(rankingLogs, localCtx, { targetHour, useTimeOfDay: timeOfDayPrediction }),
+    [rankingLogs, localCtx, targetHour, timeOfDayPrediction]
   );
 
   useEffect(() => {
@@ -170,11 +175,11 @@ export function FoodSearchSheet({
     };
   }, [query, open]);
 
-  // One ranked list: local and remote results compete on match quality + ranking
-  // signals, so strong generic/global matches are not buried under local ones.
+  // Foods the user eats come first. Then local and remote results compete on match quality +
+  // ranking signals, so strong generic/global matches are not buried under local ones.
   const combinedResults = useMemo(
-    () => rankSearchResults(query, localCtx, remoteResults, loggedIds),
-    [query, localCtx, remoteResults, loggedIds]
+    () => rankSearchResults(query, localCtx, remoteResults, usual),
+    [query, localCtx, remoteResults, usual]
   );
 
   const dismissSearchKeyboard = () => {

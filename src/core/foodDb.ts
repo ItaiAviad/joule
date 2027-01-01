@@ -25,6 +25,12 @@ export function foodKey(item: Pick<FoodItem, 'id' | 'barcode'>): string {
   return bc ? `bc:${bc}` : `id:${item.id}`;
 }
 
+/** Other names shown beside a food. The user named their own foods, so those show only the brand. */
+export function foodSubtitles(food: Pick<FoodItem, 'isCustom' | 'source' | 'nameHe' | 'brand'>): string[] {
+  const own = food.isCustom || food.source === 'custom';
+  return [own ? undefined : food.nameHe, food.brand].filter((t): t is string => Boolean(t?.trim()));
+}
+
 /** True when a profile carries at least one real energy/macro value. */
 export function hasNutrition(p: NutrientProfile | undefined): boolean {
   if (!p) return false;

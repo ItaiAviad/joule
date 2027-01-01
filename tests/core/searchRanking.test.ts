@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { mapOffProduct } from '@/providers/openFoodFacts';
-import { nameAffinity, rankSearchResults } from '@/providers/registry';
+import { getFrequentFoods, getUsualFoods, nameAffinity, rankSearchResults } from '@/providers/registry';
+import { addDays, toDateKey } from '@/core/dates';
+import { buildLogEntry, resolveQuickPortion } from '@/core/portions';
 import type { FoodItem } from '@/types/nutrition';
 
 function remote(name: string, patch: Partial<FoodItem> = {}): FoodItem {
@@ -45,6 +47,37 @@ describe('search ranking', () => {
       remote('Olive Oil', { brand: 'Colavita' }),
     ]);
     expect(results[0]!.id).toBe('custom_1');
+  });
+});
+
+describe('foods the user eats', () => {
+  const day = (n: number) => addDays(toDateKey(), -n);
+  const log = (food: FoodItem, daysAgo: number) =>
+    buildLogEntry(food, resolveQuickPortion(food), { date: day(daysAgo), hour: 8, minute: 0 });
+  const opts = { targetHour: 8, useTimeOfDay: true };
+  const mayo = remote('Mayonnaise with olive oil');
+  const ctx = { ...EMPTY, cachedFoods: [mayo] };
+  const exact = remote('Olive Oil', { source: 'usda', brand: 'USDA' });
+
+  it('come before better name matches', () => {
+    expect(rankSearchResults('olive oil', ctx, [exact])[0]).toBe(exact);
+    const usual = getUsualFoods([log(mayo, 20)], ctx, opts);
+    expect(rankSearchResults('olive oil', ctx, [exact], usual).slice(0, 2)).toEqual([mayo, exact]);
+  });
+
+  it('stop counting 45 days after one use, later for a habit', () => {
+    expect(getUsualFoods([log(mayo, 44)], ctx, opts).has(mayo.id)).toBe(true);
+    expect(getUsualFoods([log(mayo, 46)], ctx, opts).has(mayo.id)).toBe(false);
+    expect(getUsualFoods([60, 61, 62].map((n) => log(mayo, n)), ctx, opts).has(mayo.id)).toBe(true);
+  });
+
+  it('show the new name after the user replaces a food with the same barcode', () => {
+    const old = remote('Old name', { barcode: '7290000066318', brand: 'Old brand' });
+    const mine = remote('New name', { id: 'custom_9', barcode: '7290000066318', source: 'custom', isCustom: true });
+    const own = { ...EMPTY, customFoods: [mine] };
+    const logs = [log(old, 3), log(mine, 1)];
+    expect(getFrequentFoods(logs, own)).toEqual([mine]);
+    expect([...getUsualFoods(logs, own, opts).keys()]).toEqual(['custom_9']);
   });
 });
 
