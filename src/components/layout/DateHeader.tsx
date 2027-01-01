@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, type LucideIcon } from 'lucide-react';
+import { RotateCcw, type LucideIcon } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { glideFrom, glidingMatrix } from '@/hooks/glide';
 import { pageScroller } from '@/hooks/pageScroller';
@@ -226,32 +226,6 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                 <RotateCcw className="h-4 w-4" />
               </button>
             )}
-            {showCalendar && (
-              <div className="glass-btn flex h-9 items-center rounded-xl p-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedDate(addDays(selectedDate, -7));
-                  }}
-                  aria-label="Previous week"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedDate(addDays(selectedDate, 7));
-                  }}
-                  aria-label="Next week"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -266,7 +240,15 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
         >
           <div className="overflow-hidden">
             <div
+              role="group"
+              aria-label="Week"
               style={{ touchAction: 'pan-y' }}
+              // No arrows on screen: a swipe changes the week, and the arrow keys do for a keyboard
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                setSelectedDate(addDays(selectedDate, e.key === 'ArrowLeft' ? -7 : 7));
+              }}
               onPointerDown={(e) => {
                 if (!e.isPrimary) return;
                 e.stopPropagation();
@@ -276,6 +258,11 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
               onPointerMove={(e) => {
                 const s = weekSwipe.current;
                 if (!s || !e.isPrimary) return;
+                // The mouse was released outside
+                if (e.buttons === 0) {
+                  weekSwipe.current = null;
+                  return;
+                }
                 const dx = e.clientX - s.x;
                 const dy = e.clientY - s.y;
                 if (!s.horizontal) {
@@ -320,14 +307,14 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                 }}
                 className="grid grid-cols-7 items-center"
               >
-                {weekDays.map((d) => {
+                {weekDays.map((d, i) => {
                   const selected = d.key === selectedDate;
                   const isCurrentDay = d.key === today;
                   const marked = markedDates.has(d.key);
 
                   return (
                     <button
-                      key={d.key}
+                      key={i} // the place keeps the focus when the week changes
                       type="button"
                       tabIndex={showCalendar ? 0 : -1}
                       onClick={() => {

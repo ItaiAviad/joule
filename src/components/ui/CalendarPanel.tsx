@@ -1,6 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { IconButton } from '@/components/ui/IconButton';
 import { fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
@@ -21,6 +19,9 @@ const MONTH_FULL = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+/** Six weeks: all months and all views have one height, so a popover never moves while the month changes */
+const VIEW_HEIGHT = 'h-[15.25rem]';
 
 /**
  * Shared floating OLED calendar panel with pressable Month & Year grids,
@@ -80,14 +81,15 @@ export function CalendarPanel({
   };
 
   return (
-    <div>
-      <div className="mb-2.5 flex items-center justify-between gap-1">
-        <IconButton
-          icon={<ChevronLeft className="h-4 w-4" />}
-          label="Previous month"
-          onClick={() => shiftMonth(-1)}
-        />
-
+    <div
+      // No arrows on screen: a swipe changes the month, and the arrow keys do for a keyboard
+      onKeyDown={(e) => {
+        if (pickerView !== 'days' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        e.preventDefault();
+        shiftMonth(e.key === 'ArrowLeft' ? -1 : 1);
+      }}
+    >
+      <div className="mb-2.5 flex h-7 items-center justify-between gap-1">
         {/* Pressable Month and Year buttons */}
         <div className="flex items-center gap-1">
           <button
@@ -118,29 +120,23 @@ export function CalendarPanel({
           >
             {viewMonth.year}
           </button>
-          {!allowYearPicker && activeKey !== today && (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                onSelect(today);
-              }}
-              className="ml-0.5 rounded-lg bg-accent/20 px-2 py-0.5 text-[0.7rem] font-semibold text-accent-pale hover:bg-accent/30"
-            >
-              Today
-            </button>
-          )}
         </div>
-
-        <IconButton
-          icon={<ChevronRight className="h-4 w-4" />}
-          label="Next month"
-          onClick={() => shiftMonth(1)}
-        />
+        {!allowYearPicker && activeKey !== today && (
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              onSelect(today);
+            }}
+            className="rounded-lg bg-accent/20 px-2.5 py-1 text-[0.7rem] font-semibold text-accent-pale hover:bg-accent/30"
+          >
+            Today
+          </button>
+        )}
       </div>
 
       {pickerView === 'months' ? (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className={`grid grid-cols-3 gap-1.5 ${VIEW_HEIGHT}`}>
           {MONTH_NAMES.map((mName, idx) => {
             const active = idx === viewMonth.month;
             return (
@@ -164,7 +160,7 @@ export function CalendarPanel({
           })}
         </div>
       ) : pickerView === 'years' ? (
-        <div className="no-scrollbar grid max-h-52 grid-cols-4 gap-1 overflow-y-auto">
+        <div className={`no-scrollbar grid grid-cols-4 gap-1 overflow-y-auto ${VIEW_HEIGHT}`}>
           {years.map((y) => {
             const active = y === viewMonth.year;
             return (
@@ -188,7 +184,7 @@ export function CalendarPanel({
           })}
         </div>
       ) : (
-        <div className="select-none overflow-hidden">
+        <div className={`select-none overflow-hidden ${VIEW_HEIGHT}`}>
           <div className="mb-1 grid grid-cols-7 gap-1 text-center">
             {orderedWeekdays.map((d) => (
               <div key={d} className="py-1 text-[0.7rem] font-medium text-zinc-500">
@@ -208,6 +204,11 @@ export function CalendarPanel({
             onPointerMove={(e) => {
               const s = swipeRef.current;
               if (!s || !e.isPrimary) return;
+              // The mouse was released outside
+              if (e.buttons === 0) {
+                swipeRef.current = null;
+                return;
+              }
               const dx = e.clientX - s.x;
               const dy = e.clientY - s.y;
               if (!s.horizontal) {
@@ -250,14 +251,14 @@ export function CalendarPanel({
               className="grid grid-cols-7 gap-1 text-center"
             >
               {calendarCells.map((key, idx) => {
-                if (!key) return <div key={`empty-${idx}`} />;
+                if (!key) return <div key={idx} />;
                 const dayNum = Number(key.slice(-2));
                 const isSelected = hasValue && key === activeKey;
                 const isToday = key === today;
                 const isMarked = markedDates?.has(key) ?? false;
                 return (
                   <button
-                    key={key}
+                    key={idx} // the place keeps the focus when the month changes
                     type="button"
                     onClick={() => {
                       if (suppressDayClick.current) {
