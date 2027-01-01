@@ -18,12 +18,11 @@ GET https://joule-api.itaiav.com/barcode/7290004127329
 
 ## How the app uses it
 
-`lookupBarcodeUnified` (`src/providers/registry.ts`) resolves a scan in order:
+`lookupBarcodeUnified` (`src/providers/registry.ts`) resolves a scan:
 
-1. Local foods database (custom foods, cached lookups, bundled seed) — offline, 0 requests.
-2. Open Food Facts.
-3. **This proxy** (only when `VITE_BARCODE_PROXY_URL` is set).
-4. USDA branded foods (non-Israeli codes).
+1. Foods on the phone — offline, 0 requests.
+2. Open Food Facts, **this proxy** (only when `VITE_BARCODE_PROXY_URL` is set) and USDA
+   (codes that are not Israeli) at the same time. The answers are checked and put together.
 
 Any remote hit is written to the local foods database, so each barcode costs at
 most one proxy request per device, ever. Results are also cached at the
@@ -54,7 +53,7 @@ Optionally lock the proxy to your app's origins via `ALLOWED_ORIGINS` in
 
 Write a `lookupXyz(barcode)` function in `src/index.js` returning the product
 shape above (or `null`), and append it to `SOURCES`. Sources are tried in order
-and the first usable answer wins.
+and the first answer with nutrition values wins; a name alone is the last resort.
 
 ## Notes
 
