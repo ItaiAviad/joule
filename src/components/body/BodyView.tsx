@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Flame, Pencil, Plus } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { addDays, formatCompactDateLabel, toDateKey } from '@/core/dates';
 import { computeSmartTdee, computeWeightTrend, resolveDailySteps } from '@/core/tdee';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
-import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
 import { ManualActivity } from './ManualActivity';
 import { ActivityControls } from './ActivityControls';
 import { TdeeComponentSheet } from './TdeeComponentSheet';
 import { TDEE_PARTS, type TdeePartKey } from './tdeeParts';
+import { WeightCard } from './WeightCard';
 import type { WeightEntry } from '@/types/biometric';
 
 interface BodyViewProps {
@@ -34,7 +34,6 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
   );
   const trend = useMemo(() => computeWeightTrend(entries), [entries]);
   const latest = trend[trend.length - 1];
-  const dayEntry = entries.find((w) => w.date === selectedDate);
   const smart = useMemo(() => {
     const today = toDateKey();
     // A past day is complete, so its own food counts; today's does not yet
@@ -53,52 +52,13 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
 
   return (
     <div className="space-y-4">
-      {/* Weight & Trend Chart */}
-      <div className="card-weight rounded-2xl p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[0.76rem] font-semibold tracking-wider text-accent-pale uppercase">
-              Weight
-            </p>
-            <div className="mt-1 space-y-0.5">
-              <span className="tabular block text-3xl font-semibold text-white">
-                {latest ? formatWeightValue(latest.trendKg, weightUnit) : '—'}
-                <span className="ml-1 text-xs font-normal text-zinc-500">{weightUnit} trend</span>
-              </span>
-              {latest && (
-                <span className="tabular block text-xs text-zinc-400">
-                  Scale {formatWeightValue(latest.scaleKg, weightUnit)} (
-                  {latest.deltaFromTrend >= 0 ? '+' : ''}
-                  {formatWeightValue(latest.deltaFromTrend, weightUnit, 2)})
-                  {dayEntry
-                    ? dayEntry.bodyFatPercent !== undefined && ` · ${dayEntry.bodyFatPercent}% fat`
-                    : ` · ${formatCompactDateLabel(latest.date)}`}
-                </span>
-              )}
-              {dayEntry?.note && (
-                <span dir="auto" className="block text-xs break-words text-zinc-500">
-                  {dayEntry.note}
-                </span>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              onOpenWeighIn();
-            }}
-            className="glass-btn flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-white active:scale-95 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-accent-pale"
-          >
-            {dayEntry ? <Pencil /> : <Plus className="stroke-[2.5]" />}
-            <span>Weigh-in</span>
-          </button>
-        </div>
-
-        <div className="mt-4">
-          <WeightTrendChart points={trend} height={150} />
-        </div>
-      </div>
+      <WeightCard
+        entries={entries}
+        trend={trend}
+        selectedDate={selectedDate}
+        unit={weightUnit}
+        onWeighIn={() => onOpenWeighIn()}
+      />
 
       {/* Unified Smart Expenditure & Reverse Decomposition */}
       <div className="card-expenditure space-y-4 rounded-2xl p-4">

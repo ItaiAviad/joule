@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
 import { APP_CONFIG } from '@/config/app';
+import { formatCompactDateLabel } from '@/core/dates';
+import { haptics } from '@/core/haptics';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
-import { useStorePick } from '@/store/useAppStore';
 import type { TrendWeightPoint } from '@/types/biometric';
 
-interface WeightTrendChartProps {
-  points: TrendWeightPoint[];
-  height?: number;
-}
+const TREND_COLOR = APP_CONFIG.theme.accents.weightTrend;
+const HEIGHT = 150;
+const PAD = { left: 3, right: 38, top: 12, bottom: 20 };
+/** A finger that stays this long marks a point; a shorter press may be the start of a page scroll */
+const PRESS_MS = 110;
+/** The mark stays this long after the finger lifts, so that a short tap can be read */
+const LINGER_MS = 1500;
 
 type ChartRangeId = '7d' | '14d' | '30d' | 'ytd' | 'all';
 
@@ -20,179 +24,256 @@ const RANGES: { id: ChartRangeId; label: string }[] = [
   { id: 'all', label: 'ALL' },
 ];
 
-export function WeightTrendChart({ points, height = 148 }: WeightTrendChartProps) {
-  const { profile } = useStorePick('profile');
-  const unit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
-  const [range, setRange] = useState<ChartRangeId>('30d');
+function pointsInRange(points: TrendWeightPoint[], range: ChartRangeId): TrendWeightPoint[] {
+  if (range === 'all') return points;
+  if (range === 'ytd') {
+    const yearStart = `${(points[points.length - 1]?.date ?? '').slice(0, 4)}-01-01`;
+    return points.filter((p) => p.date >= yearStart);
+  }
+  return points.slice(range === '7d' ? -7 : range === '14d' ? -14 : -30);
+}
 
-  const sliced = (() => {
-    if (range === 'all') return points;
-    if (range === 'ytd') {
-      const yearStart = `${(points[points.length - 1]?.date ?? '').slice(0, 4)}-01-01`;
-      return points.filter((p) => p.date >= yearStart);
-    }
-    const days = range === '7d' ? 7 : range === '14d' ? 14 : 30;
-    return points.slice(-days);
-  })();
+interface WeightTrendChartProps {
+  points: TrendWeightPoint[];
+  unit: BodyWeightUnitId;
+  /** Date of the point under the finger; the caller shows its numbers */
+  marked: string | null;
+  onMark: (date: string | null) => void;
+}
+
+/** Trend line over scale dots. Its height is the same with no weight, one weight or many. */
+export function WeightTrendChart({ points, unit, marked, onMark }: WeightTrendChartProps) {
+  const [range, setRange] = useState<ChartRangeId>('30d');
+  const sliced = useMemo(() => pointsInRange(points, range), [points, range]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3 text-[0.76rem] font-medium text-zinc-400">
-        <span className="flex items-center gap-1.5">
-          <span className="h-1.5 w-3 rounded-full bg-[#9D7BFF]" />
+    <div className="space-y-2">
+      <div className="flex items-center gap-2.5 text-[0.72rem] font-medium text-zinc-400">
+        <span className="flex shrink-0 items-center gap-1">
+          <span className="h-1.5 w-3 rounded-full" style={{ backgroundColor: TREND_COLOR }} />
           Trend
         </span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex shrink-0 items-center gap-1">
           <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
           Scale
         </span>
+        <Segmented
+          label="Chart range"
+          size="sm"
+          options={RANGES}
+          value={range}
+          onChange={setRange}
+          className="ml-auto max-w-60 min-w-0 flex-1"
+        />
       </div>
 
       {sliced.length < 2 ? (
         <div
-          style={{ height }}
-          className="flex items-center justify-center rounded-xl bg-black/20 text-xs text-zinc-400"
+          style={{ height: HEIGHT }}
+          className="flex items-center justify-center rounded-xl bg-black/15 px-4 text-center text-xs text-zinc-400"
         >
-          Log at least 2 weights to show chart
+          {points.length === 0
+            ? 'Log a weight to start your trend'
+            : points.length === 1
+              ? 'Log one more weight to see your trend'
+              : 'Choose a longer range'}
         </div>
       ) : (
-        <ChartSvg points={sliced} height={height} unit={unit} />
+        <Chart points={sliced} unit={unit} marked={marked} onMark={onMark} />
       )}
-
-      <Segmented label="Chart range" options={RANGES} value={range} onChange={setRange} />
     </div>
   );
 }
 
-function ChartSvg({
+/** Where each point is, in pixels */
+function layout(points: TrendWeightPoint[], width: number) {
+  const values = points.flatMap((p) => [p.scaleKg, p.trendKg]);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const margin = Math.max(0.4, (high - low) * 0.18);
+  const min = low - margin;
+  const max = high + margin;
+  const plotW = Math.max(1, width - PAD.left - PAD.right);
+  const plotH = HEIGHT - PAD.top - PAD.bottom;
+  return {
+    ticks: [max, (max + min) / 2, min],
+    bottom: PAD.top + plotH,
+    xOf: (i: number) => PAD.left + (i / (points.length - 1)) * plotW,
+    yOf: (kg: number) => PAD.top + (1 - (kg - min) / (max - min)) * plotH,
+    /** The point nearest to a horizontal place */
+    nearest: (x: number) =>
+      Math.max(0, Math.min(points.length - 1, Math.round(((x - PAD.left) / plotW) * (points.length - 1)))),
+  };
+}
+type Layout = ReturnType<typeof layout>;
+
+function Chart({ points, unit, marked, onMark }: WeightTrendChartProps) {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  const at = useMemo(() => layout(points, width), [points, width]);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current!;
+    const measure = () => box.clientWidth && setWidth(box.clientWidth);
+    measure();
+    const size = new ResizeObserver(measure);
+    size.observe(box);
+    return () => size.disconnect();
+  }, []);
+
+  const gesture = useRef<{ x: number; on: boolean; date: string | null; timer: number }>({
+    x: 0,
+    on: false,
+    date: null,
+    timer: 0,
+  });
+  useEffect(() => () => window.clearTimeout(gesture.current.timer), []);
+
+  const mark = (date: string | null) => {
+    const g = gesture.current;
+    if (date === g.date) return;
+    g.date = date;
+    if (date) haptics.tick();
+    onMark(date);
+  };
+  const markAt = (clientX: number) => {
+    gesture.current.on = true;
+    mark(points[at.nearest(clientX - boxRef.current!.getBoundingClientRect().left)]!.date);
+  };
+  const later = (run: () => void, ms: number) => {
+    window.clearTimeout(gesture.current.timer);
+    gesture.current.timer = window.setTimeout(run, ms);
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (!e.isPrimary) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    g.x = e.clientX;
+    g.on = false;
+    later(() => markAt(g.x), PRESS_MS);
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    const g = gesture.current;
+    if (!e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    if (!g.on && Math.abs(e.clientX - g.x) < 5) return;
+    window.clearTimeout(g.timer);
+    markAt(e.clientX);
+  };
+  const onPointerUp = (e: PointerEvent) => {
+    if (!e.isPrimary) return;
+    markAt(e.clientX);
+    later(() => mark(null), LINGER_MS);
+  };
+  // The page scrolls with this finger
+  const onPointerCancel = () => {
+    window.clearTimeout(gesture.current.timer);
+    mark(null);
+  };
+
+  // The guide keeps its place while it fades away
+  const markedIndex = marked ? points.findIndex((p) => p.date === marked) : -1;
+  const shown = useRef(0);
+  if (markedIndex >= 0) shown.current = markedIndex;
+  const guide = Math.min(shown.current, points.length - 1);
+
+  return (
+    <div
+      ref={boxRef}
+      data-no-tab-swipe="true"
+      style={{ height: HEIGHT, touchAction: 'pan-y' }}
+      className="select-none"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+    >
+      {width > 0 && (
+        <svg width={width} height={HEIGHT} className="block overflow-visible" role="img" aria-label="Weight trend">
+          <Plot points={points} at={at} width={width} unit={unit} />
+          <g
+            style={{ opacity: markedIndex >= 0 ? 1 : 0, transition: 'opacity 160ms ease-out' }}
+            transform={`translate(${at.xOf(guide)} 0)`}
+          >
+            <line y1={PAD.top} y2={at.bottom} stroke="rgba(255,255,255,0.4)" strokeWidth="1" />
+            <circle cy={at.yOf(points[guide]!.trendKg)} r="5.5" fill={TREND_COLOR} stroke="#FFFFFF" strokeWidth="1.5" />
+            <circle cy={at.yOf(points[guide]!.scaleKg)} r="3.5" fill="#FFFFFF" stroke="#000000" strokeWidth="1" />
+          </g>
+        </svg>
+      )}
+    </div>
+  );
+}
+
+/** The drawing without the mark: it does not render again while a finger moves */
+const Plot = memo(function Plot({
   points,
-  height,
+  at: { xOf, yOf, ticks, bottom },
+  width,
   unit,
 }: {
   points: TrendWeightPoint[];
-  height: number;
+  at: Layout;
+  width: number;
   unit: BodyWeightUnitId;
 }) {
-  const width = 340;
-  const padL = 6;
-  const padR = 38;
-  const padT = 12;
-  const padB = 20;
-
-  const allVals = points.flatMap((p) => [p.scaleKg, p.trendKg]);
-  const rawMin = Math.min(...allVals);
-  const rawMax = Math.max(...allVals);
-  const margin = Math.max(0.4, (rawMax - rawMin) * 0.18);
-  const min = rawMin - margin;
-  const max = rawMax + margin;
-  const span = Math.max(0.5, max - min);
-
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-
-  const xOf = (i: number) =>
-    padL + (i / Math.max(1, points.length - 1)) * plotW;
-  const yOf = (v: number) =>
-    padT + (1 - (v - min) / span) * plotH;
-
-  const trendPath = points
+  const last = points.length - 1;
+  const line = points
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i).toFixed(1)} ${yOf(p.trendKg).toFixed(1)}`)
     .join(' ');
 
-  const areaPath = `${trendPath} L ${xOf(points.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xOf(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-
-  const yTicks = [max, (max + min) / 2, min];
-  const firstDate = points[0]?.date.slice(5) ?? '';
-  const lastDate = points[points.length - 1]?.date.slice(5) ?? '';
-
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible" style={{ height }}>
+    <>
       <defs>
         <linearGradient id="jouleTrendGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={APP_CONFIG.theme.accents.weightTrend} stopOpacity="0.24" />
-          <stop offset="100%" stopColor={APP_CONFIG.theme.accents.weightTrend} stopOpacity="0" />
+          <stop offset="0%" stopColor={TREND_COLOR} stopOpacity="0.24" />
+          <stop offset="100%" stopColor={TREND_COLOR} stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Subtle horizontal gridlines + right Y ticks */}
-      {yTicks.map((t, idx) => {
-        const y = yOf(t);
-        return (
-          <g key={idx}>
-            <line
-              x1={padL}
-              x2={width - padR}
-              y1={y}
-              y2={y}
-              stroke="rgba(255,255,255,0.06)"
-              strokeWidth="1"
-            />
-            <text
-              x={width - padR + 6}
-              y={y + 3}
-              fill="#71717A"
-              fontSize="9.5"
-              className="tabular"
-            >
-              {formatWeightValue(t, unit)}
+      <g className="tabular" fill="#8B8B96" fontSize="9.5">
+        {ticks.map((kg) => (
+          <g key={kg}>
+            <line x1={0} x2={xOf(last)} y1={yOf(kg)} y2={yOf(kg)} stroke="rgba(255,255,255,0.06)" />
+            <text x={width} y={yOf(kg) + 3} textAnchor="end">
+              {formatWeightValue(kg, unit)}
             </text>
           </g>
-        );
-      })}
+        ))}
+        <text x={0} y={HEIGHT - 3}>
+          {formatCompactDateLabel(points[0]!.date)}
+        </text>
+        <text x={xOf(last)} y={HEIGHT - 3} textAnchor="end">
+          {formatCompactDateLabel(points[last]!.date)}
+        </text>
+      </g>
 
-      {/* Trend gradient area */}
-      <path d={areaPath} fill="url(#jouleTrendGrad)" />
+      <path d={`${line} L ${xOf(last)} ${bottom} L ${xOf(0)} ${bottom} Z`} fill="url(#jouleTrendGrad)" />
 
-      {/* Vertical tether lines from scale dot to trend curve */}
+      {/* Ties each scale dot to the trend */}
       {points.map((p, i) => (
         <line
-          key={`t_${p.date}`}
+          key={p.date}
           x1={xOf(i)}
           x2={xOf(i)}
           y1={yOf(p.scaleKg)}
           y2={yOf(p.trendKg)}
           stroke="rgba(255,255,255,0.12)"
-          strokeWidth="1"
         />
       ))}
 
-      {/* Smooth EWMA Trend line */}
-      <path
-        d={trendPath}
-        fill="none"
-        stroke={APP_CONFIG.theme.accents.weightTrend}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d={line} fill="none" stroke={TREND_COLOR} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
 
-      {/* Scale weight scatter points */}
       {points.map((p, i) => (
         <circle
           key={p.date}
           cx={xOf(i)}
           cy={yOf(p.scaleKg)}
-          r={i === points.length - 1 ? 3.2 : 2.1}
-          fill={i === points.length - 1 ? '#FFFFFF' : '#A1A1AA'}
+          r={i === last ? 3.2 : 2.1}
+          fill={i === last ? '#FFFFFF' : '#A1A1AA'}
           stroke="#000000"
-          strokeWidth="1"
         />
       ))}
-
-      {/* X-axis start/end dates */}
-      <text x={padL} y={height - 3} fill="#52525B" fontSize="9.5" className="tabular">
-        {firstDate}
-      </text>
-      <text
-        x={width - padR}
-        y={height - 3}
-        textAnchor="end"
-        fill="#52525B"
-        fontSize="9.5"
-        className="tabular"
-      >
-        {lastDate}
-      </text>
-    </svg>
+    </>
   );
-}
+});
