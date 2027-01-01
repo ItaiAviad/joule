@@ -68,6 +68,8 @@ export interface UserProfile {
   showNavLabels?: boolean;
   /** Hide nutrients with no amount on the Nutrition page (default true) */
   hideZeroNutrients?: boolean;
+  /** Open groups on the Nutrition page (default: the first two) */
+  openNutrientSections?: string[];
   /** Max foods under Frequent in Add Food (default APP_CONFIG.defaults.frequentLimit) */
   frequentLimit?: number;
   /** Show exact HH:MM timestamps on logged food items (default false) */
@@ -97,10 +99,12 @@ export interface UserProfile {
 export interface BreakdownTablePrefs {
   /** Show 1, 2, 3... ranking numbers (default false) */
   showRank?: boolean;
-  /** Show the relative contribution bar under each row (default true) */
+  /** Show each food's share as a bar under its row (default true) */
   showBars?: boolean;
-  /** Show the time / portion detail line under each food name (default true) */
-  showDetails?: boolean;
+  /** Show the hour under each food name (default false) */
+  showTime?: boolean;
+  /** Show the serving under each food name (default true) */
+  showPortion?: boolean;
   /** Merge repeated foods into one row when ranking (default true) */
   groupRepeats?: boolean;
 }

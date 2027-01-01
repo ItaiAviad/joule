@@ -3,10 +3,14 @@ import { SlidersHorizontal } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { nutrientTint } from '@/components/ui/MacroTiles';
 import { IconButton } from '@/components/ui/IconButton';
+import { renderMiddotText } from '@/components/ui/MiddotText';
+import { ProgressTrack } from '@/components/ui/ProgressTrack';
 import { Segmented } from '@/components/ui/Segmented';
 import { ToggleRow } from '@/components/ui/ToggleRow';
+import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
 import { useStorePick } from '@/store/useAppStore';
 import type { BreakdownTablePrefs } from '@/types/biometric';
+import { portionText } from '@/core/portions';
 import { formatHour } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
@@ -53,11 +57,17 @@ export function NutrientBreakdownSheet({
   const [showZeroItems, setShowZeroItems] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
 
+  useOnSheetClosed(Boolean(nutrient), () => {
+    setShowPrefs(false);
+    setShowZeroItems(false);
+  });
+
   // Table display preferences (persisted with the profile)
   const prefs = profile.breakdownTablePrefs ?? {};
   const showRank = prefs.showRank === true;
   const showBars = prefs.showBars !== false;
-  const showDetails = prefs.showDetails !== false;
+  const showTime = prefs.showTime === true;
+  const showPortion = prefs.showPortion !== false;
   const groupRepeats = prefs.groupRepeats !== false;
   const setPref = (patch: BreakdownTablePrefs) =>
     void updateProfile({ breakdownTablePrefs: { ...prefs, ...patch } });
@@ -104,11 +114,6 @@ export function NutrientBreakdownSheet({
 
     return { total: sum, rows: sorted, zeroCount: zeros };
   }, [activeNutrient, dayLogs, sortMode, showZeroItems, groupRepeats]);
-
-  const maxVal = useMemo(
-    () => rows.reduce((m, r) => Math.max(m, r.value), 0),
-    [rows]
-  );
 
   return (
     <BottomSheet
@@ -188,15 +193,21 @@ export function NutrientBreakdownSheet({
               />
               <ToggleRow
                 label="Contribution bars"
-                hint="Compare each food with the top food"
+                hint="Show the share of each food"
                 checked={showBars}
                 onChange={(v) => setPref({ showBars: v })}
               />
               <ToggleRow
-                label="Time & portion"
-                hint="Show the hour and serving"
-                checked={showDetails}
-                onChange={(v) => setPref({ showDetails: v })}
+                label="Serving"
+                hint="Show the amount you ate"
+                checked={showPortion}
+                onChange={(v) => setPref({ showPortion: v })}
+              />
+              <ToggleRow
+                label="Time"
+                hint="Show the hour of each food"
+                checked={showTime}
+                onChange={(v) => setPref({ showTime: v })}
               />
               <ToggleRow
                 label="Combine repeated foods"
@@ -224,12 +235,17 @@ export function NutrientBreakdownSheet({
               <div className="divide-y divide-white/[0.06]">
                 {rows.map(({ id, entry, value, grams, count }, idx) => {
                   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-                  const barPct = maxVal > 0 ? Math.round((value / maxVal) * 100) : 0;
-                  const showGrams =
-                    entry.grams > 0 && !entry.servingLabel.includes(`${entry.grams}g`);
+                  const details = [
+                    // A combined row has no single hour
+                    showTime && count === 1 && formatHour(entry.hour),
+                    showPortion &&
+                      (count > 1
+                        ? grams > 0 && `${Math.round(grams)}g`
+                        : portionText(entry.servingLabel, entry.grams)),
+                  ].filter((t): t is string => Boolean(t));
 
                   return (
-                    <div key={id} className={`space-y-2 ${showBars || showDetails ? 'py-3' : 'py-2.5'}`}>
+                    <div key={id} className={`space-y-2 ${showBars || details.length > 0 ? 'py-3' : 'py-2.5'}`}>
                       <div className="grid grid-cols-[1fr_84px_68px] items-center">
                         <div className="flex min-w-0 items-start gap-2.5 px-3.5">
                           {showRank && (
@@ -251,21 +267,10 @@ export function NutrientBreakdownSheet({
                                 </span>
                               )}
                             </div>
-                            {showDetails && (
-                            <div className="tabular mt-0.5 text-[0.7rem] text-zinc-400">
-                              {count > 1 ? (
-                                grams > 0 ? (
-                                  <span>{Math.round(grams)}g</span>
-                                ) : null
-                              ) : (
-                                <>
-                                  {formatHour(entry.hour)}
-                                  <span className="mx-1.5 text-zinc-500">·</span>
-                                  {entry.servingLabel}
-                                  {showGrams ? ` (${entry.grams}g)` : ''}
-                                </>
-                              )}
-                            </div>
+                            {details.length > 0 && (
+                              <div className="tabular mt-0.5 truncate text-[0.7rem] text-zinc-400">
+                                {renderMiddotText(details.join(' · '), 'text-zinc-500')}
+                              </div>
                             )}
                           </div>
                         </div>
@@ -285,15 +290,10 @@ export function NutrientBreakdownSheet({
                         </div>
                       </div>
 
-                      {/* Relative contribution bar */}
+                      {/* The same share as the percentage above it */}
                       {showBars && (
                         <div className="px-3.5">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
-                            <div
-                              className="h-full rounded-full"
-                              style={{ width: `${barPct}%`, backgroundColor: activeNutrient.color }}
-                            />
-                          </div>
+                          <ProgressTrack value={value} target={total} color={activeNutrient.color} />
                         </div>
                       )}
                     </div>
