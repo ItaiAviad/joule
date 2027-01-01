@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { haptics } from '@/core/haptics';
 import { flingExit, smoothVelocity } from '@/core/motion';
+import { closeKeyboard, keyboardInset } from '@/native';
+import { glideFrom } from '@/hooks/glide';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { renderMiddotText } from './MiddotText';
 
@@ -116,18 +118,8 @@ export function BottomSheet({
 
   const dismissFocusAndKeyboard = () => {
     const run = () => {
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && active !== document.body) {
-        active.blur();
-      }
-      const container = containerRef.current;
-      if (container) {
-        container.querySelectorAll<HTMLElement>('input, textarea, select').forEach((el) => {
-          if (document.activeElement === el) el.blur();
-        });
-      }
+      closeKeyboard();
       window.getSelection()?.removeAllRanges();
-      (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
     };
     run();
     window.setTimeout(run, 0);
@@ -177,8 +169,14 @@ export function BottomSheet({
           window.getSelection()?.removeAllRanges();
         }
         keyboardPx = 0;
+        const scrolled = scrollEl.scrollTop;
         sheetEl.style.height = '';
         scrollEl.style.removeProperty('--sheet-kb-pad');
+        // The room for the keyboard is gone: what was scrolled into it glides back instead of jumping
+        const moved = scrolled - scrollEl.scrollTop;
+        if (moved > 1) {
+          for (const el of scrollEl.children) glideFrom(el, `translate3d(0, ${-moved}px, 0)`);
+        }
         return;
       }
       keyboardPx = px;
@@ -197,14 +195,12 @@ export function BottomSheet({
       }, 40);
     };
 
-    const currentInset = () =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset')) || 0;
     const onKb = (e: Event) => onKeyboard((e as CustomEvent<number>).detail ?? 0);
     const onFocusIn = () => {
-      const px = currentInset();
+      const px = keyboardInset();
       if (px > 0) onKeyboard(px);
     };
-    sheetRef.current?.style.setProperty('--sheet-kb', `${currentInset()}px`);
+    sheetRef.current?.style.setProperty('--sheet-kb', `${keyboardInset()}px`);
     window.addEventListener('joule-keyboard', onKb);
     const scrollEl = scrollRef.current;
     scrollEl?.addEventListener('focusin', onFocusIn);

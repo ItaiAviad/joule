@@ -220,7 +220,7 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                   haptics.tap();
                   setSelectedDate(today);
                 }}
-                className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-[#9D7BFF] active:scale-95 hover:text-white ${
+                className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-accent-soft active:scale-95 hover:text-white ${
                   isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
@@ -344,7 +344,7 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                     >
                       <span
                         className={`text-[0.7rem] leading-none font-medium ${
-                          selected ? 'text-white' : isCurrentDay ? 'text-[#9D7BFF]' : 'text-zinc-500'
+                          selected ? 'text-white' : isCurrentDay ? 'text-accent-soft' : 'text-zinc-500'
                         }`}
                       >
                         {d.letter}

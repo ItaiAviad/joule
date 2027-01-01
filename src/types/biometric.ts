@@ -67,8 +67,9 @@ export interface UserProfile {
   showHourTotals?: boolean;
   /** Enable swipe-to-reveal Copy / Delete on Log rows (default true) */
   logRowSwipeActions?: boolean;
-  /** Display options for the nutrient contributor (Food / Amount / Share) table */
-  breakdownTablePrefs?: BreakdownTablePrefs;
+  breakdownPrefs?: BreakdownPrefs;
+  /** The nutrients of a food popup are open (default true) */
+  foodNutrientsOpen?: boolean;
   /** Preferred body weight display & input unit (default 'kg') */
   weightUnit?: BodyWeightUnitId;
   /** Global measurement system (default 'metric') */
@@ -83,17 +84,16 @@ export interface UserProfile {
   };
 }
 
-export interface BreakdownTablePrefs {
-  /** Show 1, 2, 3... ranking numbers (default false) */
-  showRank?: boolean;
-  /** Show each food's share as a bar under its row (default true) */
-  showBars?: boolean;
-  /** Show the hour under each food name (default false) */
-  showTime?: boolean;
-  /** Show the serving under each food name (default true) */
-  showPortion?: boolean;
-  /** Merge repeated foods into one row when ranking (default true) */
-  groupRepeats?: boolean;
+/** The table of foods in a nutrient popup. Only `combine` is on by default. */
+export interface BreakdownPrefs {
+  /** One row for a food that was logged many times */
+  combine?: boolean;
+  /** Percent column */
+  share?: boolean;
+  bars?: boolean;
+  portion?: boolean;
+  time?: boolean;
+  rank?: boolean;
 }
 
 export type PlusButtonAction = 'log_food' | 'weigh_in' | 'quick_add' | 'barcode' | 'none';

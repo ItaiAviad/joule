@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, SlidersHorizontal } from 'lucide-react';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
+import { native } from '@/native';
 import { handleBackStack } from '@/core/backStack';
 import { currentTimeSlot } from '@/core/dates';
 import { afterSheetExit } from '@/core/motion';
-import { buildLogEntry, entriesToIngredients } from '@/core/portions';
+import { entriesToIngredients, lastPortionsByFood, resolveQuickPortion } from '@/core/portions';
 import { foodOfEntry } from '@/providers/registry';
-import { hideToast, showToast, showUndo } from '@/store/useToast';
+import { logFood } from '@/store/logActions';
+import { hideToast, showToast } from '@/store/useToast';
 import { Toast } from '@/components/ui/Toast';
 import type { RecipeDraft } from '@/components/recipes/RecipeEditorSheet';
 import { resolveNavTabs, startTab } from '@/types/navigation';
@@ -16,7 +18,6 @@ import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
 // The start page is part of the first file: it needs no second request
 import { HourlyTimeline } from '@/components/log/HourlyTimeline';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
-import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { PlusButtonAction, WeightEntry } from '@/types/biometric';
 import type { FoodItem, FoodLogEntry, LastPortion } from '@/types/nutrition';
 
@@ -118,7 +119,6 @@ export function App() {
   const [weighInEntry, setWeighInEntry] = useState<WeightEntry | null>(null);
   const [weighInResetKey, setWeighInResetKey] = useState(0);
   const [settingsResetTick, setSettingsResetTick] = useState(0);
-  const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [recipeDraft, setRecipeDraft] = useState<RecipeDraft | null>(null);
   const [prewarmReady, setPrewarmReady] = useState(false);
 
@@ -134,8 +134,7 @@ export function App() {
     let raf2 = 0;
     raf1 = window.requestAnimationFrame(() => {
       raf2 = window.requestAnimationFrame(() => {
-        const bridge = (window as Window & { JouleAndroid?: { notifyReady?: () => void } }).JouleAndroid;
-        bridge?.notifyReady?.();
+        native()?.notifyReady?.();
       });
     });
     const timer = window.setTimeout(() => {
@@ -180,7 +179,6 @@ export function App() {
   useEffect(() => {
     const win = window as Window & {
       __jouleShortcut?: (action: string) => void;
-      JouleAndroid?: { consumePendingShortcut?: () => string | null };
     };
     const runShortcut = (action: string) => {
       if (action === 'add-food') {
@@ -200,7 +198,7 @@ export function App() {
       }
     };
     win.__jouleShortcut = runShortcut;
-    const pending = win.JouleAndroid?.consumePendingShortcut?.();
+    const pending = native()?.consumePendingShortcut?.();
     if (pending) {
       runShortcut(pending);
     }
@@ -229,11 +227,10 @@ export function App() {
       return false;
     }
     if (tabHistoryRef.current.length > 0) {
-      const prev = tabHistoryRef.current.pop()!;
-      navigateTab(prev, false);
+      slideTo(tabHistoryRef.current.pop()!, false);
       return true;
     }
-    navigateTab(home, false);
+    slideTo(home, false);
     return true;
   };
 
@@ -258,14 +255,10 @@ export function App() {
     Boolean(recipeDraft) ||
     quickWeighInOpen;
 
-  const activeTabIndex = orderedTabs.indexOf(activeTab);
-  const prevTab = activeTabIndex > 0 ? (orderedTabs[activeTabIndex - 1] ?? null) : null;
-  const nextTab = activeTabIndex >= 0 ? (orderedTabs[activeTabIndex + 1] ?? null) : null;
-  const { mainRef, trackRef } = useTabSwipe({
-    ready: hydrated,
+  const { mainRef, trackRef, prevTab, nextTab, slideTo } = useTabSwipe({
+    ready: hydrated && prewarmReady,
     activeTab,
-    prevTab,
-    nextTab,
+    tabs: orderedTabs,
     disabled: anySheetOpen || editingNav,
     onPending: setPendingTab,
     onNavigate: navigateTab,
@@ -291,24 +284,14 @@ export function App() {
     setCustomFoodOpen(true);
   };
 
-  /** Swipe-right quick log. It has no confirm step, so it is the only log action with a toast and Undo. */
+  /** Log without a portion step: a swipe in the food list, or "Log" in the food form */
   const quickLogFood = (food: FoodItem, portion: LastPortion) => {
-    const store = useAppStore.getState();
     const slot = currentTimeSlot();
-    const entry = buildLogEntry(food, portion, {
-      date: store.selectedDate,
+    logFood(food, portion, {
+      date: useAppStore.getState().selectedDate,
       hour: logHour ?? slot.hour,
       minute: logHour !== undefined && logHour !== slot.hour ? 0 : slot.minute,
     });
-    void store.addFoodLog(entry);
-    void store.cacheFood(food);
-    void store.rememberPortion(food.id, portion);
-    showUndo('Logged', () => void store.deleteFoodLogs([entry.id]));
-  };
-
-  const openNutrients = (focus: TrackableNutrientKey | null = null) => {
-    setFocusNutrient(focus);
-    setNutrientsOpen(true);
   };
 
   const createRecipeFrom = (entries: FoodLogEntry[]) => {
@@ -375,7 +358,7 @@ export function App() {
       return (
         <HourlyTimeline
           active={activeTab === 'log'}
-          onOpenNutrients={() => openNutrients()}
+          onOpenNutrients={() => setNutrientsOpen(true)}
           onCreateRecipe={createRecipeFrom}
           onAddAtHour={(h) => {
             setLogHour(h);
@@ -402,7 +385,7 @@ export function App() {
       <SettingsView
         active={activeTab === 'settings'}
         resetKey={settingsResetTick}
-        onNavigateTab={navigateTab}
+        onNavigateTab={slideTo}
         onEditNav={() => setEditingNav((v) => !v)}
       />
     );
@@ -433,14 +416,14 @@ export function App() {
                 key={prevTab}
                 data-page={prevTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-[var(--neighbor-top,0px)] right-[calc(100%+48px)] w-full overflow-x-clip"
+                className="pointer-events-none absolute top-0 right-[calc(100%+48px)] w-full overflow-x-clip"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 <Suspense fallback={null}>{renderTab(prevTab)}</Suspense>
               </div>
             )}
 
-            <div key={activeTab} data-page={activeTab} className="w-full">
+            <div key={activeTab} data-page={activeTab} data-active className="w-full">
               <Suspense fallback={null}>{renderTab(activeTab)}</Suspense>
             </div>
 
@@ -449,7 +432,7 @@ export function App() {
                 key={nextTab}
                 data-page={nextTab}
                 aria-hidden="true"
-                className="pointer-events-none absolute top-[var(--neighbor-top,0px)] left-[calc(100%+48px)] w-full overflow-x-clip"
+                className="pointer-events-none absolute top-0 left-[calc(100%+48px)] w-full overflow-x-clip"
                 style={{ contain: 'layout style', transform: 'translateZ(0)' }}
               >
                 <Suspense fallback={null}>{renderTab(nextTab)}</Suspense>
@@ -461,7 +444,7 @@ export function App() {
         <BottomNav
           activeTab={pendingTab ?? activeTab}
           editing={editingNav}
-          onSelectTab={navigateTab}
+          onSelectTab={slideTo}
           onDoneEditing={() => setEditingNav(false)}
           onPlusAction={handlePlusAction}
         />
@@ -562,8 +545,11 @@ export function App() {
             onSaveAndLog={(food) => {
               setCustomFoodOpen(false);
               setEditingFood(null);
-              setPortionReturnToSearch(searchOpen);
-              setSelectedFood(food);
+              setSelectedFood(null);
+              closeSearch();
+              const { foodLogs, lastPortions } = useAppStore.getState();
+              const portion = resolveQuickPortion(food, lastPortionsByFood(foodLogs, lastPortions)[food.id]);
+              afterSheetExit(() => quickLogFood(food, portion));
             }}
           />
         )}
@@ -586,7 +572,6 @@ export function App() {
         {(prewarmReady || nutrientsOpen) && (
           <NutrientsSheet
             open={nutrientsOpen}
-            focus={focusNutrient}
             onClose={() => setNutrientsOpen(false)}
           />
         )}

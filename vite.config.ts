@@ -48,6 +48,8 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // Few file watchers: a full IDE can already use most of the system's limit
+  server: { watch: { usePolling: true, interval: 600, ignored: [/\/(android|dist|public|docs|worker|\.claude)(\/|$)/] } },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

@@ -19,9 +19,10 @@ interface FoodRowProps {
 }
 
 const { accents } = APP_CONFIG.theme;
-const BADGES: Partial<Record<FoodItem['source'], { text: string; cls: string }>> = {
-  recipe: { text: 'Recipe', cls: 'bg-violet-500/20 text-violet-300' },
-  custom: { text: 'Custom', cls: 'bg-emerald-500/20 text-emerald-300' },
+/** The user's own foods have a colored name; the same colors mark the groups in My Foods */
+const NAME_COLOR: Partial<Record<FoodItem['source'], string>> = {
+  recipe: 'text-accent-pale',
+  custom: 'text-emerald-200',
 };
 
 function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
@@ -30,7 +31,6 @@ function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
   const quick = resolveQuickPortion(food, last);
   const shown = last || own ? quick : null;
   const n = shown ? scaleNutrients(food.per100g, shown.grams) : food.per100g;
-  const badge = BADGES[food.source];
 
   const row = (
     <button
@@ -42,15 +42,8 @@ function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
       className="glass-tile flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left active:brightness-110"
     >
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span dir="auto" className="truncate text-sm font-medium text-white">
-            {food.name}
-          </span>
-          {badge && (
-            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[0.65rem] font-medium uppercase ${badge.cls}`}>
-              {badge.text}
-            </span>
-          )}
+        <div dir="auto" className={`truncate text-sm font-medium ${NAME_COLOR[food.source] ?? 'text-white'}`}>
+          {food.name}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-zinc-500">
           <span dir="auto" className={`tabular shrink-0 ${shown ? 'text-zinc-300' : ''}`}>

@@ -4,7 +4,7 @@ import { DEFAULT_PROFILE, DEFAULT_TARGETS, type StorageAdapter } from '@/storage
 import { toDateKey } from '@/core/dates';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { foodKey, selectCacheEvictions } from '@/core/foodDb';
-import { archiveTargets, targetsOn } from '@/core/targets';
+import { archiveTargets, setTargetsOn, targetsOn } from '@/core/targets';
 import { APP_CONFIG } from '@/config/app';
 import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, PastTargets, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
@@ -39,9 +39,9 @@ interface AppState {
   setSelectedDate: (date: string) => void;
 
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
-  updateTargets: (targets: DailyTargets) => Promise<void>;
+  /** From today on; for a `date` before today, only that day */
+  updateTargets: (targets: DailyTargets, date?: string) => Promise<void>;
 
-  addFoodLog: (entry: FoodLogEntry) => Promise<void>;
   /** Add entries, or replace those with the same id. UI code uses `logActions`, which offers Undo. */
   putFoodLogs: (entries: FoodLogEntry[]) => Promise<void>;
   deleteFoodLogs: (ids: string[]) => Promise<void>;
@@ -177,14 +177,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     await (await getStorageAdapter()).saveProfile(next);
   },
 
-  async updateTargets(targets) {
-    const pastTargets = archiveTargets(toDateKey(), get().targets, get().pastTargets);
-    set({ targets, pastTargets });
+  async updateTargets(targets, date = toDateKey()) {
+    const { targets: current, pastTargets: past } = get();
+    const today = toDateKey();
+    const next =
+      date < today
+        ? { targets: current, pastTargets: setTargetsOn(date, targets, current, past) }
+        : { targets, pastTargets: archiveTargets(today, current, past) };
+    set(next);
     writeBootCache();
-    await (await getStorageAdapter()).saveTargets(targets, pastTargets);
+    await (await getStorageAdapter()).saveTargets(next.targets, next.pastTargets);
   },
-
-  addFoodLog: (entry) => get().putFoodLogs([entry]),
 
   async putFoodLogs(entries) {
     const ids = new Set(entries.map((e) => e.id));

@@ -178,7 +178,7 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
                           </span>
                         </div>
                         <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
-                          {portionText(entry.servingLabel, 0)}
+                          {portionText(entry.servingLabel, entry.grams)}
                         </span>
                       </div>
                       <MacroLine nutrients={entry.nutrients} format={displayAmount} />

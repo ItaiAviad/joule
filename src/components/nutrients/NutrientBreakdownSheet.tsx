@@ -2,20 +2,19 @@ import { useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { nutrientTint } from '@/components/ui/MacroTiles';
-import { IconButton } from '@/components/ui/IconButton';
 import { renderMiddotText } from '@/components/ui/MiddotText';
 import { ProgressTrack } from '@/components/ui/ProgressTrack';
-import { Segmented } from '@/components/ui/Segmented';
 import { StatTile } from '@/components/ui/StatTile';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
-import { useStorePick } from '@/store/useAppStore';
-import type { BreakdownTablePrefs } from '@/types/biometric';
-import { portionText } from '@/core/portions';
+import { useDayTargets, useStorePick } from '@/store/useAppStore';
+import type { BreakdownPrefs } from '@/types/biometric';
 import { preciseAmount } from '@/core/nutrition';
-import { formatHour, toDateKey } from '@/core/dates';
+import { formatHour } from '@/core/dates';
 import { macroCalories } from '@/core/targets';
 import { haptics } from '@/core/haptics';
+import { LoggedFoodSheet } from './LoggedFoodSheet';
+import { groupFoods, type FoodGroup } from './foodGroups';
 import { nutrientInfo } from './nutrientInfo';
 import { TargetField } from './TargetField';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
@@ -26,280 +25,187 @@ interface NutrientBreakdownSheetProps {
   onClose: () => void;
 }
 
-type SortMode = 'highest' | 'lowest' | 'time';
+const PREFS: { key: keyof BreakdownPrefs; label: string }[] = [
+  { key: 'combine', label: 'Combine repeated foods' },
+  { key: 'share', label: 'Share of the total' },
+  { key: 'bars', label: 'Share bars' },
+  { key: 'portion', label: 'Serving' },
+  { key: 'time', label: 'Time' },
+  { key: 'rank', label: 'Ranking numbers' },
+];
 
-const SORT_OPTIONS = [
-  { id: 'highest', label: 'Highest' },
-  { id: 'lowest', label: 'Lowest' },
-  { id: 'time', label: 'Time' },
-] as const;
-
-export function NutrientBreakdownSheet({
-  nutrient,
-  dayLogs,
-  onClose,
-}: NutrientBreakdownSheetProps) {
+/** A nutrient of the day: its total and target, then the foods it comes from, highest first. */
+export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientBreakdownSheetProps) {
   // Keeps its content while it slides away
   const lastKey = useRef<keyof NutrientProfile | null>(null);
   if (nutrient) lastKey.current = nutrient;
-  const activeKey = nutrient ?? lastKey.current;
-  const activeNutrient = activeKey && nutrientInfo(activeKey);
+  const key = nutrient ?? lastKey.current;
 
-  const { profile, updateProfile, targets, updateTargets, selectedDate } = useStorePick(
+  const { profile, updateProfile, updateTargets, selectedDate } = useStorePick(
     'profile',
     'updateProfile',
-    'targets',
     'updateTargets',
     'selectedDate'
   );
-  const [sortMode, setSortMode] = useState<SortMode>('highest');
-  const [showZeroItems, setShowZeroItems] = useState(false);
+  const targets = useDayTargets();
+  const [showZeros, setShowZeros] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
+  const [openFood, setOpenFood] = useState<FoodGroup | null>(null);
 
   useOnSheetClosed(Boolean(nutrient), () => {
     setShowPrefs(false);
-    setShowZeroItems(false);
+    setShowZeros(false);
   });
 
-  // Table display preferences (persisted with the profile)
-  const prefs = profile.breakdownTablePrefs ?? {};
-  const showRank = prefs.showRank === true;
-  const showBars = prefs.showBars !== false;
-  const showTime = prefs.showTime === true;
-  const showPortion = prefs.showPortion !== false;
-  const groupRepeats = prefs.groupRepeats !== false;
-  const setPref = (patch: BreakdownTablePrefs) =>
-    void updateProfile({ breakdownTablePrefs: { ...prefs, ...patch } });
-
-  const { total, rows, zeroCount } = useMemo(() => {
-    if (!activeKey) return { total: 0, rows: [], zeroCount: 0 };
-
-    const raw = dayLogs.map((entry) => ({
-      id: entry.id,
-      entry,
-      value: Number(entry.nutrients[activeKey] ?? 0),
-      grams: entry.grams,
-      count: 1,
+  const prefs: BreakdownPrefs = { combine: true, ...profile.breakdownPrefs };
+  const { total, rows, zeros } = useMemo(() => {
+    const groups = groupFoods(dayLogs, prefs.combine).map((group) => ({
+      group,
+      value: key ? Number(group.nutrients[key] ?? 0) : 0,
     }));
+    return {
+      total: groups.reduce((sum, r) => sum + r.value, 0),
+      rows: groups.filter((r) => showZeros || r.value > 0).sort((a, b) => b.value - a.value),
+      zeros: groups.filter((r) => r.value <= 0).length,
+    };
+  }, [key, dayLogs, showZeros, prefs.combine]);
 
-    const sum = raw.reduce((acc, item) => acc + item.value, 0);
-
-    // Group identical foods in ranking modes (Highest / Lowest); keep chronological entries in Time mode
-    let items = raw;
-    if (sortMode !== 'time' && groupRepeats) {
-      const grouped = new Map<string, (typeof raw)[number]>();
-      for (const item of raw) {
-        const key = `${item.entry.foodId}::${item.entry.foodName}`;
-        const existing = grouped.get(key);
-        if (existing) {
-          existing.value += item.value;
-          existing.grams += item.grams;
-          existing.count += 1;
-        } else {
-          grouped.set(key, { ...item, id: key });
-        }
-      }
-      items = Array.from(grouped.values());
-    }
-
-    const zeros = items.filter((m) => m.value <= 0).length;
-    const filtered = showZeroItems ? items : items.filter((m) => m.value > 0);
-
-    const sorted = [...filtered].sort((a, b) => {
-      if (sortMode === 'highest') return b.value - a.value;
-      if (sortMode === 'lowest') return a.value - b.value;
-      return a.entry.hour - b.entry.hour || a.entry.minute - b.entry.minute;
-    });
-
-    return { total: sum, rows: sorted, zeroCount: zeros };
-  }, [activeKey, dayLogs, sortMode, showZeroItems, groupRepeats]);
+  const info = key && nutrientInfo(key);
 
   return (
-    <BottomSheet
-      open={Boolean(nutrient)}
-      onClose={onClose}
-      size="tall"
-      expandable
-    >
-      {activeKey && activeNutrient && (
-        <div className="space-y-4 pb-2">
-          <div className={`${nutrientTint(activeKey)} grid grid-cols-2 divide-x divide-white/[0.07] rounded-2xl`}>
-            <StatTile label={activeNutrient.label} value={preciseAmount(total)} unit={activeNutrient.unit} />
-            <TargetField key={activeKey} nutrient={activeKey} total={total} />
-          </div>
-
-          {activeKey === 'calories' && selectedDate >= toDateKey() && targets.calories !== macroCalories(targets) && (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                void updateTargets({ ...targets, calories: macroCalories(targets) });
-              }}
-              className="glass-btn tabular h-10 w-full rounded-xl text-xs font-medium text-zinc-200 active:scale-[0.98]"
-            >
-              Use {macroCalories(targets).toLocaleString()} kcal from macros
-            </button>
-          )}
-
-          <div className="flex gap-2">
-            <Segmented
-              label="Sort foods"
-              options={SORT_OPTIONS}
-              value={sortMode}
-              onChange={setSortMode}
-              className="min-w-0 flex-1"
-            />
-            <IconButton
-              icon={<SlidersHorizontal className="h-4 w-4" />}
-              label="Table preferences"
-              size="lg"
-              active={showPrefs}
-              onClick={() => {
-                haptics.tap();
-                setShowPrefs((v) => !v);
-              }}
-            />
-          </div>
-
-          {/* Table display preferences */}
-          {showPrefs && (
-            <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
-              <ToggleRow
-                label="Ranking numbers"
-                hint="Show the rank of each food"
-                checked={showRank}
-                onChange={(v) => setPref({ showRank: v })}
-              />
-              <ToggleRow
-                label="Contribution bars"
-                hint="Show the share of each food"
-                checked={showBars}
-                onChange={(v) => setPref({ showBars: v })}
-              />
-              <ToggleRow
-                label="Serving"
-                hint="Show the amount you ate"
-                checked={showPortion}
-                onChange={(v) => setPref({ showPortion: v })}
-              />
-              <ToggleRow
-                label="Time"
-                hint="Show the hour of each food"
-                checked={showTime}
-                onChange={(v) => setPref({ showTime: v })}
-              />
-              <ToggleRow
-                label="Combine repeated foods"
-                hint="Show one row for each food"
-                checked={groupRepeats}
-                onChange={(v) => setPref({ groupRepeats: v })}
-              />
+    <>
+      <BottomSheet open={Boolean(nutrient)} onClose={onClose} size="tall" expandable>
+        {key && info && (
+          <div className="space-y-4 pb-2">
+            <div className={`${nutrientTint(key)} grid grid-cols-2 divide-x divide-white/[0.07] rounded-2xl`}>
+              <StatTile label={info.label} value={preciseAmount(total)} unit={info.unit} />
+              <TargetField key={`${key}-${selectedDate}`} nutrient={key} total={total} />
             </div>
-          )}
 
-          {/* Contributor Table */}
-          {rows.length === 0 ? (
-            <div className="glass-tile rounded-2xl px-4 py-8 text-center text-xs text-zinc-400">
-              No {activeNutrient.label.toLowerCase()} logged
-            </div>
-          ) : (
+            {key === 'calories' && targets.calories !== macroCalories(targets) && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  void updateTargets({ ...targets, calories: macroCalories(targets) }, selectedDate);
+                }}
+                className="glass-btn tabular h-10 w-full rounded-xl text-xs font-medium text-zinc-200 active:scale-[0.98]"
+              >
+                Use {macroCalories(targets).toLocaleString()} kcal from macros
+              </button>
+            )}
+
             <div className="glass-tile overflow-hidden rounded-2xl">
-              {/* Table header */}
-              <div className="grid grid-cols-[1fr_84px_68px] border-b border-white/[0.07] bg-white/[0.03] text-[0.68rem] font-semibold tracking-wider text-zinc-400 uppercase">
-                <span className="px-3.5 py-2.5">Food</span>
-                <span className="px-2 py-2.5 text-right">Amount</span>
-                <span className="py-2.5 pr-4 pl-1.5 text-right">Share</span>
-              </div>
+              {/* The table header opens the table preferences */}
+              <button
+                type="button"
+                aria-label="Table preferences"
+                aria-expanded={showPrefs}
+                onClick={() => {
+                  haptics.tap();
+                  setShowPrefs((v) => !v);
+                }}
+                className="flex w-full items-center bg-white/[0.03] px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-400 uppercase active:bg-white/[0.07]"
+              >
+                <span className="flex flex-1 items-center gap-1.5">
+                  Food
+                  <SlidersHorizontal className={`h-3 w-3 ${showPrefs ? 'text-accent-soft' : 'text-zinc-600'}`} />
+                </span>
+                <span>Amount</span>
+                {prefs.share && <span className="w-12 text-right">Share</span>}
+              </button>
 
-              <div className="divide-y divide-white/[0.06]">
-                {rows.map(({ id, entry, value, grams, count }, idx) => {
-                  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-                  const details = [
-                    // A combined row has no single hour
-                    showTime && count === 1 && formatHour(entry.hour),
-                    showPortion &&
-                      (count > 1
-                        ? grams > 0 && `${Math.round(grams)}g`
-                        : portionText(entry.servingLabel, entry.grams)),
-                  ].filter((t): t is string => Boolean(t));
+              {showPrefs && (
+                <div className="animate-reveal divide-y divide-white/[0.06] border-t border-white/[0.07] bg-black/15">
+                  {PREFS.map((p) => (
+                    <ToggleRow
+                      key={p.key}
+                      label={p.label}
+                      checked={Boolean(prefs[p.key])}
+                      onChange={(on) => void updateProfile({ breakdownPrefs: { ...prefs, [p.key]: on } })}
+                    />
+                  ))}
+                </div>
+              )}
 
+              <div className="divide-y divide-white/[0.06] border-t border-white/[0.07]">
+                {rows.length === 0 && (
+                  <p className="px-4 py-8 text-center text-xs text-zinc-400">No {info.label.toLowerCase()} logged</p>
+                )}
+                {rows.map(({ group, value }, i) => {
+                  const details = [prefs.time && group.hours.map(formatHour).join(', '), prefs.portion && group.portion];
+                  const detail = details.filter(Boolean).join(' · ');
                   return (
-                    <div key={id} className={`space-y-2 ${showBars || details.length > 0 ? 'py-3' : 'py-2.5'}`}>
-                      <div className="grid grid-cols-[1fr_84px_68px] items-center">
-                        <div className="flex min-w-0 items-start gap-2.5 px-3.5">
-                          {showRank && (
-                            <span className="tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[0.68rem] font-semibold text-zinc-400">
-                              {idx + 1}
+                    <button
+                      key={group.id}
+                      type="button"
+                      onClick={() => {
+                        haptics.tap();
+                        setOpenFood(group);
+                      }}
+                      className="block w-full px-3.5 py-2.5 text-left active:bg-white/[0.04]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {prefs.rank && (
+                          <span className="tabular w-4 shrink-0 text-center text-[0.7rem] font-semibold text-zinc-500">
+                            {i + 1}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 text-[0.82rem] leading-snug font-medium break-words text-white">
+                            <bdi>{group.name}</bdi>
+                            {group.entries.length > 1 && (
+                              <span className="tabular text-zinc-500"> {group.entries.length}×</span>
+                            )}
+                          </span>
+                          {detail && (
+                            <span className="tabular mt-0.5 block text-[0.7rem] text-zinc-400">
+                              {renderMiddotText(detail, 'text-zinc-500')}
                             </span>
                           )}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                dir="auto"
-                                className="truncate text-xs font-medium text-white"
-                              >
-                                {entry.foodName}
-                              </span>
-                              {count > 1 && (
-                                <span className="tabular glass-pill-violet shrink-0 rounded-md px-1.5 py-0.5 text-[0.66rem] leading-none font-semibold">
-                                  {count}×
-                                </span>
-                              )}
-                            </div>
-                            {details.length > 0 && (
-                              <div className="tabular mt-0.5 truncate text-[0.7rem] text-zinc-400">
-                                {renderMiddotText(details.join(' · '), 'text-zinc-500')}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="tabular px-2 py-1 text-right text-xs font-semibold text-white">
+                        </span>
+                        <span className="tabular shrink-0 text-[0.82rem] font-semibold text-white">
                           {preciseAmount(value)}
-                          <span className="ml-0.5 text-[0.68rem] font-normal text-zinc-400">
-                            {activeNutrient.unit}
+                          <span className="ml-0.5 text-[0.68rem] font-normal text-zinc-400">{info.unit}</span>
+                        </span>
+                        {prefs.share && (
+                          <span
+                            className="tabular -ml-2.5 w-12 shrink-0 text-right text-xs font-semibold"
+                            style={{ color: value > 0 ? info.color : '#71717a' }}
+                          >
+                            {total > 0 ? Math.round((value / total) * 100) : 0}%
                           </span>
-                        </div>
-
-                        <div
-                          className="tabular py-1 pr-4 pl-1.5 text-right text-xs font-semibold"
-                          style={{ color: value > 0 ? activeNutrient.color : '#71717a' }}
-                        >
-                          {pct}%
-                        </div>
-                      </div>
-
-                      {/* The same share as the percentage above it */}
-                      {showBars && (
-                        <div className="px-3.5">
-                          <ProgressTrack value={value} target={total} color={activeNutrient.color} />
-                        </div>
+                        )}
+                      </span>
+                      {prefs.bars && (
+                        <span className="mt-2 block">
+                          <ProgressTrack value={value} target={total} color={info.color} />
+                        </span>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
-          )}
 
-          {zeroCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
-                setShowZeroItems((v) => !v);
-              }}
-              className={`mx-auto block h-9 rounded-xl px-3 text-xs font-medium active:scale-95 ${
-                showZeroItems
-                  ? 'glass-pill-violet text-accent-light'
-                  : 'glass-btn text-zinc-300 hover:text-white'
-              }`}
-            >
-              {showZeroItems ? 'Hide zeros' : `Show ${zeroCount} with 0 ${activeNutrient.unit}`}
-            </button>
-          )}
-        </div>
-      )}
-    </BottomSheet>
+            {zeros > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setShowZeros((v) => !v);
+                }}
+                className={`mx-auto block h-9 rounded-xl px-3 text-xs font-medium active:scale-95 ${
+                  showZeros ? 'glass-pill-violet' : 'glass-btn text-zinc-300'
+                }`}
+              >
+                {showZeros ? 'Hide zeros' : `Show ${zeros} with 0 ${info.unit}`}
+              </button>
+            )}
+          </div>
+        )}
+      </BottomSheet>
+      <LoggedFoodSheet food={openFood} onClose={() => setOpenFood(null)} />
+    </>
   );
 }

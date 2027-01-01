@@ -11,8 +11,6 @@ export const APP_CONFIG = {
     border: 'rgba(255, 255, 255, 0.11)',
     borderStrong: 'rgba(255, 255, 255, 0.2)',
     accents: {
-      primary: '#7C6CF6',     // Vibrant MacroFactor indigo-violet
-      interactive: '#7C6CF6',
       calories: '#5EA2FF',    // Clear blue; macros follow the MacroFactor-style red / green / yellow scheme
       protein: '#FF7D6E',     // Warm coral red
       carbs: '#3DDC97',       // Fresh green

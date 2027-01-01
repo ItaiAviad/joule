@@ -1,8 +1,6 @@
 const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const BASE_MS = 260;
-
-/** Longer ways take a little longer. Parts that move in one change must share one duration. */
-export const glideMs = (distance: number) => Math.min(380, Math.max(BASE_MS, 220 + Math.abs(distance) * 0.7));
+/** Everything that moves in one change shares this duration, or the parts drift against each other */
+const GLIDE_MS = 280;
 
 const running = new WeakMap<Element, Animation>();
 
@@ -15,15 +13,23 @@ export function glidingMatrix(el: Element): DOMMatrix | null {
  * The layout already changed: show the element at its old place and glide it to the new one.
  * Only a transform moves, so it stays smooth on the phone while the app is busy.
  */
-export function glideFrom(el: Element, transform: string, duration = BASE_MS): void {
+export function glideFrom(el: Element, transform: string): void {
   running.get(el)?.cancel();
-  running.set(el, el.animate([{ transform }, { transform: 'none' }], { duration, easing: EASING }));
+  running.set(el, el.animate([{ transform }, { transform: 'none' }], { duration: GLIDE_MS, easing: EASING }));
+}
+
+/** Where an element will be when it and everything around it stopped gliding */
+export function restingRect(el: Element): { top: number; bottom: number; left: number; right: number; width: number } {
+  const { top, bottom, left, right, width } = el.getBoundingClientRect();
+  let shift = 0;
+  for (let n: Element | null = el; n; n = n.parentElement) shift += glidingMatrix(n)?.m42 ?? 0;
+  return { top: top - shift, bottom: bottom - shift, left, right, width };
 }
 
 /** For an element on a page that glides by `shift`: keeps it at the same place on the screen. */
-export function holdStill(el: Element, shift: number, duration: number): void {
+export function holdStill(el: Element, shift: number): void {
   el.animate([{ transform: 'none' }, { transform: `translate3d(0, ${shift}px, 0)` }], {
-    duration,
+    duration: GLIDE_MS,
     easing: EASING,
     fill: 'forwards',
   });

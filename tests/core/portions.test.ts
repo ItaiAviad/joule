@@ -5,10 +5,10 @@ import {
   entryPer100g,
   lastPortionsByFood,
   makePortion,
-  portionLabel,
   portionText,
   portionUnits,
   resolveQuickPortion,
+  unitName,
 } from '@/core/portions';
 import type { FoodItem } from '@/types/nutrition';
 
@@ -25,18 +25,46 @@ const bread: FoodItem = {
 };
 
 describe('portions', () => {
+  const unit = (key: string) => portionUnits(bread).find((u) => u.key === key)!;
+
   it('formats portion labels', () => {
-    expect(portionLabel(150, { kind: 'standard', id: 'g', label: 'g' })).toBe('150g');
-    expect(portionLabel(2, { kind: 'standard', id: 'tbsp', label: 'tbsp' })).toBe('2 tbsp');
-    expect(portionLabel(1, { kind: 'serving', label: '1 slice (30g)' })).toBe('1 slice (30g)');
-    expect(portionLabel(2, { kind: 'serving', label: '1 slice (30g)' })).toBe('2 × slice (30g)');
-    expect(portionLabel(1.5, { kind: 'serving', label: '1 srv (80g)' })).toBe('1.5 srv (120g)');
-    expect(portionText('1 serving (80g)', 80)).toBe('1 srv (80g)');
+    expect(makePortion(150, unit('std:g')).label).toBe('150g');
+    expect(makePortion(2, unit('std:tbsp')).label).toBe('2 tbsp');
+    expect(makePortion(1, unit('srv:slice')).label).toBe('slice · 30g');
+    expect(makePortion(2, unit('srv:slice')).label).toBe('2 × slice · 60g');
+    expect(unit('srv:slice').label).toBe('slice · 30g');
+    expect(unitName(unit('srv:slice'))).toBe('slice');
+  });
+
+  it.each([
+    ['1 srv (1 portion (30g))', 30, '30g'],
+    ['1 serving (80g)', 80, '80g'],
+    ['2 srv (160g)', 160, '2 × 80g'],
+    ['2 × 80g', 160, '2 × 80g'],
+    ['1.5 × 1 serving (80g)', 120, '1.5 × 80g'],
+    ['1 slice (30g)', 30, 'slice · 30g'],
+    ['2 × slice (30g)', 60, '2 × slice · 60g'],
+    ['2 × slice · 60g', 60, '2 × slice · 60g'],
+    ['2 eggs (110g)', 110, '2 eggs · 110g'],
+    ['2 × 2 eggs (110g)', 220, '2 × 2 eggs · 220g'],
+    ['½ medium (75g)', 75, '½ medium · 75g'],
+    ['1/2 cup (120 ml)', 120, '1/2 cup · 120ml'],
+    ['1 cup (240ml)', 240, 'cup · 240ml'],
+    ['Coffee splash (60ml)', 60, 'Coffee splash · 60ml'],
+    ['פרוסה (30 גרם)', 30, 'פרוסה · 30g'],
+    ['מנה (30 ג׳)', 30, '30g'],
+    ['1 portion', 30, '30g'],
+    ['bar', 45.5, 'bar · 45.5g'],
+    ['150g', 150, '150g'],
+    ['1 tsp', 5, '1 tsp · 5g'],
+    ['Quick', 0, 'Quick'],
+  ])('shortens "%s"', (label, grams, text) => {
+    expect(portionText(label, grams)).toBe(text);
   });
 
   it('prefers the last logged portion, amount and unit', () => {
     const p = resolveQuickPortion(bread, { amount: 2, unitKey: 'srv:slice', grams: 60, label: 'x' });
-    expect(p).toEqual({ amount: 2, unitKey: 'srv:slice', grams: 60, label: '2 × slice (30g)' });
+    expect(p).toEqual({ amount: 2, unitKey: 'srv:slice', grams: 60, label: '2 × slice · 60g' });
     expect(resolveQuickPortion(bread, { amount: 45, unitKey: 'std:g', grams: 45, label: '45g' }).grams).toBe(45);
   });
 
@@ -71,12 +99,11 @@ describe('portions', () => {
     const entry = buildLogEntry(bread, resolveQuickPortion(bread), { date: '2026-12-31', hour: 8, minute: 5 });
     expect(entry.grams).toBe(30);
     expect(entry.nutrients.calories).toBe(75);
-    expect(entry.servingLabel).toBe('1 slice (30g)');
+    expect(entry.servingLabel).toBe('slice · 30g');
     expect(entry.foodId).toBe('seed:bread');
   });
 
   const when = { date: '2026-12-31', hour: 8, minute: 0 };
-  const unit = (key: string) => portionUnits(bread).find((u) => u.key === key)!;
 
   it('offers the measured unit again, not its grams', () => {
     const tsp = buildLogEntry(bread, makePortion(1, unit('std:tsp')), when);

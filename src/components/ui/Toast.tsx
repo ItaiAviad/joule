@@ -27,7 +27,8 @@ export function Toast() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-24 z-[80] grid justify-items-center transition-transform duration-150 ease-out"
-      style={{ transform: 'translate3d(0, calc(-1 * var(--keyboard-inset, 0px)), 0)' }}
+      // 6rem above the bottom for the nav bar, or 0.75rem above an open keyboard
+      style={{ transform: 'translate3d(0, min(0px, calc(5.25rem - var(--keyboard-inset, 0px))), 0)' }}
     >
       {shown.map(({ id, message, action, leaving }) => (
         <div

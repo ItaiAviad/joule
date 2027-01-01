@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
 import { APP_CONFIG } from '@/config/app';
-import { formatCompactDateLabel } from '@/core/dates';
+import { addDays, formatCompactDateLabel, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import type { TrendWeightPoint } from '@/types/biometric';
@@ -14,24 +14,13 @@ const PRESS_MS = 110;
 /** The mark stays this long after the finger lifts, so that a short tap can be read */
 const LINGER_MS = 1500;
 
-type ChartRangeId = '7d' | '14d' | '30d' | 'ytd' | 'all';
-
-const RANGES: { id: ChartRangeId; label: string }[] = [
-  { id: '7d', label: '7D' },
-  { id: '14d', label: '14D' },
-  { id: '30d', label: '30D' },
-  { id: 'ytd', label: 'YTD' },
-  { id: 'all', label: 'ALL' },
+/** Days up to today; 0 is every weigh-in */
+const RANGES = [
+  { id: 7, label: '7D' },
+  { id: 14, label: '14D' },
+  { id: 30, label: '30D' },
+  { id: 0, label: 'All' },
 ];
-
-function pointsInRange(points: TrendWeightPoint[], range: ChartRangeId): TrendWeightPoint[] {
-  if (range === 'all') return points;
-  if (range === 'ytd') {
-    const yearStart = `${(points[points.length - 1]?.date ?? '').slice(0, 4)}-01-01`;
-    return points.filter((p) => p.date >= yearStart);
-  }
-  return points.slice(range === '7d' ? -7 : range === '14d' ? -14 : -30);
-}
 
 interface WeightTrendChartProps {
   points: TrendWeightPoint[];
@@ -43,8 +32,11 @@ interface WeightTrendChartProps {
 
 /** Trend line over scale dots. Its height is the same with no weight, one weight or many. */
 export function WeightTrendChart({ points, unit, marked, onMark }: WeightTrendChartProps) {
-  const [range, setRange] = useState<ChartRangeId>('30d');
-  const sliced = useMemo(() => pointsInRange(points, range), [points, range]);
+  const [range, setRange] = useState(30);
+  const sliced = useMemo(() => {
+    const before = addDays(toDateKey(), -range);
+    return range ? points.filter((p) => p.date > before) : points;
+  }, [points, range]);
 
   return (
     <div className="space-y-2">
@@ -63,7 +55,7 @@ export function WeightTrendChart({ points, unit, marked, onMark }: WeightTrendCh
           options={RANGES}
           value={range}
           onChange={setRange}
-          className="ml-auto max-w-60 min-w-0 flex-1"
+          className="ml-auto max-w-48 min-w-0 flex-1"
         />
       </div>
 

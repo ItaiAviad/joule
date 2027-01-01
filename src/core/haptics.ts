@@ -1,3 +1,5 @@
+import { native } from '@/native';
+
 type HapticKind = 'tick' | 'pick' | 'success' | 'delete' | 'scan';
 
 /** Fallback for browsers; the Android app plays the phone's own tuned effects instead */
@@ -11,7 +13,7 @@ const PATTERNS: Record<HapticKind, number | number[]> = {
 
 function play(kind: HapticKind): void {
   try {
-    const bridge = (window as Window & { JouleAndroid?: { haptic?: (kind: string) => void } }).JouleAndroid;
+    const bridge = native();
     if (bridge?.haptic) bridge.haptic(kind);
     else navigator.vibrate?.(PATTERNS[kind]);
   } catch {

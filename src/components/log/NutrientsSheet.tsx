@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pin } from 'lucide-react';
 import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -17,15 +17,13 @@ import { useDayTargets, useStorePick } from '@/store/useAppStore';
 
 interface NutrientsSheetProps {
   open: boolean;
-  /** Scrolls to this nutrient and marks it for a moment */
-  focus?: TrackableNutrientKey | null;
   onClose: () => void;
 }
 
 const DEFAULT_OPEN: string[] = ['Carbs & Lipids', 'Minerals & Electrolytes'];
 
 /** Every nutrient of the day. A tap shows its foods and target; a hold pins it to the Log. */
-export function NutrientsSheet({ open, focus, onClose }: NutrientsSheetProps) {
+export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
   const { foodLogs, selectedDate, profile, updateProfile } = useStorePick(
     'foodLogs',
     'selectedDate',
@@ -35,7 +33,6 @@ export function NutrientsSheet({ open, focus, onClose }: NutrientsSheetProps) {
   const targets = useDayTargets();
   const { pinned, togglePin } = usePinnedNutrients();
   const [selected, setSelected] = useState<TrackableNutrientKey | null>(null);
-  const [marked, setMarked] = useState<TrackableNutrientKey | null>(null);
 
   const dayLogs = useMemo(() => foodLogs.filter((l) => l.date === selectedDate), [foodLogs, selectedDate]);
   const totals = useMemo(() => sumLogEntries(dayLogs), [dayLogs]);
@@ -47,23 +44,6 @@ export function NutrientsSheet({ open, focus, onClose }: NutrientsSheetProps) {
     void updateProfile({
       openNutrientSections: isOpen ? [...openSections, title] : openSections.filter((t) => t !== title),
     });
-
-  useEffect(() => {
-    if (!open || !focus) return;
-    const section = TRACKABLE_NUTRIENTS.find((n) => n.key === focus)?.section;
-    if (section && !openSections.includes(section)) setSectionOpen(section, true);
-    setMarked(focus);
-    const scroll = window.setTimeout(
-      () => document.querySelector(`[data-nutrient="${focus}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      260
-    );
-    const unmark = window.setTimeout(() => setMarked(null), 1800);
-    return () => {
-      window.clearTimeout(scroll);
-      window.clearTimeout(unmark);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, focus]);
 
   const press = useLongPress<TrackableNutrientKey>(setSelected, togglePin);
 
@@ -90,7 +70,7 @@ export function NutrientsSheet({ open, focus, onClose }: NutrientsSheetProps) {
           {NUTRIENT_SECTION_ORDER.map((title) => {
             const items = TRACKABLE_NUTRIENTS.filter((n) => n.section === title);
             const logged = (key: TrackableNutrientKey) => (totals[key] ?? 0) > 0;
-            const rows = items.filter((n) => !hideZero || logged(n.key) || n.key === focus);
+            const rows = items.filter((n) => !hideZero || logged(n.key));
             const isOpen = openSections.includes(title);
 
             return (
@@ -111,11 +91,8 @@ export function NutrientsSheet({ open, focus, onClose }: NutrientsSheetProps) {
                         <button
                           key={key}
                           type="button"
-                          data-nutrient={key}
                           {...press(key)}
-                          className={`flex h-11 w-full items-center justify-between gap-3 px-4 text-left select-none active:bg-white/[0.04] ${
-                            marked === key ? 'bg-accent/20' : ''
-                          }`}
+                          className="flex h-11 w-full items-center justify-between gap-3 px-4 text-left select-none active:bg-white/[0.04]"
                         >
                           <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-300">
                             <span className="truncate">{label}</span>

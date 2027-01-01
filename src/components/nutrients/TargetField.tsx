@@ -8,27 +8,25 @@ import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import type { NutrientProfile } from '@/types/nutrition';
 import { nutrientInfo } from './nutrientInfo';
 
-/**
- * The target of a nutrient, edited where it is shown. It counts from today on, so on an earlier
- * day it is only a number.
- */
+/** The target of a nutrient, edited where it is shown: from today on, or for one earlier day. */
 export function TargetField({ nutrient, total }: { nutrient: keyof NutrientProfile; total: number }) {
-  const { targets, updateTargets, selectedDate } = useStorePick('targets', 'updateTargets', 'selectedDate');
-  const dayTargets = useDayTargets();
+  const { updateTargets, selectedDate } = useStorePick('updateTargets', 'selectedDate');
+  const targets = useDayTargets();
   // An empty field waits for the next digit; left empty, the target goes back to its default
   const [draft, setDraft] = useState<string | null>(null);
   const { label, unit, color } = nutrientInfo(nutrient);
-  const editable = selectedDate >= toDateKey();
-  const target = nutrientTarget(dayTargets, nutrient);
-  const save = (value: number) => void updateTargets(withTarget(targets, nutrient, value));
+  const past = selectedDate < toDateKey();
+  const target = nutrientTarget(targets, nutrient);
+  const save = (value: number) => void updateTargets(withTarget(targets, nutrient, value), selectedDate);
 
   const shown = draft ?? (target ? String(target) : '');
   return (
-    <label className={`block min-w-0 px-4 py-3 ${editable ? 'cursor-text' : ''}`}>
+    <label className="block min-w-0 cursor-text px-4 py-3">
       <span className="flex items-center justify-between gap-2 text-[0.7rem] font-medium text-zinc-400 uppercase">
         <span className="flex items-center gap-1.5">
           Target
-          {editable && <Pencil className="h-2.5 w-2.5 text-zinc-500" />}
+          <Pencil className="h-2.5 w-2.5 text-zinc-500" />
+          {past && <span className="text-zinc-500 normal-case">this day</span>}
         </span>
         {target && (
           <span className="tabular font-semibold" style={{ color }}>
@@ -42,7 +40,6 @@ export function TargetField({ nutrient, total }: { nutrient: keyof NutrientProfi
           <span aria-hidden className="invisible">{shown || '–'}</span>
           <NumberInput
             aria-label={`${label} target`}
-            disabled={!editable}
             value={shown}
             placeholder="–"
             onChange={(v) => {
@@ -53,7 +50,7 @@ export function TargetField({ nutrient, total }: { nutrient: keyof NutrientProfi
               if (draft === '') save(0);
               setDraft(null);
             }}
-            className="tabular absolute inset-0 w-full bg-transparent p-0 leading-tight text-white opacity-100 outline-none placeholder:text-zinc-500"
+            className="tabular absolute inset-0 w-full bg-transparent p-0 leading-tight text-white outline-none placeholder:text-zinc-500"
           />
         </span>
         <span className="text-xs font-normal text-zinc-400">{unit}</span>

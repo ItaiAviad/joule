@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { currentTimeSlot, formatHour, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
@@ -156,43 +156,48 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
                       isTarget ? 'bg-accent/22' : ''
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <button
-                        type="button"
-                        // In selection mode an hour selects all of its foods
-                        disabled={!selecting || entries.length === 0}
-                        onClick={() => {
-                          haptics.tap();
-                          toggle(entries);
-                        }}
-                        className={`tabular py-1 text-[0.8rem] font-semibold ${
-                          isTarget ? 'text-accent-pale' : entries.length > 0 ? 'text-white' : held ? 'text-zinc-400' : 'text-zinc-600'
-                        }`}
+                    {temporary ? (
+                      <span
+                        className={`tabular block text-[0.8rem] font-semibold ${isTarget ? 'text-accent-pale' : 'text-zinc-400'}`}
                       >
                         {formatHour(h)}
-                      </button>
-                      {!temporary && (
-                        <div className="flex items-center">
-                          {showHourTotals && entries.length > 0 && (
-                            <MacroColumns nutrients={sumLogEntries(entries)} format={displayAmount} />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              haptics.tap();
-                              onAddAtHour(h);
-                            }}
-                            aria-label={`Add food at ${formatHour(h)}`}
-                            // The press area is larger than the circle and reaches the card edge
-                            className="group -my-2 -mr-4 flex h-12 w-14 items-center justify-center"
+                      </span>
+                    ) : (
+                      // The whole line is one button, so either thumb reaches it
+                      <button
+                        type="button"
+                        aria-label={selecting ? `Select ${formatHour(h)}` : `Add food at ${formatHour(h)}`}
+                        // In selection mode an hour selects all of its foods
+                        disabled={selecting && entries.length === 0}
+                        onClick={() => {
+                          haptics.tap();
+                          if (selecting) toggle(entries);
+                          else onAddAtHour(h);
+                        }}
+                        className="group relative flex w-full items-center justify-between before:absolute before:-inset-x-4 before:-inset-y-2"
+                      >
+                        <span className="glass-btn flex h-8 items-center gap-1.5 rounded-xl pr-2 pl-2.5 group-active:scale-95">
+                          <span
+                            className={`tabular text-[0.8rem] font-semibold ${
+                              isTarget ? 'text-accent-pale' : entries.length > 0 ? 'text-white' : 'text-zinc-400'
+                            }`}
                           >
-                            <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-white/[0.07] text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-100 group-active:scale-90 group-active:bg-white/[0.16]">
-                              <Plus className="h-4 w-4 stroke-[2.2]" />
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                            {formatHour(h)}
+                          </span>
+                          {selecting ? (
+                            <Check className="h-3.5 w-3.5 stroke-[2.4] text-zinc-400" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5 stroke-[2.4] text-accent-soft" />
+                          )}
+                        </span>
+                        {showHourTotals && entries.length > 0 && (
+                          // The same right edge as the foods below, which puts all numbers in one column
+                          <span className="pr-3">
+                            <MacroColumns nutrients={sumLogEntries(entries)} format={displayAmount} />
+                          </span>
+                        )}
+                      </button>
+                    )}
 
                     <div className={entries.length > 0 ? 'mt-1.5 -mb-1.5' : ''}>
                       <AnimatedRows instant={held !== null}>

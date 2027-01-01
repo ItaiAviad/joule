@@ -8,32 +8,46 @@ import type {
   RecipeIngredient,
 } from '@/types/nutrition';
 
+const STANDARD_LABEL = /^([\d.]+)\s*(g|ml|oz|lb|tbsp|tsp|cup)$/i;
 const is100Label = (label: string) => /^100\s*(g|ml)$/i.test(label.trim());
 
-/** "1 serving (80g)" -> "1 srv (80g)", "2 × 1 egg" -> "2 × egg": long labels cut off the food name */
-export const shortServing = (label: string): string =>
-  label.replace(/\bservings?\b/i, 'srv').replace(/ × 1 (?=\D)/, ' × ');
+const WEIGHT = /\(?\s*([\d.]+)\s*(ml|מ[״"]?ל|g|gr|grams?|גרם|גר['׳]?|ג['׳])(?![\p{L}\d])\s*\)?/giu;
+/** Words that only say "one portion": they tell the user nothing */
+const GENERIC = /(?<!\p{L})(servings?|srv|portions?|מנה|מנות)(?!\p{L})/giu;
 
-/** Human label for a logged portion, e.g. "150g", "2 tbsp", "2 × slice (30g)". */
-export function portionLabel(
-  amount: number,
-  unit: { kind: 'standard'; id: string; label: string } | { kind: 'serving'; label: string }
-): string {
-  if (unit.kind === 'standard') {
-    return unit.id === 'g' || unit.id === 'ml' ? `${amount}${unit.label}` : `${amount} ${unit.label}`;
-  }
-  if (amount === 1) return unit.label;
-  // "2 srv (160g)" instead of "2 × 1 srv (80g)"
-  const srv = /^1 srv \(([\d.]+)\s*(g|ml)\)$/.exec(unit.label);
-  return srv
-    ? `${amount} srv (${Math.round(amount * Number(srv[1]) * 10) / 10}${srv[2]})`
-    : shortServing(`${amount} × ${unit.label}`);
+/**
+ * What a serving label says, whatever its source wrote: "1 srv (1 portion (30g))" is a portion
+ * without a name, "2 × 1 slice (30g)" is two of "slice".
+ */
+function readServing(label: string): { count: number; name: string; unit: 'g' | 'ml' } {
+  const text = label.trim();
+  const times = /^([\d.]+)\s*(?:[×x]\s*|(?=(?:srv|servings?|portions?)\b))/i.exec(text);
+  const weight = [...text.matchAll(WEIGHT)].pop();
+  const name = (times ? text.slice(times[0].length) : text)
+    .replace(WEIGHT, ' ')
+    .replace(GENERIC, ' ')
+    .replace(/[()[\]·≈]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    // "1 slice" is "slice"; "1 1/2 cups" and "2 eggs" keep their number
+    .replace(/^(1 )+(?=[^\d½¼¾])/, '')
+    .replace(/^[\d.\s]+$/, '');
+  return { count: Number(times?.[1]) || 1, name, unit: /^(ml|מ)/i.test(weight?.[2] ?? '') ? 'ml' : 'g' };
 }
 
-/** "1 tsp · 5g"; the grams are left out when the label already names a weight */
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * The short text of a portion, with the weight of all of it: "150g", "2 tbsp · 30g",
+ * "slice · 30g", "2 × slice · 60g". A portion without a name is only its weight: "30g", "2 × 30g".
+ */
 export function portionText(label: string, grams: number): string {
-  const text = shortServing(label);
-  return grams > 0 && !/\d\s*g\b/.test(text) ? `${text} · ${Math.round(grams * 10) / 10}g` : text;
+  if (!(grams > 0) || STANDARD_LABEL.test(label.trim())) {
+    return grams > 0 && !/\d\s*(g|ml)$/i.test(label.trim()) ? `${label} · ${round1(grams)}g` : label;
+  }
+  const { count, name, unit } = readServing(label);
+  const times = count === 1 ? '' : `${count} × `;
+  return name ? `${times}${name} · ${round1(grams)}${unit}` : `${times}${round1(grams / count)}${unit}`;
 }
 
 /** One choice in the amount + unit field */
@@ -52,29 +66,33 @@ const STANDARD_UNITS: PortionUnit[] = MEASUREMENT_UNITS.map((u) => ({
   kind: 'standard',
 }));
 
-/** Unit name beside its amount, which already shows the weight: "1 slice (30g)" -> "slice" */
-export const unitName = (unit: PortionUnit): string =>
-  unit.label.replace(/^1 (?=\D)/, '').replace(/\s*\([\d.]+\s*(?:g|ml)\)$/i, '') || unit.label;
+/** Unit name beside its amount, which already shows the weight: "slice · 30g" -> "slice" */
+export const unitName = (unit: PortionUnit): string => unit.label.replace(/ · [\d.]+(g|ml)$/, '');
+
+const servingUnitLabel = (label: string, grams: number): string => {
+  const { name, unit } = readServing(label);
+  return `${name || 'serving'} · ${round1(grams)}${unit}`;
+};
 
 /** Every unit a food can be measured in: grams, its own servings, then the other standard units. */
 export function portionUnits(food?: FoodItem | null): PortionUnit[] {
   const servings: PortionUnit[] = (food?.servings ?? [])
     .filter((s) => !is100Label(s.label) && s.grams > 0)
-    .map((s) => ({ key: `srv:${s.id}`, label: shortServing(s.label), gramsPerUnit: s.grams, kind: 'serving' }));
+    .map((s) => ({ key: `srv:${s.id}`, label: servingUnitLabel(s.label, s.grams), gramsPerUnit: s.grams, kind: 'serving' }));
   return [STANDARD_UNITS[0]!, ...servings, ...STANDARD_UNITS.slice(1)];
 }
 
 export function makePortion(amount: number, unit: PortionUnit): LastPortion {
+  const grams = round1(toGrams(amount, unit.gramsPerUnit));
+  const weight = unit.key === 'std:g' || unit.key === 'std:ml';
   return {
     amount,
     unitKey: unit.key,
-    grams: Math.round(toGrams(amount, unit.gramsPerUnit) * 10) / 10,
-    label: portionLabel(
-      amount,
-      unit.kind === 'standard'
-        ? { kind: 'standard', id: unit.key.slice(4), label: unit.label }
-        : { kind: 'serving', label: unit.label }
-    ),
+    grams,
+    label:
+      unit.kind === 'serving'
+        ? portionText(`${amount} × ${unit.label}`, grams)
+        : `${amount}${weight ? '' : ' '}${unit.label}`,
   };
 }
 
@@ -85,9 +103,7 @@ const gramsPortion = (grams: number): LastPortion => ({
   label: `${grams}g`,
 });
 
-const STANDARD_LABEL = /^([\d.]+)\s*(g|ml|oz|lb|tbsp|tsp|cup)$/i;
-/** "2 × slice (30g)", "1 slice (30g)" -> "slice (30g)" */
-const servingName = (label: string) => shortServing(label).replace(/^[\d.]+ × /, '').replace(/^1 (?=\D)/, '');
+const servingName = (label: string) => readServing(label).name;
 
 /** The amount and unit of a logged entry, or null for a quick add without grams. */
 export function entryPortion(entry: FoodLogEntry): LastPortion | null {

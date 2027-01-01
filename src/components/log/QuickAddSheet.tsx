@@ -9,6 +9,7 @@ import { currentTimeSlot } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import type { FoodLogEntry } from '@/types/nutrition';
+import { addLogs } from '@/store/logActions';
 import { useStorePick } from '@/store/useAppStore';
 
 interface QuickAddSheetProps {
@@ -21,7 +22,7 @@ interface QuickAddSheetProps {
 export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAddSheetProps) {
   // Two copies of this sheet can be mounted, so a fixed id would submit the wrong form
   const formId = useId();
-  const { selectedDate, addFoodLog } = useStorePick('selectedDate', 'addFoodLog');
+  const { selectedDate } = useStorePick('selectedDate');
   const [label, setLabel] = useState('');
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
@@ -73,7 +74,7 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
     if (onLogged) onLogged();
     else onClose();
     afterSheetExit(() => {
-      void addFoodLog(entry);
+      addLogs([entry]);
       setLabel('');
       setCalories('');
       setProtein('');

@@ -61,13 +61,12 @@ export const LogRow = memo(function LogRow({
             {portionText(entry.servingLabel, entry.grams)}
           </span>
         </span>
-        {/* The right gap matches the hour's + button, which puts both rows of numbers in one column */}
-        <span className="relative mt-1 flex justify-end pr-6">
+        <span className="relative mt-1 flex justify-end">
           <MacroColumns nutrients={entry.nutrients} format={displayAmount} />
         </span>
         {selected !== null && (
           <span
-            className={`absolute right-2.5 bottom-2.5 flex h-4.5 w-4.5 items-center justify-center rounded-full ${
+            className={`absolute bottom-2 left-3 flex h-4.5 w-4.5 items-center justify-center rounded-full ${
               selected ? 'bg-accent text-white' : 'ring-1 ring-white/25 ring-inset'
             }`}
           >

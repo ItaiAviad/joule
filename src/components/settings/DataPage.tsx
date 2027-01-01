@@ -11,6 +11,7 @@ import { showToast, showUndo } from '@/store/useToast';
 import { saveFile } from './saveFile';
 import { SettingsRow } from './SettingsRow';
 
+const { accents } = APP_CONFIG.theme;
 const json = (data: unknown) => `${JSON.stringify(data, null, 2)}\n`;
 
 /** Runs a change that replaces everything, and offers the old data back. */
@@ -37,24 +38,28 @@ export function DataPage() {
   const exports = [
     {
       icon: FileJson,
+      color: accents.weightTrend,
       title: 'Full backup',
       subtitle: 'JSON · All your data',
       run: async () => saveFile(`joule-backup-${today}.json`, json(await backup()), 'application/json'),
     },
     {
       icon: FileSpreadsheet,
+      color: accents.carbs,
       title: 'Food log',
       subtitle: 'CSV · For a spreadsheet',
       run: async () => saveFile(`joule-food-log-${today}.csv`, buildFoodLogsCsv(await backup()), 'text/csv'),
     },
     {
       icon: FileText,
+      color: accents.calories,
       title: 'Report',
       subtitle: 'Markdown · For you or an AI',
       run: async () => saveFile(`joule-report-${today}.md`, buildLlmMarkdownExport(await backup()), 'text/markdown'),
     },
     {
       icon: Salad,
+      color: accents.fat,
       title: 'Foods',
       subtitle: 'JSON · No logs or weight',
       run: async () => {
@@ -115,12 +120,14 @@ export function DataPage() {
         <div className="surface-card divide-y divide-white/[0.06] overflow-hidden rounded-2xl">
           <SettingsRow
             icon={DatabaseBackup}
+            color={accents.protein}
             title="Restore backup"
             subtitle="Replaces all your data"
             onClick={() => pickFile('backup')}
           />
           <SettingsRow
             icon={Upload}
+            color={accents.carbs}
             title="Add foods"
             subtitle="Keeps your data"
             onClick={() => pickFile('foods')}

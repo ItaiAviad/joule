@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { glideFrom, glideMs, glidingMatrix, holdStill } from '@/hooks/glide';
+import { glideFrom, glidingMatrix, holdStill } from '@/hooks/glide';
 import { pageScroller, pageViewport } from '@/hooks/pageScroller';
 
 const FADE_IN: KeyframeAnimationOptions = { duration: 180, delay: 60, easing: 'ease-out', fill: 'backwards' };
-const FADE_OUT: KeyframeAnimationOptions = { duration: 110, easing: 'ease-out', fill: 'forwards' };
+const FADE_OUT: KeyframeAnimationOptions = { duration: 170, easing: 'ease-out', fill: 'forwards' };
 
 interface Box {
   top: number;
@@ -82,7 +82,6 @@ export function AnimatedRows({
     // The page became shorter than its scroll position: it glides there instead of jumping
     const scrolled = pageScroller().scrollTop - scrollBefore;
     const page = outermost && Math.abs(scrolled) > 1 ? list.closest('main [data-page]') : null;
-    const ms = glideMs(Math.max(Math.abs(scrolled), Math.abs(next.surfaceHeight - prev.surfaceHeight)));
 
     for (const [el, box] of rows) {
       const old = prev.rows.get(el);
@@ -92,23 +91,23 @@ export function AnimatedRows({
       }
       if (old.top === box.top) continue;
       const shift = old.top - box.top + (glidingMatrix(el)?.m42 ?? 0);
-      if (nearScreen(el, shift)) glideFrom(el, `translate3d(0, ${shift}px, 0)`, ms);
+      if (nearScreen(el, shift)) glideFrom(el, `translate3d(0, ${shift}px, 0)`);
     }
     for (const [el, box] of prev.rows) {
       if (el.isConnected) continue;
       fadeOut(el, box, list);
       // It fades where it was, not on its way down with the page
-      if (page) holdStill(el, scrolled, ms);
+      if (page) holdStill(el, scrolled);
     }
 
     if (surface && prev.surfaceHeight > 0 && prev.surfaceHeight !== next.surfaceHeight) {
       const height = prev.surfaceHeight * (glidingMatrix(surface)?.m22 ?? 1);
-      glideFrom(surface, `scaleY(${height / next.surfaceHeight})`, ms);
+      glideFrom(surface, `scaleY(${height / next.surfaceHeight})`);
     }
 
     if (page) {
       for (const el of [page, document.querySelector('header')]) {
-        if (el) glideFrom(el, `translate3d(0, ${scrolled + (glidingMatrix(el)?.m42 ?? 0)}px, 0)`, ms);
+        if (el) glideFrom(el, `translate3d(0, ${scrolled + (glidingMatrix(el)?.m42 ?? 0)}px, 0)`);
       }
     }
   });

@@ -9,6 +9,8 @@ interface CollapsibleProps {
   count?: number;
   open: boolean;
   onToggle: () => void;
+  /** Small button beside the arrow */
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -16,7 +18,7 @@ interface CollapsibleProps {
  * Card that opens under its title. The new height applies at once; the content fades in and
  * everything below glides to its new place, so no frame needs layout.
  */
-export function Collapsible({ title, count, open, onToggle, children }: CollapsibleProps) {
+export function Collapsible({ title, count, open, onToggle, action, children }: CollapsibleProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const last = useRef({ open, height: 0 });
 
@@ -33,7 +35,8 @@ export function Collapsible({ title, count, open, onToggle, children }: Collapsi
   });
 
   return (
-    <div ref={ref} className="surface-card overflow-hidden rounded-2xl">
+    <div ref={ref} className="surface-card relative overflow-hidden rounded-2xl">
+      {action && <div className="absolute top-0 right-10 flex h-12 items-center">{action}</div>}
       <button
         type="button"
         onClick={() => {

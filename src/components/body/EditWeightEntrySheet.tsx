@@ -14,6 +14,7 @@ import {
   toKg,
   type BodyWeightUnitId,
 } from '@/core/units';
+import { native } from '@/native';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { showUndo } from '@/store/useToast';
@@ -85,8 +86,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
       if (!el) return;
       el.focus({ preventScroll: true });
       selectInputSilently(el);
-      const bridge = (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid;
-      bridge?.showKeyboard?.();
+      native()?.showKeyboard?.();
     };
     const t1 = window.setTimeout(focusAndShow, 120);
     const t2 = window.setTimeout(() => {

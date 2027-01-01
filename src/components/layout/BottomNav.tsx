@@ -296,7 +296,7 @@ export function BottomNav({
       >
         <Icon
           className={`${showLabels ? 'h-[19px] w-[19px]' : 'h-[21px] w-[21px]'} ${
-            active ? 'text-[#9D7BFF]' : ''
+            active ? 'text-accent-soft' : ''
           }`}
         />
         {showLabels && <span className="whitespace-nowrap">{meta.label}</span>}

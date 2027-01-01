@@ -4,8 +4,9 @@ import { scaleNutrients } from '@/core/nutrition';
 import { foodSubtitles } from '@/core/foodDb';
 import { currentTimeSlot } from '@/core/dates';
 import { afterSheetExit } from '@/core/motion';
-import { buildLogEntry, lastPortionsByFood, makePortion, portionUnits, resolveQuickPortion } from '@/core/portions';
+import { lastPortionsByFood, makePortion, portionUnits, resolveQuickPortion } from '@/core/portions';
 import { haptics } from '@/core/haptics';
+import { logFood } from '@/store/logActions';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -13,7 +14,7 @@ import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { MacroPreview } from '@/components/ui/MacroPreview';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { PortionField } from '@/components/food/PortionField';
-import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
+import { FoodNutrients } from '@/components/nutrients/FoodNutrients';
 import type { FoodItem, LastPortion } from '@/types/nutrition';
 
 interface PortionPickerSheetProps {
@@ -41,12 +42,7 @@ export function PortionPickerSheet({
   onDeleteIngredient,
   onEditFood,
 }: PortionPickerSheetProps) {
-  const { selectedDate, addFoodLog, cacheFood, rememberPortion } = useStorePick(
-    'selectedDate',
-    'addFoodLog',
-    'cacheFood',
-    'rememberPortion'
-  );
+  const { selectedDate, cacheFood } = useStorePick('selectedDate', 'cacheFood');
   const lastFoodRef = useRef<FoodItem | null>(null);
   if (food) lastFoodRef.current = food;
   const activeFood = food ?? lastFoodRef.current;
@@ -91,13 +87,8 @@ export function PortionPickerSheet({
       afterSheetExit(() => void cacheFood(activeFood));
       return;
     }
-    const entry = buildLogEntry(activeFood, portion, { date: logDate || selectedDate, hour, minute });
     onLogged?.();
-    afterSheetExit(() => {
-      void addFoodLog(entry);
-      void cacheFood(activeFood);
-      void rememberPortion(activeFood.id, portion);
-    });
+    afterSheetExit(() => logFood(activeFood, portion, { date: logDate || selectedDate, hour, minute }));
   };
 
   return (
@@ -144,9 +135,6 @@ export function PortionPickerSheet({
         {/* Live macro preview */}
         <MacroPreview nutrients={preview} />
 
-        {/* All label nutrients collapsible dropdown */}
-        <NutrientDetailsDropdown nutrients={preview} sheetOpen={Boolean(food)} />
-
         <PortionField
           units={unitOptions}
           unit={activeUnit}
@@ -167,6 +155,8 @@ export function PortionPickerSheet({
             onChangeMinute={setMinute}
           />
         )}
+
+        <FoodNutrients nutrients={preview} />
       </div>
     </BottomSheet>
   );

@@ -1,3 +1,4 @@
+import { addDays } from './dates';
 import type { DailyTargets, NutrientProfile, PastTargets } from '@/types/nutrition';
 
 /** The targets that were in use on a day. Today and later days use the current ones. */
@@ -15,6 +16,22 @@ export function archiveTargets(
   past: readonly PastTargets[]
 ): readonly PastTargets[] {
   return past.some((p) => p.until >= today) ? past : [...past, { until: today, targets: current }];
+}
+
+/** Changes the targets of one day before today. The days around it keep theirs. */
+export function setTargetsOn(
+  date: string,
+  targets: DailyTargets,
+  current: DailyTargets,
+  past: readonly PastTargets[]
+): readonly PastTargets[] {
+  const before = targetsOn(date, current, past);
+  const next = addDays(date, 1);
+  return [
+    ...past.filter((p) => p.until !== date && p.until !== next),
+    past.find((p) => p.until === date) ?? { until: date, targets: before },
+    { until: next, targets },
+  ].sort((a, b) => a.until.localeCompare(b.until));
 }
 
 /** Calories of the macro targets together */

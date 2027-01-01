@@ -16,7 +16,7 @@ import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { MacroPreview } from '@/components/ui/MacroPreview';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { PortionField } from '@/components/food/PortionField';
-import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
+import { FoodNutrients } from '@/components/nutrients/FoodNutrients';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
 interface EditLogEntrySheetProps {
@@ -38,7 +38,7 @@ function entryUnits(entry: FoodLogEntry): { units: PortionUnit[]; unit: PortionU
 }
 
 export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
-  // Keep last entry mounted during BottomSheet exit animation so AnimatePresence runs smoothly
+  // Keep last entry mounted during BottomSheet exit animation
   const lastEntryRef = useRef<FoodLogEntry | null>(null);
   if (entry) lastEntryRef.current = entry;
   const activeEntry = entry ?? lastEntryRef.current;
@@ -93,7 +93,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const handleSave = () => {
     if (!isQuick && portion.grams <= 0) return;
     haptics.success();
-    const measured = portion.grams !== activeEntry.grams || portion.label !== activeEntry.servingLabel;
+    const measured = portion.grams !== activeEntry.grams || portion.unitKey !== entryPortion(activeEntry)?.unitKey;
     const updated: FoodLogEntry = {
       ...activeEntry,
       date: date || activeEntry.date,
@@ -111,8 +111,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     };
     onClose();
     afterSheetExit(() => {
-      const { addFoodLog, rememberPortion } = useAppStore.getState();
-      void addFoodLog(updated);
+      const { putFoodLogs, rememberPortion } = useAppStore.getState();
+      void putFoodLogs([updated]);
       // A corrected amount becomes the one offered next time
       if (!isQuick && measured) void rememberPortion(updated.foodId, portion);
     });
@@ -150,9 +150,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {/* Live macro breakdown */}
         <MacroPreview nutrients={preview} />
 
-        {/* All label nutrients collapsible dropdown */}
-        <NutrientDetailsDropdown nutrients={preview} sheetOpen={Boolean(entry)} />
-
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (
           <div className="grid grid-cols-2 gap-2">
@@ -183,6 +180,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           onChange={setHour}
           onChangeMinute={setMinute}
         />
+
+        <FoodNutrients nutrients={preview} />
       </div>
     </BottomSheet>
   );

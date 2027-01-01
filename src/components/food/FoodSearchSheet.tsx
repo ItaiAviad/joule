@@ -26,6 +26,7 @@ import {
 } from '@/providers/registry';
 import { currentTimeSlot } from '@/core/dates';
 import { APP_CONFIG } from '@/config/app';
+import { closeKeyboard, native } from '@/native';
 import { haptics } from '@/core/haptics';
 import { lastPortionsByFood } from '@/core/portions';
 import { useStorePick } from '@/store/useAppStore';
@@ -94,7 +95,7 @@ export function FoodSearchSheet({
       const el = searchInputRef.current;
       if (!el) return;
       el.focus({ preventScroll: true });
-      (window as Window & { JouleAndroid?: { showKeyboard?: () => void } }).JouleAndroid?.showKeyboard?.();
+      native()?.showKeyboard?.();
     };
     const t1 = window.setTimeout(focusAndShow, 120);
     const t2 = window.setTimeout(() => {
@@ -182,20 +183,11 @@ export function FoodSearchSheet({
     [query, localCtx, remoteResults, usual]
   );
 
-  const dismissSearchKeyboard = () => {
-    searchInputRef.current?.blur();
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body) {
-      active.blur();
-    }
-    (window as Window & { JouleAndroid?: { hideKeyboard?: () => void } }).JouleAndroid?.hideKeyboard?.();
-  };
-
   // Rows are memoized: give them handlers that never change
   const handlersRef = useRef({ onSelectFood, onQuickLog });
   handlersRef.current = { onSelectFood, onQuickLog };
   const selectFood = useCallback((food: FoodItem) => {
-    dismissSearchKeyboard();
+    closeKeyboard();
     handlersRef.current.onSelectFood(food);
   }, []);
   const quickLog = useCallback((food: FoodItem, portion: LastPortion) => {
@@ -306,7 +298,7 @@ export function FoodSearchSheet({
           <button
             type="button"
             onClick={() => {
-              dismissSearchKeyboard();
+              closeKeyboard();
               haptics.tap();
               onOpenBarcode();
             }}
@@ -320,7 +312,7 @@ export function FoodSearchSheet({
             <button
               type="button"
               onClick={() => {
-                dismissSearchKeyboard();
+                closeKeyboard();
                 haptics.tap();
                 onOpenQuickAdd();
               }}
@@ -334,7 +326,7 @@ export function FoodSearchSheet({
           <button
             type="button"
             onClick={() => {
-              dismissSearchKeyboard();
+              closeKeyboard();
               haptics.tap();
               onOpenCustomFood();
             }}

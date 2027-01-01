@@ -60,7 +60,7 @@ export function BarcodeScannerSheet({ open, onClose, onDetected }: BarcodeScanne
             inputMode="numeric"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Type a barcode"
+            placeholder="Barcode"
             className="glass-input tabular h-12 min-w-0 flex-1 rounded-2xl px-4 text-sm text-white placeholder:text-zinc-500"
           />
           <button

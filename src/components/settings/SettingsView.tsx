@@ -18,10 +18,11 @@ interface SettingsViewProps {
   onEditNav: () => void;
 }
 
+const { accents } = APP_CONFIG.theme;
 const PAGES = [
-  { id: 'log', icon: Clock, title: 'Log', subtitle: 'Foods of the day' },
-  { id: 'body', icon: Activity, title: 'Body', subtitle: 'Weight and expenditure' },
-  { id: 'recipes', icon: BookOpen, title: 'Recipes', subtitle: 'Saved recipes' },
+  { id: 'log', icon: Clock, color: accents.calories, title: 'Log', subtitle: 'Foods of the day' },
+  { id: 'body', icon: Activity, color: accents.weightTrend, title: 'Body', subtitle: 'Weight and expenditure' },
+  { id: 'recipes', icon: BookOpen, color: accents.fat, title: 'Recipes', subtitle: 'Saved recipes' },
 ] as const;
 
 /** The More page: pages that are not in the dock, and the few settings that belong to no page. */
@@ -55,12 +56,14 @@ export function SettingsView({ active, resetKey, onNavigateTab, onEditNav }: Set
       <div className="surface-card divide-y divide-white/[0.06] overflow-hidden rounded-2xl">
         <SettingsRow
           icon={Navigation}
+          color={accents.weightTrend}
           title="Navigation"
           subtitle="Tabs and + button"
           onClick={onEditNav}
         />
         <SettingsRow
           icon={Database}
+          color={accents.carbs}
           title="Backup and export"
           subtitle="Save or restore your data"
           onClick={() => {

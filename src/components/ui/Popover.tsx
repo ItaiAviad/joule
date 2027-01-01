@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { closeKeyboard } from '@/native';
+import { restingRect } from '@/hooks/glide';
 import { useBackHandler } from '@/hooks/useBackHandler';
 
 interface PopoverProps {
@@ -20,8 +22,7 @@ const portalRoot = () => document.getElementById('joule-portal-root');
 /** The visible app area; on a desktop that is the phone frame, which also holds `fixed` elements */
 function visibleArea() {
   const root = portalRoot();
-  const keyboard = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--keyboard-inset')) || 0;
-  if (!root) return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight - keyboard };
+  if (!root) return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
   const rect = root.getBoundingClientRect();
   return {
     left: rect.left + root.clientLeft,
@@ -33,7 +34,8 @@ function visibleArea() {
 
 /**
  * Floating panel for dropdowns and pickers. It lives above the sheets, so a sheet's header, footer
- * or scroll area never covers it, and it always stays fully on screen. Mount it while it is open.
+ * or scroll area never covers it, and it always stays fully on screen. It closes the keyboard, so it
+ * opens once at its final place. Mount it while it is open.
  */
 export function Popover({ anchor, onClose, align = 'left', className = '', children }: PopoverProps) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -41,11 +43,14 @@ export function Popover({ anchor, onClose, align = 'left', className = '', child
   closeRef.current = onClose;
   useBackHandler(true, onClose);
 
+  const placedAt = useRef(0);
   useLayoutEffect(() => {
+    closeKeyboard();
     const place = () => {
       const el = ref.current;
-      const from = anchor.current?.getBoundingClientRect();
+      const from = anchor.current && restingRect(anchor.current);
       if (!el || !from) return;
+      placedAt.current = from.top;
       const area = visibleArea();
       el.style.minWidth = `${from.width}px`;
       el.style.maxWidth = `${area.width - 2 * MARGIN}px`;
@@ -63,11 +68,9 @@ export function Popover({ anchor, onClose, align = 'left', className = '', child
     place();
     const size = new ResizeObserver(place);
     if (ref.current) size.observe(ref.current);
-    window.addEventListener('joule-keyboard', place);
     window.addEventListener('resize', place);
     return () => {
       size.disconnect();
-      window.removeEventListener('joule-keyboard', place);
       window.removeEventListener('resize', place);
     };
   }, [anchor, align]);
@@ -85,7 +88,10 @@ export function Popover({ anchor, onClose, align = 'left', className = '', child
     };
     // The page moved away from under the popover
     const onScroll = (e: Event) => {
-      if (anchor.current && (e.target as Node).contains(anchor.current)) closeRef.current();
+      const at = anchor.current;
+      if (at && (e.target as Node).contains(at) && Math.abs(restingRect(at).top - placedAt.current) > 4) {
+        closeRef.current();
+      }
     };
     window.addEventListener('pointerdown', outside, true);
     window.addEventListener('keydown', onKey, true);

@@ -166,20 +166,18 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
     window.setTimeout(() => (ran.current = false), 500);
     if (side === 'end') {
       haptics.delete();
-      // The row and its red panel are both gone before the list closes the gap: one clean motion
-      // after the other, with the app's own work in the still moment between them
+      // The row leaves while the list closes the gap: one motion. These animations also go on in the
+      // copy of the row that `AnimatedRows` keeps, which a CSS transition does not.
       const content = contentRef.current;
-      const panel = actionRefs.current.end;
+      const from = offset.current;
       offset.current = -(rootRef.current?.offsetWidth ?? 400);
-      if (content) {
-        content.style.transition = `transform ${LEAVE_MS}ms ${LEAVE_EASE}`;
-        content.style.transform = `translate3d(${offset.current}px, 0, 0)`;
-      }
-      if (panel) {
-        panel.style.transition = `opacity ${LEAVE_MS}ms ease-in`;
-        panel.style.opacity = '0';
-      }
-      window.setTimeout(action.onAction, LEAVE_MS);
+      content?.animate(
+        [{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${offset.current}px, 0, 0)` }],
+        { duration: LEAVE_MS, easing: LEAVE_EASE, fill: 'forwards' }
+      );
+      actionRefs.current.end?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE_MS, fill: 'forwards' });
+      // Two frames: the row already moves when the app starts its own work
+      requestAnimationFrame(() => requestAnimationFrame(action.onAction));
     } else {
       haptics.success();
       settle(null);
