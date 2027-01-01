@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { parseProductName } from '@/core/productNames';
 import { parseRamiLevy } from '@/core/ramiLevy';
+import { classifyLabel, tidyName } from '@/core/retailProduct';
 
 const row = (label: string, per100: string, perServing = '') => ({
   label,
@@ -40,9 +42,75 @@ describe('parseRamiLevy', () => {
     expect(parseRamiLevy(response, '7290000066318')?.per100g.sugar).toBeUndefined();
   });
 
-  it('returns null for other barcodes, missing nutrition and malformed data', () => {
+  it('reads the product as sold, not as cooked, and the described serving', () => {
+    const cooked = { col_label: 'ל-100 גרם מוצר מבושל', field_name: 'Energy_per_Serving' };
+    const rice = {
+      barcode: 7290000211312,
+      name: 'אורז מלא 1 ק"ג',
+      gs: {
+        Serving_Size_Description: 'כ- 55',
+        Nutritional_Values: [
+          {
+            label: 'אנרגיה (קלוריות)',
+            fields: [
+              { ...cooked, value: '175' },
+              { col_label: 'ל-100 גרם מוצר לפני בישול', value: '352' },
+            ],
+          },
+          { label: 'נתרן (גרם)', fields: [{ col_label: 'ל-100 גרם', value: '0.35', UOM: 'גרם' }] },
+        ],
+      },
+    };
+    const product = parseRamiLevy({ data: [rice] }, '7290000211312');
+    expect(product).toMatchObject({
+      name: 'אורז מלא',
+      per100g: { calories: 352, sodium: 350 },
+      servingGrams: 55,
+    });
+    const plain = { ...rice, gs: { ...rice.gs, Serving_Size_Description: '' } };
+    expect(parseRamiLevy({ data: [plain] }, '7290000211312')?.servingGrams).toBeUndefined();
+  });
+
+  it('keeps the name of a product without nutrition', () => {
+    expect(parseRamiLevy(response, '111')).toMatchObject({ name: 'other', per100g: {} });
+  });
+
+  it('returns null for other barcodes and malformed data', () => {
     expect(parseRamiLevy(response, '7290004127329')).toBeNull();
-    expect(parseRamiLevy(response, '111')).toBeNull();
     for (const bad of [null, '', {}, { data: 'x' }]) expect(parseRamiLevy(bad, '111')).toBeNull();
+  });
+});
+
+describe('catalog texts', () => {
+  it('takes the logistics out of names', () => {
+    expect(tidyName('OSEM Pasta Spirally Italy12x500g IL')).toBe('OSEM Pasta Spirally Italy');
+    expect(tidyName('Cottage tnuva cup 250 gr 5%')).toBe('Cottage tnuva cup 5%');
+    expect(tidyName('YOLO WHITE CHOCOLATE DESSERT')).toBe('Yolo White Chocolate Dessert');
+    expect(tidyName("קוטג' 5%, 250 גרם")).toBe("קוטג' 5%");
+    expect(tidyName('7 UP')).toBe('7 UP');
+    expect(tidyName('500 גרם')).toBe('500 גרם');
+  });
+
+  it('tells similar nutrition rows apart', () => {
+    expect(classifyLabel('חומצות שומן רוויות (גרם)')).toBe('saturatedFat');
+    expect(classifyLabel('חומצות שומן חד בלתי רוויות')).toBe('monounsaturatedFat');
+    expect(classifyLabel('ויטמין\u200e B12 (מקג)')).toBe('vitaminB12');
+    expect(classifyLabel('ויטמין A (מקג)')).toBe('vitaminA');
+    expect(classifyLabel("אנרגיה (קילו ג'אול)")).toBeNull();
+    expect(classifyLabel('כפיות סוכר')).toBeNull();
+  });
+
+  it('finds the name that belongs to the code', () => {
+    const item = (name: string, maker: string) => ({
+      parts: { name_and_contents: name, manufacturer_and_barcode: maker },
+    });
+    const list = [
+      item('מים, 5 ליטר', ''),
+      item('מים בטעם תפוח, 500 מ"ל', 'יצרן/מותג: נביעות, ברקוד: 7290002331124'),
+    ];
+    const expected = { name: 'מים בטעם תפוח', brand: 'נביעות', per100g: {} };
+    expect(parseProductName(JSON.stringify(list), '7290002331124')).toMatchObject(expected);
+    expect(parseProductName(list, '7290004127329')).toBeNull();
+    expect(parseProductName('<html>', '7290004127329')).toBeNull();
   });
 });
