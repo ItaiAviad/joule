@@ -16,6 +16,10 @@ interface FoodRowProps {
   onSelect: (food: FoodItem) => void;
   /** Swipe right to log at once; omit where foods are only picked */
   onQuickLog?: (food: FoodItem, portion: LastPortion) => void;
+  /** Swipe left, then tap, to delete */
+  onDelete?: (food: FoodItem) => void;
+  /** Short text after the portion, such as the number of ingredients */
+  note?: string;
 }
 
 const { accents } = APP_CONFIG.theme;
@@ -25,7 +29,7 @@ const NAME_COLOR: Partial<Record<FoodItem['source'], string>> = {
   custom: 'text-emerald-200',
 };
 
-function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
+function FoodRowContent({ food, last, onSelect, onQuickLog, onDelete, note }: FoodRowProps) {
   // Foods logged before, and the user's own, show the portion a swipe would log
   const own = food.isRecipe || food.isCustom || food.source === 'recipe' || food.source === 'custom';
   const quick = resolveQuickPortion(food, last);
@@ -49,12 +53,11 @@ function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
           <span dir="auto" className={`tabular shrink-0 ${shown ? 'text-zinc-300' : ''}`}>
             {shown ? shown.label : '100g'}
           </span>
-          {!food.isRecipe &&
-            foodSubtitles(food).map((text) => (
-              <span key={text} className="truncate">
-                · <bdi>{text}</bdi>
-              </span>
-            ))}
+          {(food.isRecipe ? (note ? [note] : []) : foodSubtitles(food)).map((text) => (
+            <span key={text} className="truncate">
+              · <bdi>{text}</bdi>
+            </span>
+          ))}
         </div>
       </div>
 
@@ -81,6 +84,7 @@ function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
   return (
     <SwipeRow
       mode="commit"
+      onDelete={onDelete && (() => onDelete(food))}
       start={{
         icon: <Zap className="h-4 w-4" />,
         label: 'Log',
@@ -93,13 +97,18 @@ function FoodRowContent({ food, last, onSelect, onQuickLog }: FoodRowProps) {
   );
 }
 
-/** One food in the Add Food lists. After a log, only the row whose portion changed renders again. */
+/**
+ * One food in the Add Food lists and on the Recipes page. After a log, only the row whose
+ * portion changed renders again.
+ */
 export const FoodRow = memo(
   FoodRowContent,
   (a, b) =>
     a.food === b.food &&
     a.onSelect === b.onSelect &&
     a.onQuickLog === b.onQuickLog &&
+    a.onDelete === b.onDelete &&
+    a.note === b.note &&
     a.last?.label === b.last?.label &&
     a.last?.unitKey === b.last?.unitKey &&
     a.last?.grams === b.last?.grams

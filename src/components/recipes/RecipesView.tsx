@@ -1,37 +1,102 @@
-import { useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { BookOpen, Plus, Utensils } from 'lucide-react';
-import { computeRecipeNutrition, displayAmount, recipeToFoodItem, scaleNutrients } from '@/core/nutrition';
-import { resolveQuickPortion } from '@/core/portions';
+import { currentTimeSlot } from '@/core/dates';
+import { byUse } from '@/core/foodPrediction';
+import { recipeToFoodItem } from '@/core/nutrition';
+import { lastPortionsByFood } from '@/core/portions';
 import { haptics } from '@/core/haptics';
-import { useStorePick } from '@/store/useAppStore';
+import { useSettledStore } from '@/hooks/useSettledStore';
+import { rankLoggedFoods } from '@/providers/registry';
+import { logFood } from '@/store/logActions';
+import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { deleteFood, deleteRecipe } from '@/store/recordActions';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { IconButton } from '@/components/ui/IconButton';
 import { Segmented } from '@/components/ui/Segmented';
 import { CustomFoodSheet } from '@/components/food/CustomFoodSheet';
-import type { FoodItem } from '@/types/nutrition';
-import { LibraryRow } from './LibraryRow';
+import { FoodRow } from '@/components/food/FoodRow';
+import type { FoodItem, LastPortion, Recipe } from '@/types/nutrition';
 import { RecipeEditorSheet, type RecipeDraft } from './RecipeEditorSheet';
 
 interface RecipesViewProps {
+  /** True while this is the visible page */
+  active: boolean;
+  /** "Save and log" in the food form: pick a portion */
   onLogRecipe: (food: FoodItem) => void;
 }
 
+const recipeFoodId = (recipe: Recipe) => `recipe:${recipe.id}`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export function RecipesView({ onLogRecipe }: RecipesViewProps) {
-  const { recipes, customFoods } = useStorePick('recipes', 'customFoods');
+const FIRST_ROWS = 15;
+
+/** The first screen of rows shows at once; React adds the rest in small steps, so a long list opens smoothly. */
+function LibraryList({ foods, renderRow }: { foods: FoodItem[]; renderRow: (food: FoodItem) => ReactNode }) {
+  const shown = useDeferredValue(foods, foods.slice(0, FIRST_ROWS));
+  return (
+    <AnimatedRows instant={shown.length + 1 < foods.length}>
+      {shown.map((food) => (
+        // Rows far from the screen cost no layout or paint
+        <AnimatedRow
+          key={food.id}
+          className="pb-1.5 [contain-intrinsic-size:auto_4rem] [content-visibility:auto]"
+        >
+          {renderRow(food)}
+        </AnimatedRow>
+      ))}
+    </AnimatedRows>
+  );
+}
+
+export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
+  const { recipes, customFoods, cachedFoods, profile } = useStorePick(
+    'recipes',
+    'customFoods',
+    'cachedFoods',
+    'profile'
+  );
   const [subTab, setSubTab] = useState<'recipes' | 'foods'>('recipes');
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
   const [foodSheetOpen, setFoodSheetOpen] = useState(false);
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
 
-  const removeRecipe = (id: string) => {
-    const recipe = recipes.find((r) => r.id === id);
-    if (recipe) deleteRecipe(recipe);
-  };
+  // The order waits while the page is open, so a logged row does not move under the finger
+  const { foodLogs: rankingLogs } = useSettledStore(['foodLogs'], active);
+  const { foodLogs, lastPortions: remembered } = useSettledStore(['foodLogs', 'lastPortions']);
+  const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
+  const targetHour = currentTimeSlot().hour;
+  const useTimeOfDay = profile.timeOfDayPrediction !== false;
+  const ranks = useMemo(
+    () => rankLoggedFoods(rankingLogs, { recipes, customFoods, cachedFoods }, { targetHour, useTimeOfDay }),
+    [recipes, customFoods, cachedFoods, rankingLogs, targetHour, useTimeOfDay]
+  );
+  const recipeFoods = useMemo(() => byUse(recipes.map(recipeToFoodItem), ranks), [recipes, ranks]);
+  const foods = useMemo(() => byUse(customFoods, ranks), [customFoods, ranks]);
+  const itemCounts = useMemo(
+    () => new Map(recipes.map((r) => [recipeFoodId(r), plural(r.ingredients.length, 'item')])),
+    [recipes]
+  );
 
-  const empty = (icon: React.ReactNode, text: string) => (
+  // The rows are memoized: these never change
+  const openEditor = useCallback((food: FoodItem) => {
+    if (food.isRecipe) {
+      setDraft(useAppStore.getState().recipes.find((r) => recipeFoodId(r) === food.id) ?? null);
+    } else {
+      setEditingFood(food);
+      setFoodSheetOpen(true);
+    }
+  }, []);
+  const logNow = useCallback((food: FoodItem, portion: LastPortion) => {
+    logFood(food, portion, { date: useAppStore.getState().selectedDate, ...currentTimeSlot() });
+  }, []);
+
+  const removeFood = useCallback((food: FoodItem) => {
+    const recipe = useAppStore.getState().recipes.find((r) => recipeFoodId(r) === food.id);
+    if (recipe) deleteRecipe(recipe);
+    else deleteFood(food);
+  }, []);
+
+  const empty = (icon: ReactNode, text: string) => (
     <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
       {icon}
       <p className="text-sm font-medium text-zinc-300">{text}</p>
@@ -72,53 +137,31 @@ export function RecipesView({ onLogRecipe }: RecipesViewProps) {
         {subTab === 'recipes' && recipes.length === 0 && empty(<BookOpen className="h-7 w-7 text-zinc-600" />, 'No recipes')}
         {subTab === 'foods' && customFoods.length === 0 && empty(<Utensils className="h-7 w-7 text-zinc-600" />, 'No custom foods')}
 
-        <div key={subTab} className="-mb-2">
-          <AnimatedRows>
-            {subTab === 'recipes'
-              ? recipes.map((r) => {
-                  const stats = computeRecipeNutrition(r);
-                  return (
-                    <AnimatedRow key={r.id} className="pb-2">
-                      <LibraryRow
-                        name={r.name}
-                        meta={`${plural(r.servingsCount, 'serving')} (${displayAmount(stats.servingGrams)}g/serving) · ${plural(r.ingredients.length, 'item')}`}
-                        serving={{ label: 'Per serving', calories: stats.perServing.calories }}
-                        per100g={stats.per100g.calories}
-                        onOpen={() => setDraft(r)}
-                        onLog={() => onLogRecipe(recipeToFoodItem(r))}
-                        onDelete={() => removeRecipe(r.id)}
-                      />
-                    </AnimatedRow>
-                  );
-                })
-              : customFoods.map((f) => {
-                  const first = resolveQuickPortion(f);
-                  return (
-                    <AnimatedRow key={f.id} className="pb-2">
-                      <LibraryRow
-                        name={f.name}
-                        meta={f.brand}
-                        serving={
-                          first.unitKey === 'std:g'
-                            ? undefined
-                            : { label: first.label, calories: scaleNutrients(f.per100g, first.grams).calories }
-                        }
-                        per100g={f.per100g.calories}
-                        onOpen={() => {
-                          setEditingFood(f);
-                          setFoodSheetOpen(true);
-                        }}
-                        onLog={() => onLogRecipe(f)}
-                        onDelete={() => deleteFood(f)}
-                      />
-                    </AnimatedRow>
-                  );
-                })}
-          </AnimatedRows>
+        <div key={subTab} className="-mb-1.5">
+          <LibraryList
+            foods={subTab === 'recipes' ? recipeFoods : foods}
+            renderRow={(food) => (
+              <FoodRow
+                food={food}
+                last={lastPortions[food.id]}
+                note={itemCounts.get(food.id)}
+                onSelect={openEditor}
+                onQuickLog={logNow}
+                onDelete={removeFood}
+              />
+            )}
+          />
         </div>
       </div>
 
-      <RecipeEditorSheet draft={draft} onClose={() => setDraft(null)} onDelete={removeRecipe} />
+      <RecipeEditorSheet
+        draft={draft}
+        onClose={() => setDraft(null)}
+        onDelete={(id) => {
+          const recipe = recipes.find((r) => r.id === id);
+          if (recipe) deleteRecipe(recipe);
+        }}
+      />
 
       <CustomFoodSheet
         open={foodSheetOpen}

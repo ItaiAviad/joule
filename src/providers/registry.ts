@@ -8,7 +8,7 @@ import { entryPer100g, entryPortion } from '@/core/portions';
 import { barcodeKey, cleanBarcode, expandUpcE, hasValidCheckDigit } from '@/core/barcode';
 import { repairBarcode } from '@/core/barcodeRepair';
 import { dedupeFoods } from '@/core/foodDb';
-import { rankPredictedFoods, usualFoods } from '@/core/foodPrediction';
+import { byUse, rankPredictedFoods, usualFoods, type PredictedFoodRank } from '@/core/foodPrediction';
 import { fuzzyScore } from '@/core/fuzzySearch';
 import type { FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 
@@ -367,13 +367,20 @@ function foodFromEntry(entry: FoodLogEntry): FoodItem {
   };
 }
 
+/** The order of Frequent, for `byUse`. */
+export const rankLoggedFoods = (
+  foodLogs: FoodLogEntry[],
+  ctx: LocalSearchContext,
+  opts: { targetHour: number; useTimeOfDay: boolean }
+): PredictedFoodRank[] => rankPredictedFoods(withCurrentIds(foodLogs, ctx), opts);
+
 /** Foods from the log ranked by frequency, recency and time of day (see `rankPredictedFoods`). */
 export function getFrequentFoods(
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
   opts?: { targetHour?: number; useTimeOfDay?: boolean; frequentLimit?: number }
 ): FoodItem[] {
-  return rankPredictedFoods(withCurrentIds(foodLogs, ctx), {
+  return rankLoggedFoods(foodLogs, ctx, {
     targetHour: opts?.targetHour ?? new Date().getHours(),
     useTimeOfDay: opts?.useTimeOfDay ?? true,
   })
@@ -388,11 +395,16 @@ export const getUsualFoods = (
   opts: { targetHour: number; useTimeOfDay: boolean }
 ): Map<string, number> => usualFoods(withCurrentIds(foodLogs, ctx), opts);
 
-/** The user's own foods (recipes and custom foods) for the Add Food "My Foods" tab. */
-export function getOwnFoods(ctx: LocalSearchContext): { recipes: FoodItem[]; custom: FoodItem[] } {
+/** The user's recipes and custom foods, each in the order of Frequent (see `byUse`). */
+export function getOwnFoods(
+  ctx: LocalSearchContext,
+  foodLogs: FoodLogEntry[],
+  opts: { targetHour: number; useTimeOfDay: boolean }
+): { recipes: FoodItem[]; custom: FoodItem[] } {
+  const ranks = rankLoggedFoods(foodLogs, ctx, opts);
   const pool = getLocalPool(ctx);
   return {
-    recipes: pool.filter((f) => f.isRecipe),
-    custom: pool.filter((f) => f.isCustom || f.source === 'custom'),
+    recipes: byUse(pool.filter((f) => f.isRecipe), ranks),
+    custom: byUse(pool.filter((f) => f.isCustom || f.source === 'custom'), ranks),
   };
 }

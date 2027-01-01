@@ -1,5 +1,5 @@
 import { diffDays, toDateKey } from './dates';
-import type { FoodLogEntry } from '@/types/nutrition';
+import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
 export interface PredictionOptions {
   /** Target logging hour (0..23) for time-of-day affinity */
@@ -73,6 +73,15 @@ export function rankPredictedFoods(
   return Array.from(scores.entries())
     .map(([foodId, data]) => ({ foodId, score: data.score, lastEntry: data.lastEntry }))
     .sort((a, b) => b.score - a.score);
+}
+
+/** Logged foods in the order of `ranks`, then the others: newest first, then by name. */
+export function byUse(foods: FoodItem[], ranks: PredictedFoodRank[]): FoodItem[] {
+  const place = new Map(ranks.map((r, i) => [r.foodId, i]));
+  const of = (f: FoodItem) => place.get(f.id) ?? ranks.length;
+  return [...foods].sort(
+    (a, b) => of(a) - of(b) || b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name)
+  );
 }
 
 const USUAL_DAYS = 45;

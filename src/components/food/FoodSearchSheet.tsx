@@ -105,7 +105,10 @@ export function FoodSearchSheet({
     [customFoods, recipes, cachedFoods]
   );
 
-  const ownFoods = useMemo(() => getOwnFoods(localCtx), [localCtx]);
+  const ownFoods = useMemo(
+    () => getOwnFoods(localCtx, rankingLogs, { targetHour, useTimeOfDay: timeOfDayPrediction }),
+    [localCtx, rankingLogs, targetHour, timeOfDayPrediction]
+  );
   const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
   const ownCount = ownFoods.recipes.length + ownFoods.custom.length;
 
@@ -215,7 +218,7 @@ export function FoodSearchSheet({
                 <BookOpen className="h-3 w-3 text-accent-soft" />
                 <span>Recipes</span>
               </div>
-              <div className="space-y-1.5">{ownFoods.recipes.map(renderFoodRow)}</div>
+              <IncrementalList items={ownFoods.recipes} renderItem={renderFoodRow} />
             </div>
           )}
           {ownFoods.custom.length > 0 && (

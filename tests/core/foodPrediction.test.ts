@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { rankPredictedFoods } from '@/core/foodPrediction';
+import { byUse, rankPredictedFoods } from '@/core/foodPrediction';
 import { fuzzyScore } from '@/core/fuzzySearch';
-import type { FoodLogEntry } from '@/types/nutrition';
+import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
 function makeLog(overrides: Partial<FoodLogEntry>): FoodLogEntry {
   return {
@@ -22,6 +22,19 @@ function makeLog(overrides: Partial<FoodLogEntry>): FoodLogEntry {
 }
 
 describe('smart food prediction & fuzzy search', () => {
+  it('orders own foods like Frequent, then foods without logs by newest and name', () => {
+    const food = (id: string, updatedAt: string) => ({ id, name: id, updatedAt }) as FoodItem;
+    const ranks = rankPredictedFoods(
+      [makeLog({ foodId: 'dinner', hour: 20 }), makeLog({ foodId: 'breakfast' }), makeLog({ foodId: 'gone' })],
+      { targetHour: 8, todayKey: '2026-12-30' }
+    );
+    const foods = [
+      food('b', '2026-01-01'), food('a', '2026-01-01'), food('new', '2026-12-01'),
+      food('dinner', '2025-01-01'), food('breakfast', '2025-01-01'),
+    ];
+    expect(byUse(foods, ranks).map((f) => f.id)).toEqual(['breakfast', 'dinner', 'new', 'a', 'b']);
+  });
+
   it('weights recent logs higher and cuts off entries past maxAgeDays', () => {
     const logs: FoodLogEntry[] = [
       // Eaten 5 times 60 days ago (past 45d cutoff -> ignored)

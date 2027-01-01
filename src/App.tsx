@@ -391,6 +391,7 @@ export function App() {
     if (tab === 'recipes') {
       return (
         <RecipesView
+          active={activeTab === 'recipes'}
           onLogRecipe={(food) => {
             setLogHour(undefined);
             setPortionReturnToSearch(false);
