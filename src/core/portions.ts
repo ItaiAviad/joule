@@ -10,7 +10,11 @@ import type {
 
 const is100Label = (label: string) => /^100\s*(g|ml)$/i.test(label.trim());
 
-/** Human label for a logged portion, e.g. "150g", "2 tbsp", "2 × 1 slice (30g)". */
+/** "1 serving (80g)" -> "1 srv (80g)", "2 × 1 egg" -> "2 × egg": long labels cut off the food name */
+export const shortServing = (label: string): string =>
+  label.replace(/\bservings?\b/i, 'srv').replace(/ × 1 (?=\D)/, ' × ');
+
+/** Human label for a logged portion, e.g. "150g", "2 tbsp", "2 × slice (30g)". */
 export function portionLabel(
   amount: number,
   unit: { kind: 'standard'; id: string; label: string } | { kind: 'serving'; label: string }
@@ -18,12 +22,18 @@ export function portionLabel(
   if (unit.kind === 'standard') {
     return unit.id === 'g' || unit.id === 'ml' ? `${amount}${unit.label}` : `${amount} ${unit.label}`;
   }
-  return amount === 1 ? unit.label : `${amount} × ${unit.label}`;
+  if (amount === 1) return unit.label;
+  // "2 srv (160g)" instead of "2 × 1 srv (80g)"
+  const srv = /^1 srv \(([\d.]+)\s*(g|ml)\)$/.exec(unit.label);
+  return srv
+    ? `${amount} srv (${Math.round(amount * Number(srv[1]) * 10) / 10}${srv[2]})`
+    : shortServing(`${amount} × ${unit.label}`);
 }
 
 /** "1 tsp · 5g"; the grams are left out when the label already names a weight */
 export function portionText(label: string, grams: number): string {
-  return grams > 0 && !/\d\s*g\b/.test(label) ? `${label} · ${Math.round(grams * 10) / 10}g` : label;
+  const text = shortServing(label);
+  return grams > 0 && !/\d\s*g\b/.test(text) ? `${text} · ${Math.round(grams * 10) / 10}g` : text;
 }
 
 /** One choice in the amount + unit field */
@@ -42,11 +52,15 @@ const STANDARD_UNITS: PortionUnit[] = MEASUREMENT_UNITS.map((u) => ({
   kind: 'standard',
 }));
 
+/** Unit name beside its amount, which already shows the weight: "1 slice (30g)" -> "slice" */
+export const unitName = (unit: PortionUnit): string =>
+  unit.label.replace(/^1 (?=\D)/, '').replace(/\s*\([\d.]+\s*(?:g|ml)\)$/i, '') || unit.label;
+
 /** Every unit a food can be measured in: grams, its own servings, then the other standard units. */
 export function portionUnits(food?: FoodItem | null): PortionUnit[] {
   const servings: PortionUnit[] = (food?.servings ?? [])
     .filter((s) => !is100Label(s.label) && s.grams > 0)
-    .map((s) => ({ key: `srv:${s.id}`, label: s.label, gramsPerUnit: s.grams, kind: 'serving' }));
+    .map((s) => ({ key: `srv:${s.id}`, label: shortServing(s.label), gramsPerUnit: s.grams, kind: 'serving' }));
   return [STANDARD_UNITS[0]!, ...servings, ...STANDARD_UNITS.slice(1)];
 }
 
@@ -72,8 +86,8 @@ const gramsPortion = (grams: number): LastPortion => ({
 });
 
 const STANDARD_LABEL = /^([\d.]+)\s*(g|ml|oz|lb|tbsp|tsp|cup)$/i;
-/** "2 × 1 slice (30g)" -> "1 slice (30g)" */
-const servingName = (label: string) => label.replace(/^[\d.]+ × /, '');
+/** "2 × slice (30g)", "1 slice (30g)" -> "slice (30g)" */
+const servingName = (label: string) => shortServing(label).replace(/^[\d.]+ × /, '').replace(/^1 (?=\D)/, '');
 
 /** The amount and unit of a logged entry, or null for a quick add without grams. */
 export function entryPortion(entry: FoodLogEntry): LastPortion | null {
@@ -96,7 +110,7 @@ export function resolveQuickPortion(food: FoodItem, last?: LastPortion | null): 
     if (last.unitKey.startsWith('std:')) return last;
     const unit =
       units.find((u) => u.key === last.unitKey) ??
-      units.find((u) => u.kind === 'serving' && u.label === servingName(last.label));
+      units.find((u) => u.kind === 'serving' && servingName(u.label) === servingName(last.label));
     return unit ? makePortion(last.amount, unit) : gramsPortion(last.grams);
   }
   const first = food.servings.find((s) => s.isDefault && !is100Label(s.label) && s.grams > 0);
@@ -164,7 +178,7 @@ export function buildLogEntry(
     minute: when.minute,
     foodId: food.id,
     foodName: food.name,
-    foodNameHe: food.nameHe,
+    foodNameHe: food.isCustom ? undefined : food.nameHe,
     brand: food.brand,
     barcode: food.barcode,
     source: food.source,

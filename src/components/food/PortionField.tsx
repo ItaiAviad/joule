@@ -1,5 +1,5 @@
 import { fromGrams, toGrams } from '@/core/units';
-import type { PortionUnit } from '@/core/portions';
+import { unitName, type PortionUnit } from '@/core/portions';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 
 interface PortionFieldProps {
@@ -9,14 +9,14 @@ interface PortionFieldProps {
   onChange: (amount: string, unit: PortionUnit) => void;
 }
 
-/** Amount field (with its grams) beside the unit list. A new unit keeps the same weight. */
+/** Amount field (with its grams) beside the unit list, half each. A new unit keeps the same weight. */
 export function PortionField({ units, unit, amount, onChange }: PortionFieldProps) {
   const grams = toGrams(Math.max(0, Number(amount) || 0), unit.gramsPerUnit);
   const isGrams = unit.key === 'std:g';
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative min-w-0 flex-1">
+    <div className="grid grid-cols-2 gap-2">
+      <div className="relative min-w-0">
         <input
           type="number"
           step="any"
@@ -35,11 +35,12 @@ export function PortionField({ units, unit, amount, onChange }: PortionFieldProp
         )}
       </div>
 
-      <div className="max-w-[155px] min-w-[84px] shrink-0">
+      <div className="min-w-0">
         <FloatingSelect
           compact
           align="right"
           value={unit.key}
+          displayValue={unitName(unit)}
           options={units.map((u) => ({ value: u.key, label: u.label }))}
           onChange={(key) => {
             const next = units.find((u) => u.key === key);

@@ -5,15 +5,23 @@ import {
   TRACKABLE_NUTRIENTS,
 } from '@/core/nutrientsCatalog';
 import { haptics } from '@/core/haptics';
+import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
 import type { NutrientProfile } from '@/types/nutrition';
 
 interface NutrientDetailsDropdownProps {
   nutrients: NutrientProfile;
+  /** It closes again together with its sheet */
+  sheetOpen: boolean;
 }
 
-export function NutrientDetailsDropdown({ nutrients }: NutrientDetailsDropdownProps) {
+export function NutrientDetailsDropdown({ nutrients, sheetOpen }: NutrientDetailsDropdownProps) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
+
+  useOnSheetClosed(sheetOpen, () => {
+    setOpen(false);
+    setShowAll(false);
+  });
 
   const nonZeroCount = TRACKABLE_NUTRIENTS.filter((n) => {
     const v = nutrients[n.key];

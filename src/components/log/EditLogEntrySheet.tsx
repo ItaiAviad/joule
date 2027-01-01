@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
-import { displayAmount, scaleNutrients } from '@/core/nutrition';
+import { foodSubtitles } from '@/core/foodDb';
+import { scaleNutrients } from '@/core/nutrition';
 import { entryPer100g, entryPortion, makePortion, portionUnits, resolveQuickPortion, type PortionUnit } from '@/core/portions';
 import { fromGrams } from '@/core/units';
 import { afterSheetExit } from '@/core/motion';
@@ -13,6 +13,7 @@ import { LabeledInput } from '@/components/ui/LabeledInput';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
+import { MacroPreview } from '@/components/ui/MacroPreview';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { PortionField } from '@/components/food/PortionField';
 import { NutrientDetailsDropdown } from '@/components/food/NutrientDetailsDropdown';
@@ -129,8 +130,6 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     afterSheetExit(() => deleteLogs([activeEntry]));
   };
 
-  const accents = APP_CONFIG.theme.accents;
-
   return (
     <BottomSheet
       open={Boolean(entry)}
@@ -138,7 +137,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       size="tall"
       keepMounted
       title={activeEntry.foodName}
-      subtitle={[activeEntry.foodNameHe, activeEntry.brand].filter(Boolean).join(' · ')}
+      subtitle={foodSubtitles({ ...activeEntry, nameHe: activeEntry.foodNameHe }).join(' · ')}
       footer={
         <div className="flex gap-2.5">
           <FooterIconButton icon={<Trash2 />} label="Delete entry" tone="rose" onClick={handleDelete} />
@@ -149,27 +148,10 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     >
       <div className="space-y-3.5">
         {/* Live macro breakdown */}
-        <div className="grid grid-cols-5 gap-1.5 text-center">
-          {[
-            { val: `${preview.calories}`, label: 'kcal', cls: 'glass-tile-sky', bar: accents.calories },
-            { val: `${displayAmount(preview.protein)}g`, label: 'P', cls: 'glass-tile-coral', bar: accents.protein },
-            { val: `${displayAmount(preview.carbs)}g`, label: 'C', cls: 'glass-tile-emerald', bar: accents.carbs },
-            { val: `${displayAmount(preview.fat)}g`, label: 'F', cls: 'glass-tile-amber', bar: accents.fat },
-            { val: `${displayAmount(preview.fiber)}g`, label: 'Fib', cls: 'glass-tile-violet', bar: accents.fiber },
-          ].map((m) => (
-            <div
-              key={m.label}
-              className={`${m.cls} overflow-hidden rounded-xl pt-2 pb-1.5`}
-            >
-              <div className="tabular text-sm font-semibold text-white">{m.val}</div>
-              <div className="text-[0.7rem] font-medium text-zinc-300/80">{m.label}</div>
-              <div className="mx-2 mt-1.5 h-0.5 rounded-full" style={{ backgroundColor: m.bar }} />
-            </div>
-          ))}
-        </div>
+        <MacroPreview nutrients={preview} />
 
         {/* All label nutrients collapsible dropdown */}
-        <NutrientDetailsDropdown nutrients={preview} />
+        <NutrientDetailsDropdown nutrients={preview} sheetOpen={Boolean(entry)} />
 
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (

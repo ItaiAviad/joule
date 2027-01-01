@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
+import { portionText } from '@/core/portions';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { copyLogs } from '@/store/logActions';
@@ -177,7 +178,7 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
                           </span>
                         </div>
                         <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
-                          {entry.servingLabel}
+                          {portionText(entry.servingLabel, 0)}
                         </span>
                       </div>
                       <MacroLine nutrients={entry.nutrients} format={displayAmount} />
