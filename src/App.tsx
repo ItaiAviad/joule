@@ -9,7 +9,7 @@ import { foodOfEntry } from '@/providers/registry';
 import { hideToast, showToast, showUndo } from '@/store/useToast';
 import { Toast } from '@/components/ui/Toast';
 import type { RecipeDraft } from '@/components/recipes/RecipeEditorSheet';
-import { resolveNavTabs, startTab } from '@/types/dashboard';
+import { resolveNavTabs, startTab } from '@/types/navigation';
 import { useTabSwipe } from '@/hooks/useTabSwipe';
 import { DateHeader, type HeaderAction } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
@@ -44,8 +44,6 @@ const loadBodyView = () =>
   import('@/components/body/BodyView').then((m) => ({ default: m.BodyView }));
 const loadEditWeightEntrySheet = () =>
   import('@/components/body/EditWeightEntrySheet').then((m) => ({ default: m.EditWeightEntrySheet }));
-const loadWidgetGrid = () =>
-  import('@/components/dashboard/WidgetGrid').then((m) => ({ default: m.WidgetGrid }));
 const loadSettingsView = () =>
   import('@/components/settings/SettingsView').then((m) => ({ default: m.SettingsView }));
 const loadOnboardingModal = () =>
@@ -63,7 +61,6 @@ const RecipesView = lazy(loadRecipesView);
 const RecipeEditorSheet = lazy(loadRecipeEditorSheet);
 const BodyView = lazy(loadBodyView);
 const EditWeightEntrySheet = lazy(loadEditWeightEntrySheet);
-const WidgetGrid = lazy(loadWidgetGrid);
 const SettingsView = lazy(loadSettingsView);
 const OnboardingModal = lazy(loadOnboardingModal);
 
@@ -95,7 +92,6 @@ export function App() {
   );
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
   const tabHistoryRef = useRef<AppTab[]>([]);
-  const [editingGrid, setEditingGrid] = useState(false);
   const [editingNav, setEditingNav] = useState(false);
 
   const orderedTabs = useMemo<AppTab[]>(() => resolveNavTabs(profile.pinnedNavTabs), [profile.pinnedNavTabs]);
@@ -167,7 +163,6 @@ export function App() {
         if (hist.length > 20) hist.shift();
       }
     }
-    setEditingGrid(false);
     setEditingNav(false);
     if (tab === 'settings') setSettingsResetTick((n) => n + 1);
     setPendingTab(null);
@@ -225,10 +220,6 @@ export function App() {
   const backHandlerRef = useRef<() => boolean>(() => false);
   backHandlerRef.current = () => {
     if (handleBackStack()) return true;
-    if (editingGrid) {
-      setEditingGrid(false);
-      return true;
-    }
     if (editingNav) {
       setEditingNav(false);
       return true;
@@ -275,7 +266,7 @@ export function App() {
     activeTab,
     prevTab,
     nextTab,
-    disabled: anySheetOpen || editingGrid || editingNav,
+    disabled: anySheetOpen || editingNav,
     onPending: setPendingTab,
     onNavigate: navigateTab,
   });
@@ -380,28 +371,6 @@ export function App() {
   };
 
   const renderTab = (tab: AppTab) => {
-    if (tab === 'dashboard') {
-      return (
-        <WidgetGrid
-          editing={editingGrid}
-          handlers={{
-            onOpenSearch: () => {
-              setLogHour(undefined);
-              setSearchOpen(true);
-            },
-            onOpenBarcode: () => setBarcodeOpen(true),
-            onOpenQuickAdd: () => {
-              setLogHour(undefined);
-              setQuickAddOpen(true);
-            },
-            onOpenCustomFood: () => openNewFood(),
-            onOpenWeighIn: () => openWeighIn(),
-            onOpenNutrients: openNutrients,
-            onNavigateTab: navigateTab,
-          }}
-        />
-      );
-    }
     if (tab === 'log') {
       return (
         <HourlyTimeline
@@ -434,10 +403,7 @@ export function App() {
         active={activeTab === 'settings'}
         resetKey={settingsResetTick}
         onNavigateTab={navigateTab}
-        onStartEditNav={() => {
-          setEditingGrid(false);
-          setEditingNav(true);
-        }}
+        onEditNav={() => setEditingNav((v) => !v)}
       />
     );
   };
@@ -453,8 +419,6 @@ export function App() {
       <div className="flex min-h-[var(--page-height,100dvh)] flex-col bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)] text-zinc-100">
         <DateHeader
           activeTab={pendingTab ?? activeTab}
-          editingGrid={editingGrid}
-          onToggleEditGrid={() => setEditingGrid((v) => !v)}
           actions={headerActions[pendingTab ?? activeTab]}
         />
 
@@ -504,7 +468,7 @@ export function App() {
 
         <Toast />
 
-        {/* Bottom Sheets (code-split & deferred until after first Home paint, unless already open e.g. via shortcut) */}
+        {/* Bottom Sheets (code-split & deferred until after first paint, unless already open e.g. via shortcut) */}
         <Suspense fallback={null}>
         {(prewarmReady || searchOpen) && (
           <FoodSearchSheet

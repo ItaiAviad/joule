@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { resolveNavTabs, startTab } from '@/types/dashboard';
+import { resolveNavTabs, startTab } from '@/types/navigation';
 
 describe('nav tabs', () => {
-  it('opens on Log by default and leaves Home out of the dock', () => {
+  it('opens on Log by default', () => {
     const tabs = resolveNavTabs();
     expect(tabs).toEqual(['log', 'body', 'recipes', 'settings']);
     expect(startTab(tabs)).toBe('log');
   });
 
-  it('keeps a saved order, including Home, and always has More', () => {
-    expect(resolveNavTabs(['dashboard', 'log'])).toEqual(['dashboard', 'log', 'settings']);
-    expect(startTab(resolveNavTabs(['dashboard', 'log', 'settings']))).toBe('dashboard');
+  it('keeps a saved order, drops the old Home page and always has More', () => {
+    expect(resolveNavTabs(['dashboard', 'body', 'log'])).toEqual(['body', 'log', 'settings']);
+    expect(startTab(resolveNavTabs(['dashboard', 'body', 'log']))).toBe('body');
   });
 
   it('puts Recipes in the dock for the old Nutrition page', () => {

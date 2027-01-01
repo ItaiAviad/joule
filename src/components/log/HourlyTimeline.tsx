@@ -12,7 +12,7 @@ import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import { AnimatedCard, AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { MacroColumns } from '@/components/ui/MacroLine';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
-import { NutrientBreakdownSheet } from '@/components/dashboard/NutrientBreakdownSheet';
+import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 import { BottomDock } from './BottomDock';
 import { CopyToSheet } from './CopyToSheet';

@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_PROFILE, DEFAULT_TARGETS, type StorageAdapter } from '@/storage/adapter';
-import { DEFAULT_DASHBOARD_LAYOUT, type WidgetLayoutItem } from '@/types/dashboard';
 import { toDateKey } from '@/core/dates';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { foodKey, selectCacheEvictions } from '@/core/foodDb';
@@ -28,7 +27,6 @@ interface AppState {
   /** The targets from today on. Pages that show a day use `useDayTargets`. */
   targets: DailyTargets;
   pastTargets: readonly PastTargets[];
-  dashboardLayout: WidgetLayoutItem[];
   foodLogs: FoodLogEntry[];
   weightEntries: WeightEntry[];
   customFoods: FoodItem[];
@@ -42,7 +40,6 @@ interface AppState {
 
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
   updateTargets: (targets: DailyTargets) => Promise<void>;
-  updateDashboardLayout: (layout: WidgetLayoutItem[]) => Promise<void>;
 
   addFoodLog: (entry: FoodLogEntry) => Promise<void>;
   /** Add entries, or replace those with the same id. UI code uses `logActions`, which offers Undo. */
@@ -74,7 +71,6 @@ interface BootCacheSnapshot {
   profile: UserProfile;
   targets: DailyTargets;
   pastTargets: readonly PastTargets[];
-  dashboardLayout: WidgetLayoutItem[];
   foodLogs: FoodLogEntry[];
   weightEntries: WeightEntry[];
 }
@@ -85,14 +81,11 @@ function readBootCache(): BootCacheSnapshot | null {
     const raw = localStorage.getItem(BOOT_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<BootCacheSnapshot>;
-    if (!parsed || !parsed.profile || !parsed.targets || !Array.isArray(parsed.dashboardLayout)) {
-      return null;
-    }
+    if (!parsed?.profile || !parsed.targets) return null;
     return {
       profile: parsed.profile,
       targets: parsed.targets,
       pastTargets: parsed.pastTargets ?? [],
-      dashboardLayout: parsed.dashboardLayout,
       foodLogs: Array.isArray(parsed.foodLogs) ? parsed.foodLogs : [],
       weightEntries: Array.isArray(parsed.weightEntries) ? parsed.weightEntries : [],
     };
@@ -122,7 +115,6 @@ function flushBootCache(): void {
       profile: state.profile,
       targets: state.targets,
       pastTargets: state.pastTargets,
-      dashboardLayout: state.dashboardLayout,
       foodLogs: state.foodLogs.filter((l) => l.date >= cutoffKey).slice(0, 300),
       weightEntries: state.weightEntries.slice(0, 30),
     };
@@ -154,7 +146,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   profile: initialBootCache?.profile ?? DEFAULT_PROFILE,
   targets: initialBootCache?.targets ?? DEFAULT_TARGETS,
   pastTargets: initialBootCache?.pastTargets ?? [],
-  dashboardLayout: initialBootCache?.dashboardLayout ?? DEFAULT_DASHBOARD_LAYOUT,
   foodLogs: initialBootCache?.foodLogs ?? [],
   weightEntries: initialBootCache?.weightEntries ?? [],
   customFoods: [],
@@ -191,12 +182,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ targets, pastTargets });
     writeBootCache();
     await (await getStorageAdapter()).saveTargets(targets, pastTargets);
-  },
-
-  async updateDashboardLayout(dashboardLayout) {
-    set({ dashboardLayout });
-    writeBootCache();
-    await (await getStorageAdapter()).saveDashboardLayout(dashboardLayout);
   },
 
   addFoodLog: (entry) => get().putFoodLogs([entry]),
@@ -375,7 +360,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       profile: DEFAULT_PROFILE,
       targets: DEFAULT_TARGETS,
       pastTargets: [],
-      dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
       foodLogs: [],
       weightEntries: [],
       customFoods: [],

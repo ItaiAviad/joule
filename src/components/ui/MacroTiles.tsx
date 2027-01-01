@@ -11,7 +11,6 @@ export interface MacroTile {
   label: string;
   value: number;
   target?: number;
-  unit?: string;
   color: string;
 }
 
@@ -46,10 +45,7 @@ const TINTS: Partial<Record<keyof NutrientProfile, string>> = {
 /** Glossy tile class for a nutrient: its macro color, or violet for all others */
 export const nutrientTint = (key: keyof NutrientProfile) => TINTS[key] ?? 'glass-tile-violet';
 
-// Four tiles in one row are too narrow for "130/245g", so they wrap to two rows
-const COLUMNS = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2'];
-
-/** Tappable calories and macros for the day: the same block on Home and Log. */
+/** Tappable calories and macros for the day. */
 export function MacroTiles({ calories, calorieTarget, tiles, onSelect }: MacroTilesProps) {
   const calorieColor = APP_CONFIG.theme.accents.calories;
   const select = (nutrient: keyof NutrientProfile) => {
@@ -66,8 +62,7 @@ export function MacroTiles({ calories, calorieTarget, tiles, onSelect }: MacroTi
       >
         <CalorieSummary value={calories} target={calorieTarget} color={calorieColor} />
       </button>
-      {tiles.length > 0 && (
-        <div className={`grid gap-2 ${COLUMNS[tiles.length] ?? 'grid-cols-3'}`}>
+      <div className="grid grid-cols-3 gap-2">
           {tiles.map(({ key, ...bar }) => (
             <button
               key={key}
@@ -75,11 +70,10 @@ export function MacroTiles({ calories, calorieTarget, tiles, onSelect }: MacroTi
               onClick={() => select(key)}
               className={`${nutrientTint(key)} min-w-0 rounded-2xl p-3 text-left active:scale-[0.98]`}
             >
-              <MacroBar {...bar} stacked />
+              <MacroBar {...bar} />
             </button>
           ))}
         </div>
-      )}
     </div>
   );
 }

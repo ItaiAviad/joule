@@ -4,7 +4,6 @@ import {
   buildLlmMarkdownExport,
   parseImportPayload,
 } from '@/storage/exportImport';
-import { DEFAULT_DASHBOARD_LAYOUT } from '@/types/dashboard';
 import type { JouleExportPayload } from '@/types/export';
 
 const SAMPLE: JouleExportPayload = {
@@ -22,7 +21,6 @@ const SAMPLE: JouleExportPayload = {
     onboardingDismissed: true,
   },
   targets: { calories: 2200, protein: 165, carbs: 220, fat: 70, fiber: 30 },
-  dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
   foodLogs: [
     {
       id: 'l1',

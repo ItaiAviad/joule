@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
-import { Check, ChevronLeft, ChevronRight, Pencil, RotateCcw, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, type LucideIcon } from 'lucide-react';
 import { addDays, fromDateKey, toDateKey } from '@/core/dates';
 import { glideFrom, glidingMatrix } from '@/hooks/glide';
 import { pageScroller } from '@/hooks/pageScroller';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
-import { IconButton } from '@/components/ui/IconButton';
 import { CalendarPanel } from '@/components/ui/CalendarPanel';
-import { DEFAULT_DASHBOARD_LAYOUT, type NavTabId } from '@/types/dashboard';
+import type { NavTabId } from '@/types/navigation';
 
 export interface HeaderAction {
   icon: LucideIcon;
@@ -19,8 +18,6 @@ export interface HeaderAction {
 
 interface DateHeaderProps {
   activeTab: NavTabId;
-  editingGrid: boolean;
-  onToggleEditGrid: () => void;
   /** Page actions beside the month; two or more share one grouped button */
   actions?: HeaderAction[];
 }
@@ -65,13 +62,14 @@ function JouleMark() {
   );
 }
 
-export function DateHeader({
-  activeTab,
-  editingGrid,
-  onToggleEditGrid,
-  actions = [],
-}: DateHeaderProps) {
-  const { selectedDate, setSelectedDate, foodLogs, weightEntries, profile, updateDashboardLayout } = useStorePick('selectedDate', 'setSelectedDate', 'foodLogs', 'weightEntries', 'profile', 'updateDashboardLayout');
+export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
+  const { selectedDate, setSelectedDate, foodLogs, weightEntries, profile } = useStorePick(
+    'selectedDate',
+    'setSelectedDate',
+    'foodLogs',
+    'weightEntries',
+    'profile'
+  );
   const today = toDateKey();
   const isToday = selectedDate === today;
   const weekStartDay = profile.weekStartDay ?? 0;
@@ -132,10 +130,7 @@ export function DateHeader({
     };
   }, [selectedDate]);
 
-  const showCalendar =
-    activeTab === 'dashboard' ||
-    activeTab === 'log' ||
-    onBody;
+  const showCalendar = activeTab === 'log' || onBody;
 
   // The week strip opens and closes in one step; the page below glides to its new place
   const weekRef = useRef<HTMLDivElement | null>(null);
@@ -150,172 +145,118 @@ export function DateHeader({
     glideFrom(page, `translate3d(0, ${from}px, 0)`);
   }, [showCalendar]);
 
-  const isEditingDashboard = activeTab === 'dashboard' && editingGrid;
-
   return (
     <header className="bg-transparent">
       <div ref={calendarPopoverRef} className="relative mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
-        {/* Fixed-height top row (zero layout shift in normal or edit mode) */}
+        {/* Fixed-height top row */}
         <div className="flex h-9 items-center justify-between gap-2">
-          {isEditingDashboard ? (
-            <>
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                  <Pencil className="h-4 w-4 text-[#9D7BFF]" />
-                </span>
-                <span className="truncate text-[0.95rem] leading-none font-semibold text-white">
-                  Edit Dashboard
-                </span>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    void updateDashboardLayout(DEFAULT_DASHBOARD_LAYOUT);
-                  }}
-                  className="flex h-9 items-center gap-1.5 glass-btn rounded-xl px-3 text-xs font-medium text-zinc-300 active:scale-95"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reset</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    onToggleEditGrid();
-                  }}
-                  className="glass-accent-violet flex h-9 items-center gap-1 rounded-xl px-3.5 text-xs font-semibold text-white active:scale-95"
-                >
-                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                  <span>Done</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                  <JouleMark />
-                </span>
-                {showCalendar ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      setCalendarOpen((v) => !v);
-                    }}
-                    aria-expanded={calendarOpen}
-                    aria-label="Jump to date"
-                    className={`shrink-0 rounded-xl px-2 py-2 -ml-1.5 text-[0.95rem] leading-none font-semibold text-white transition-colors active:scale-[0.98] ${
-                      calendarOpen ? 'bg-white/[0.1]' : 'hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    {/* The year goes below the month, so it needs no width */}
-                    <span className={`relative block whitespace-nowrap ${TITLE_WIDTH}`}>
-                      {month}
-                      {year && (
-                        <span className="absolute top-full left-0 text-[0.6rem] leading-none font-medium text-zinc-500">
-                          {year}
-                        </span>
-                      )}
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+              <JouleMark />
+            </span>
+            {showCalendar ? (
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setCalendarOpen((v) => !v);
+                }}
+                aria-expanded={calendarOpen}
+                aria-label="Jump to date"
+                className={`shrink-0 rounded-xl px-2 py-2 -ml-1.5 text-[0.95rem] leading-none font-semibold text-white transition-colors active:scale-[0.98] ${
+                  calendarOpen ? 'bg-white/[0.1]' : 'hover:bg-white/[0.06]'
+                }`}
+              >
+                {/* The year goes below the month, so it needs no width */}
+                <span className={`relative block whitespace-nowrap ${TITLE_WIDTH}`}>
+                  {month}
+                  {year && (
+                    <span className="absolute top-full left-0 text-[0.6rem] leading-none font-medium text-zinc-500">
+                      {year}
                     </span>
-                  </button>
-                ) : (
-                  <span className="-ml-1.5 px-2 text-[0.95rem] leading-none font-semibold whitespace-nowrap text-white">
-                    <span className={`block ${TITLE_WIDTH}`}>{TAB_TITLES[activeTab] ?? ''}</span>
-                  </span>
-                )}
+                  )}
+                </span>
+              </button>
+            ) : (
+              <span className="-ml-1.5 px-2 text-[0.95rem] leading-none font-semibold whitespace-nowrap text-white">
+                <span className={`block ${TITLE_WIDTH}`}>{TAB_TITLES[activeTab] ?? ''}</span>
+              </span>
+            )}
 
-                {activeTab === 'dashboard' && (
-                  <IconButton
-                    icon={<Pencil className="h-3.5 w-3.5" />}
-                    label="Edit dashboard"
-                    size="md"
-                    onClick={() => {
-                      haptics.tap();
-                      onToggleEditGrid();
-                    }}
-                  />
-                )}
-
-                {actions.length > 0 && (
-                  <div className="glass-btn flex h-9 shrink-0 items-center overflow-hidden rounded-xl">
-                    {actions.map(({ icon: Icon, label, active, onPress }) => (
-                      <button
-                        key={label}
-                        type="button"
-                        onClick={() => {
-                          haptics.tap();
-                          onPress();
-                        }}
-                        aria-label={label}
-                        aria-pressed={active}
-                        title={label}
-                        className={`flex h-full w-9 items-center justify-center active:bg-white/[0.08] ${
-                          active ? 'text-accent-soft' : 'text-zinc-300'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                {showCalendar && (
+            {actions.length > 0 && (
+              <div className="glass-btn flex h-9 shrink-0 items-center overflow-hidden rounded-xl">
+                {actions.map(({ icon: Icon, label, active, onPress }) => (
                   <button
+                    key={label}
                     type="button"
-                    tabIndex={isToday ? -1 : 0}
-                    aria-hidden={isToday}
-                    aria-label="Jump to today"
-                    title="Jump to today"
                     onClick={() => {
-                      if (isToday) return;
                       haptics.tap();
-                      setSelectedDate(today);
+                      onPress();
                     }}
-                    className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-[#9D7BFF] active:scale-95 hover:text-white ${
-                      isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
+                    aria-label={label}
+                    aria-pressed={active}
+                    title={label}
+                    className={`flex h-full w-9 items-center justify-center active:bg-white/[0.08] ${
+                      active ? 'text-accent-soft' : 'text-zinc-300'
                     }`}
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5" />
                   </button>
-                )}
-                {showCalendar && (
-                  <div className="glass-btn flex h-9 items-center rounded-xl p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        setSelectedDate(addDays(selectedDate, -7));
-                      }}
-                      aria-label="Previous week"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.tap();
-                        setSelectedDate(addDays(selectedDate, 7));
-                      }}
-                      aria-label="Next week"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+                ))}
               </div>
-            </>
-          )}
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {showCalendar && (
+              <button
+                type="button"
+                tabIndex={isToday ? -1 : 0}
+                aria-hidden={isToday}
+                aria-label="Jump to today"
+                title="Jump to today"
+                onClick={() => {
+                  if (isToday) return;
+                  haptics.tap();
+                  setSelectedDate(today);
+                }}
+                className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-[#9D7BFF] active:scale-95 hover:text-white ${
+                  isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
+                }`}
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            )}
+            {showCalendar && (
+              <div className="glass-btn flex h-9 items-center rounded-xl p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedDate(addDays(selectedDate, -7));
+                  }}
+                  aria-label="Previous week"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptics.tap();
+                    setSelectedDate(addDays(selectedDate, 7));
+                  }}
+                  aria-label="Next week"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 active:scale-95 hover:bg-white/[0.07] hover:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Smoothly collapsible 7-day circular weekday strip (stays in place while editing for zero jump) */}
+        {/* Smoothly collapsible 7-day circular weekday strip */}
         <div
           aria-hidden={!showCalendar}
           ref={weekRef}
@@ -329,14 +270,14 @@ export function DateHeader({
             <div
               style={{ touchAction: 'pan-y' }}
               onPointerDown={(e) => {
-                if (isEditingDashboard || !e.isPrimary) return;
+                if (!e.isPrimary) return;
                 e.stopPropagation();
                 suppressDayClick.current = false;
                 weekSwipe.current = { x: e.clientX, y: e.clientY, horizontal: false };
               }}
               onPointerMove={(e) => {
                 const s = weekSwipe.current;
-                if (isEditingDashboard || !s || !e.isPrimary) return;
+                if (!s || !e.isPrimary) return;
                 const dx = e.clientX - s.x;
                 const dy = e.clientY - s.y;
                 if (!s.horizontal) {
@@ -358,7 +299,7 @@ export function DateHeader({
                 const s = weekSwipe.current;
                 weekSwipe.current = null;
                 setWeekDragX(0);
-                if (isEditingDashboard || !s || !e.isPrimary) return;
+                if (!s || !e.isPrimary) return;
                 const dx = e.clientX - s.x;
                 const dy = e.clientY - s.y;
                 if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy) * 1.2) {
@@ -371,9 +312,7 @@ export function DateHeader({
                 weekSwipe.current = null;
                 setWeekDragX(0);
               }}
-              className={`mt-1.5 overflow-x-clip pb-1 select-none transition-opacity duration-100 ${
-                isEditingDashboard ? 'pointer-events-none opacity-25' : 'opacity-100'
-              }`}
+              className="mt-1.5 overflow-x-clip pb-1 select-none"
             >
               <div
                 style={{

@@ -5,15 +5,6 @@ export type TrackableNutrientKey = Exclude<
   'calories' | 'protein' | 'carbs' | 'fat'
 >;
 
-export type NutritionBarKey = Exclude<keyof NutrientProfile, 'calories'>;
-
-export const DEFAULT_NUTRITION_CARD_BARS: NutritionBarKey[] = [
-  'protein',
-  'carbs',
-  'fat',
-  'fiber',
-];
-
 export interface NutrientMeta {
   key: TrackableNutrientKey;
   label: string;
@@ -23,13 +14,6 @@ export interface NutrientMeta {
   reference?: number;
   section: 'Carbs & Lipids' | 'Minerals & Electrolytes' | 'Vitamins' | 'Other';
 }
-
-export const DEFAULT_HOME_NUTRIENTS: TrackableNutrientKey[] = [
-  'sugar',
-  'saturatedFat',
-  'sodium',
-  'caffeine',
-];
 
 /** On the line under the macros until the user pins others */
 export const DEFAULT_LOG_PINS: TrackableNutrientKey[] = ['fiber'];

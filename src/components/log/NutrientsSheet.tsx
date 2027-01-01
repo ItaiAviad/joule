@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pin } from 'lucide-react';
-import { NutrientBreakdownSheet } from '@/components/dashboard/NutrientBreakdownSheet';
+import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Segmented } from '@/components/ui/Segmented';

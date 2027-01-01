@@ -1,5 +1,5 @@
-import type { NutritionBarKey, TrackableNutrientKey } from '@/core/nutrientsCatalog';
-import type { NavTabId } from '@/types/dashboard';
+import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
+import type { NavTabId } from '@/types/navigation';
 import type { BodyWeightUnitId, UnitSystem } from '@/core/units';
 
 export type BiologicalSex = 'male' | 'female';
@@ -49,20 +49,6 @@ export interface UserProfile {
   weekStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** Nutrients on the line under the macros on the Log, in order (default DEFAULT_LOG_PINS) */
   pinnedLogNutrients?: TrackableNutrientKey[];
-  /** Nutrients shown inside the Home Nutrients widget */
-  pinnedHomeNutrients?: TrackableNutrientKey[];
-  /** Up to 4 bars shown inside the Home Nutrition card (default protein/carbs/fat/fiber) */
-  nutritionCardNutrients?: NutritionBarKey[];
-  /** Buttons shown inside the Home Quick Actions row */
-  pinnedQuickActions?: ('barcode' | 'search' | 'quick_add' | 'custom_food' | 'weigh_in')[];
-  /** Vertical height preset for Home Quick Actions buttons (default 'medium') */
-  quickActionsSize?: 'compact' | 'medium' | 'tall';
-  /** Row layout for Home Quick Actions (default 'row') */
-  quickActionsLayout?: 'row' | 'grid';
-  /** Max items shown in Home Today's Log widget (0 = all, default 3) */
-  todaysLogLimit?: number;
-  /** Show subtle P/C/F macros under items in Home Today's Log widget (default false) */
-  todaysLogShowMacros?: boolean;
   /** Tabs pinned to the bottom navigation bar */
   pinnedNavTabs?: NavTabId[];
   /** Show text labels under bottom navigation icons (default true) */

@@ -1,7 +1,6 @@
 import { APP_CONFIG } from '@/config/app';
 import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, PastTargets, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
-import type { WidgetLayoutItem } from '@/types/dashboard';
 import type { JouleExportPayload } from '@/types/export';
 
 export const DEFAULT_PROFILE: UserProfile = {
@@ -21,7 +20,6 @@ export interface AppSnapshot {
   targets: DailyTargets;
   /** Targets of earlier days, oldest first */
   pastTargets: readonly PastTargets[];
-  dashboardLayout: WidgetLayoutItem[];
   foodLogs: FoodLogEntry[];
   weightEntries: WeightEntry[];
   customFoods: FoodItem[];
@@ -40,7 +38,6 @@ export interface StorageAdapter {
   loadAll(): Promise<AppSnapshot>;
   saveProfile(profile: UserProfile): Promise<void>;
   saveTargets(targets: DailyTargets, past: readonly PastTargets[]): Promise<void>;
-  saveDashboardLayout(layout: WidgetLayoutItem[]): Promise<void>;
 
   putFoodLog(entry: FoodLogEntry): Promise<void>;
   deleteFoodLog(id: string): Promise<void>;

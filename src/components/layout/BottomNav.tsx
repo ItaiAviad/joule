@@ -4,18 +4,18 @@ import {
   BookOpen,
   Check,
   Clock,
-  LayoutDashboard,
   Menu,
   Plus,
   RotateCcw,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { Switch } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
-import { NAV_TABS, resolveNavTabs, type NavTabId } from '@/types/dashboard';
+import { NAV_TABS, resolveNavTabs, type NavTabId } from '@/types/navigation';
 
 export type AppTab = NavTabId;
 
@@ -41,8 +41,7 @@ interface BottomNavProps {
   onDoneEditing?: () => void;
 }
 
-const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard; locked?: boolean }> = {
-  dashboard: { label: 'Home', icon: LayoutDashboard },
+const TAB_META: Record<NavTabId, { label: string; icon: LucideIcon; locked?: boolean }> = {
   log: { label: 'Log', icon: Clock },
   body: { label: 'Body', icon: Activity },
   recipes: { label: 'Recipes', icon: BookOpen },

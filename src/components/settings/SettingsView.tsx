@@ -4,7 +4,7 @@ import { APP_CONFIG } from '@/config/app';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { pageScroller } from '@/hooks/pageScroller';
 import { useStorePick } from '@/store/useAppStore';
-import { resolveNavTabs, type NavTabId } from '@/types/dashboard';
+import { resolveNavTabs, type NavTabId } from '@/types/navigation';
 import { DataPage } from './DataPage';
 import { SettingsRow } from './SettingsRow';
 
@@ -14,7 +14,8 @@ interface SettingsViewProps {
   /** Changes when the tab is pressed again: back to the first page */
   resetKey: number;
   onNavigateTab: (tab: NavTabId) => void;
-  onStartEditNav: () => void;
+  /** Opens the dock editor, or closes it again */
+  onEditNav: () => void;
 }
 
 const PAGES = [
@@ -24,7 +25,7 @@ const PAGES = [
 ] as const;
 
 /** The More page: pages that are not in the dock, and the few settings that belong to no page. */
-export function SettingsView({ active, resetKey, onNavigateTab, onStartEditNav }: SettingsViewProps) {
+export function SettingsView({ active, resetKey, onNavigateTab, onEditNav }: SettingsViewProps) {
   const { profile } = useStorePick('profile');
   const [dataOpen, setDataOpen] = useState(false);
   const scrollRef = useRef(0);
@@ -56,7 +57,7 @@ export function SettingsView({ active, resetKey, onNavigateTab, onStartEditNav }
           icon={Navigation}
           title="Navigation"
           subtitle="Tabs and + button"
-          onClick={onStartEditNav}
+          onClick={onEditNav}
         />
         <SettingsRow
           icon={Database}

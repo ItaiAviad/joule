@@ -1,9 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { APP_CONFIG } from '@/config/app';
-import {
-  normalizeDashboardLayout,
-  type WidgetLayoutItem,
-} from '@/types/dashboard';
 import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, PastTargets, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
@@ -50,7 +46,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       profileRow,
       targetsRow,
       pastTargetsRow,
-      layoutRow,
       portionsRow,
       foodLogs,
       weightEntries,
@@ -61,7 +56,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       this.db.kv.get('profile'),
       this.db.kv.get('targets'),
       this.db.kv.get('pastTargets'),
-      this.db.kv.get('dashboardLayout'),
       this.db.kv.get('lastPortions'),
       this.db.foodLogs.toArray(),
       this.db.weightEntries.toArray(),
@@ -74,9 +68,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       profile: (profileRow?.value as UserProfile) ?? DEFAULT_PROFILE,
       targets: (targetsRow?.value as DailyTargets) ?? DEFAULT_TARGETS,
       pastTargets: (pastTargetsRow?.value as PastTargets[] | undefined) ?? [],
-      dashboardLayout: normalizeDashboardLayout(
-        layoutRow?.value as WidgetLayoutItem[] | undefined
-      ),
       foodLogs,
       weightEntries,
       customFoods,
@@ -96,10 +87,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
       { key: 'targets', value: targets },
       { key: 'pastTargets', value: past },
     ]);
-  }
-
-  async saveDashboardLayout(layout: WidgetLayoutItem[]): Promise<void> {
-    await this.db.kv.put({ key: 'dashboardLayout', value: layout });
   }
 
   async putFoodLog(entry: FoodLogEntry): Promise<void> {
@@ -187,9 +174,6 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
         }
         if (payload.pastTargets) {
           await this.db.kv.put({ key: 'pastTargets', value: payload.pastTargets });
-        }
-        if (payload.dashboardLayout) {
-          await this.db.kv.put({ key: 'dashboardLayout', value: payload.dashboardLayout });
         }
         if (payload.lastPortions) {
           await this.db.kv.put({ key: 'lastPortions', value: payload.lastPortions });

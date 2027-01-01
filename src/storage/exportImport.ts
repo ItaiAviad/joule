@@ -18,7 +18,6 @@ export function parseImportPayload(raw: string): JouleExportPayload {
     profile: parsed.profile!,
     targets: parsed.targets!,
     pastTargets: parsed.pastTargets ?? [],
-    dashboardLayout: parsed.dashboardLayout ?? [],
     foodLogs: parsed.foodLogs ?? [],
     weightEntries: parsed.weightEntries ?? [],
     customFoods: parsed.customFoods ?? [],

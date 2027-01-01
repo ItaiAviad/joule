@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { haptics } from '@/core/haptics';
 import { pageScroller } from './pageScroller';
-import type { NavTabId } from '@/types/dashboard';
+import type { NavTabId } from '@/types/navigation';
 
 interface TabSwipeOptions {
   /** True once the pages are on screen */
