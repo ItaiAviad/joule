@@ -10,23 +10,20 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      injectRegister: null, // src/offline.ts registers it, on the web only
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Joule — Nutrition & TDEE Tracker',
         short_name: 'Joule',
         description: 'Lightweight, offline-first calorie, macro & adaptive TDEE tracker',
-        theme_color: '#0D0F15',
-        background_color: '#0D0F15',
+        theme_color: '#161A25',
+        background_color: '#161A25',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         icons: [
-          {
-            src: 'icon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
       workbox: {

@@ -39,13 +39,8 @@ phone() {
     { echo "FAIL no single authorized phone on adb (USB debugging on?)"; return 1; }
   # -r keeps the app's data
   apk && step install "$ADB" install -r "$APK" &&
-    step launch launch
-}
-
-launch() { # the service worker serves the old bundle on the first start, so start twice
-  "$ADB" shell am start -W -n "$APP_ID/.MainActivity" && sleep 6 &&
-    "$ADB" shell am force-stop "$APP_ID" &&
-    "$ADB" shell am start -W -n "$APP_ID/.MainActivity"
+    step compile "$ADB" shell cmd package compile -m speed -f "$APP_ID" &&
+    step launch "$ADB" shell am start -W -n "$APP_ID/.MainActivity"
 }
 
 pr() { # check out a PR and test it; never merges. Runs the PR's code.
