@@ -8,7 +8,8 @@ import {
 } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
-import { ExpenditureSettings } from '@/components/body/ExpenditureSettings';
+import { ActivitySettings } from '@/components/body/ActivitySettings';
+import { BmrFormulaSetting } from '@/components/body/BmrFormulaSetting';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { NumberField } from '@/components/ui/NumberField';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
@@ -20,7 +21,7 @@ interface OnboardingModalProps {
 }
 
 /**
- * The body facts behind the expenditure, and how it is calculated: the preferences of the Body page.
+ * The activity and body facts behind the expenditure, and its formula: the preferences of the Body page.
  * The first run shows the same facts as an optional setup with Skip and Save; later, closing saves.
  */
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
@@ -122,7 +123,16 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       }
       footer={firstRun && <SubmitButton label="Save profile" onClick={() => void handleSave()} />}
     >
-      <div className="space-y-3.5 pb-2">
+      <div className="space-y-2 pb-2">
+        {/* What changes most often comes first */}
+        {!firstRun && (
+          <>
+            <p className="section-label px-0.5">Activity</p>
+            <ActivitySettings />
+            <p className="section-label px-0.5 pt-3">Body</p>
+          </>
+        )}
+
         {/* Sex + Units segmented controls */}
         <div className="grid grid-cols-2 gap-2">
           <Segmented
@@ -166,9 +176,10 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         )}
 
         {!firstRun && (
-          <div className="pt-2">
-            <ExpenditureSettings />
-          </div>
+          <>
+            <p className="section-label px-0.5 pt-3">BMR formula</p>
+            <BmrFormulaSetting />
+          </>
         )}
       </div>
     </BottomSheet>
