@@ -11,7 +11,7 @@ import {
   type NutritionBarKey,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
-import { useStorePick } from '@/store/useAppStore';
+import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { formatWeightValue } from '@/core/units';
@@ -46,7 +46,8 @@ function CaloriesMacrosWidget({
   onOpenNutrients: WidgetActionHandlers['onOpenNutrients'];
   colSpan: 1 | 2;
 }) {
-  const { foodLogs, selectedDate, targets, profile } = useStorePick('foodLogs', 'selectedDate', 'targets', 'profile');
+  const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
+  const targets = useDayTargets();
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);

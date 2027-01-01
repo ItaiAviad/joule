@@ -145,3 +145,9 @@ export interface DailyTargets {
   /** Targets the user set for other nutrients; the rest use the catalog reference */
   other?: Partial<Record<keyof NutrientProfile, number>>;
 }
+
+/** Targets that were replaced: they apply to the days before `until` */
+export interface PastTargets {
+  until: string; // YYYY-MM-DD
+  targets: DailyTargets;
+}

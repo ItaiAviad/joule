@@ -5,8 +5,9 @@ import { DEFAULT_DASHBOARD_LAYOUT, type WidgetLayoutItem } from '@/types/dashboa
 import { toDateKey } from '@/core/dates';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { foodKey, selectCacheEvictions } from '@/core/foodDb';
+import { archiveTargets, targetsOn } from '@/core/targets';
 import { APP_CONFIG } from '@/config/app';
-import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, Recipe } from '@/types/nutrition';
+import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, PastTargets, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
 
@@ -24,7 +25,9 @@ interface AppState {
   selectedDate: string;
 
   profile: UserProfile;
+  /** The targets from today on. Pages that show a day use `useDayTargets`. */
   targets: DailyTargets;
+  pastTargets: readonly PastTargets[];
   dashboardLayout: WidgetLayoutItem[];
   foodLogs: FoodLogEntry[];
   weightEntries: WeightEntry[];
@@ -70,6 +73,7 @@ const BOOT_CACHE_KEY = 'joule_boot_cache_v1';
 interface BootCacheSnapshot {
   profile: UserProfile;
   targets: DailyTargets;
+  pastTargets: readonly PastTargets[];
   dashboardLayout: WidgetLayoutItem[];
   foodLogs: FoodLogEntry[];
   weightEntries: WeightEntry[];
@@ -87,6 +91,7 @@ function readBootCache(): BootCacheSnapshot | null {
     return {
       profile: parsed.profile,
       targets: parsed.targets,
+      pastTargets: parsed.pastTargets ?? [],
       dashboardLayout: parsed.dashboardLayout,
       foodLogs: Array.isArray(parsed.foodLogs) ? parsed.foodLogs : [],
       weightEntries: Array.isArray(parsed.weightEntries) ? parsed.weightEntries : [],
@@ -116,6 +121,7 @@ function flushBootCache(): void {
     const payload: BootCacheSnapshot = {
       profile: state.profile,
       targets: state.targets,
+      pastTargets: state.pastTargets,
       dashboardLayout: state.dashboardLayout,
       foodLogs: state.foodLogs.filter((l) => l.date >= cutoffKey).slice(0, 300),
       weightEntries: state.weightEntries.slice(0, 30),
@@ -147,6 +153,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   profile: initialBootCache?.profile ?? DEFAULT_PROFILE,
   targets: initialBootCache?.targets ?? DEFAULT_TARGETS,
+  pastTargets: initialBootCache?.pastTargets ?? [],
   dashboardLayout: initialBootCache?.dashboardLayout ?? DEFAULT_DASHBOARD_LAYOUT,
   foodLogs: initialBootCache?.foodLogs ?? [],
   weightEntries: initialBootCache?.weightEntries ?? [],
@@ -180,9 +187,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   async updateTargets(targets) {
-    set({ targets });
+    const pastTargets = archiveTargets(toDateKey(), get().targets, get().pastTargets);
+    set({ targets, pastTargets });
     writeBootCache();
-    await (await getStorageAdapter()).saveTargets(targets);
+    await (await getStorageAdapter()).saveTargets(targets, pastTargets);
   },
 
   async updateDashboardLayout(dashboardLayout) {
@@ -366,6 +374,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       profile: DEFAULT_PROFILE,
       targets: DEFAULT_TARGETS,
+      pastTargets: [],
       dashboardLayout: DEFAULT_DASHBOARD_LAYOUT,
       foodLogs: [],
       weightEntries: [],
@@ -384,3 +393,7 @@ export function useStorePick<K extends keyof AppState>(...keys: K[]): Pick<AppSt
     useShallow((s) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Pick<AppState, K>)
   );
 }
+
+/** Targets of the selected day: a later change does not touch the days before it. */
+export const useDayTargets = (): DailyTargets =>
+  useAppStore((s) => targetsOn(s.selectedDate, s.targets, s.pastTargets));

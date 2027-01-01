@@ -4,7 +4,7 @@ import {
   normalizeDashboardLayout,
   type WidgetLayoutItem,
 } from '@/types/dashboard';
-import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, Recipe } from '@/types/nutrition';
+import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, PastTargets, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
 import {
@@ -49,6 +49,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     const [
       profileRow,
       targetsRow,
+      pastTargetsRow,
       layoutRow,
       portionsRow,
       foodLogs,
@@ -59,6 +60,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     ] = await Promise.all([
       this.db.kv.get('profile'),
       this.db.kv.get('targets'),
+      this.db.kv.get('pastTargets'),
       this.db.kv.get('dashboardLayout'),
       this.db.kv.get('lastPortions'),
       this.db.foodLogs.toArray(),
@@ -71,6 +73,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     return {
       profile: (profileRow?.value as UserProfile) ?? DEFAULT_PROFILE,
       targets: (targetsRow?.value as DailyTargets) ?? DEFAULT_TARGETS,
+      pastTargets: (pastTargetsRow?.value as PastTargets[] | undefined) ?? [],
       dashboardLayout: normalizeDashboardLayout(
         layoutRow?.value as WidgetLayoutItem[] | undefined
       ),
@@ -88,8 +91,11 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     await this.db.kv.put({ key: 'profile', value: profile });
   }
 
-  async saveTargets(targets: DailyTargets): Promise<void> {
-    await this.db.kv.put({ key: 'targets', value: targets });
+  async saveTargets(targets: DailyTargets, past: readonly PastTargets[]): Promise<void> {
+    await this.db.kv.bulkPut([
+      { key: 'targets', value: targets },
+      { key: 'pastTargets', value: past },
+    ]);
   }
 
   async saveDashboardLayout(layout: WidgetLayoutItem[]): Promise<void> {
@@ -178,6 +184,9 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
         }
         if (payload.targets) {
           await this.db.kv.put({ key: 'targets', value: payload.targets });
+        }
+        if (payload.pastTargets) {
+          await this.db.kv.put({ key: 'pastTargets', value: payload.pastTargets });
         }
         if (payload.dashboardLayout) {
           await this.db.kv.put({ key: 'dashboardLayout', value: payload.dashboardLayout });
