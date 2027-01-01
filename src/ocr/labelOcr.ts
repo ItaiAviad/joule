@@ -7,7 +7,8 @@
  * to startup or to the main bundle.
  */
 import type { Page, Worker as TesseractWorker } from 'tesseract.js';
-import { findTilt, flattenLight, removeLines, type GrayImage } from '@/core/labelImage';
+import { findRows, flattenLight, removeLines, unbend, type GrayImage } from '@/core/labelImage';
+import { repairWords, type Glyph } from '@/core/labelGlyphs';
 import { isHebrewLabel, mergeOcrPasses, type OcrLine } from '@/core/labelParser';
 
 const OCR_BASE = `${import.meta.env.BASE_URL}ocr/`;
@@ -93,22 +94,26 @@ function toGray(source: CanvasImageSource, width: number, height: number, longSi
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Canvas unavailable');
   ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height); // under a picture with transparent parts
+  // The straight picture stays in the corners that the turn leaves empty
+  if (tilt !== 0) ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((-tilt * Math.PI) / 180);
   ctx.drawImage(source, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
   const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const data = new Uint8ClampedArray(canvas.width * canvas.height);
-  for (let i = 0; i < data.length; i++) {
-    // The corners that the turn leaves empty count as paper
-    data[i] = px[i * 4 + 3]! < 255 ? 255 : (px[i * 4]! * 77 + px[i * 4 + 1]! * 150 + px[i * 4 + 2]! * 29) >> 8;
-  }
+  for (let i = 0; i < data.length; i++) data[i] = (px[i * 4]! * 77 + px[i * 4 + 1]! * 150 + px[i * 4 + 2]! * 29) >> 8;
   return { data, width: canvas.width, height: canvas.height };
 }
 
 /** Level, evenly lit, dark on white and without table lines: see `core/labelImage`. */
-export function prepareLabelImage(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
-  const tilt = findTilt(flattenLight(toGray(source, width, height, 600)));
-  const clean = removeLines(flattenLight(toGray(source, width, height, TARGET_LONG_SIDE, tilt)));
+export function prepareLabelImage(source: CanvasImageSource, width: number, height: number): { canvas: HTMLCanvasElement; clean: GrayImage } {
+  // The small picture is enough to tell the shape of the rows and the polarity
+  const small = flattenLight(toGray(source, width, height, 600));
+  const { tilt, bend } = findRows(small);
+  const level = unbend(toGray(source, width, height, TARGET_LONG_SIDE, tilt), bend);
+  const clean = removeLines(flattenLight(level, small.lightText));
   const canvas = document.createElement('canvas');
   canvas.width = clean.width;
   canvas.height = clean.height;
@@ -119,24 +124,25 @@ export function prepareLabelImage(source: CanvasImageSource, width: number, heig
     img.data[i * 4 + 3] = 255;
   }
   ctx?.putImageData(img, 0, 0);
-  return canvas;
+  return { canvas, clean };
 }
 
-function linesOf(page: Page): OcrLine[] {
-  const lines: OcrLine[] = [];
-  for (const block of page.blocks ?? []) {
-    for (const para of block.paragraphs ?? []) {
-      for (const line of para.lines ?? []) {
-        lines.push({
-          text: line.text,
-          y0: line.bbox.y0,
-          y1: line.bbox.y1,
-          words: line.words?.map((w) => ({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1 })),
-        });
-      }
-    }
-  }
-  return lines;
+function linesOf(page: Page, image: GrayImage): OcrLine[] {
+  const lines = (page.blocks ?? []).flatMap((b) => b.paragraphs ?? []).flatMap((p) => p.lines ?? []);
+  return lines.map((line) => {
+    const words = line.words ?? [];
+    const glyphs: Glyph[][] = words.map((w) => (w.symbols ?? []).map((s) => ({ text: s.text, ...s.bbox })));
+    const texts = repairWords(glyphs, image);
+    // Table line remains stretch the box of the line, so its height comes from its words
+    const real = words.filter((w) => /[\p{L}\d]/u.test(w.text)).map((w) => w.bbox);
+    const middle = (side: 'y0' | 'y1') => real.map((b) => b[side]).sort((a, b) => a - b)[real.length >> 1] ?? line.bbox[side];
+    return {
+      text: texts.filter(Boolean).join(' '),
+      y0: middle('y0'),
+      y1: middle('y1'),
+      words: words.map(({ bbox }, i) => ({ text: texts[i]!, x0: bbox.x0, x1: bbox.x1 })).filter((w) => w.text),
+    };
+  });
 }
 
 /**
@@ -159,10 +165,10 @@ export async function recognizeLabel(
     onProgress?.((done.heb + done.eng) / 2);
   };
   try {
-    const image = prepareLabelImage(source, width, height);
+    const { canvas, clean } = prepareLabelImage(source, width, height);
     const ready = getWorkers();
     const [heb, eng] = await Promise.all(
-      [ready.heb, ready.eng].map(async (w) => linesOf((await (await w).recognize(image, {}, { blocks: true })).data))
+      [ready.heb, ready.eng].map(async (w) => linesOf((await (await w).recognize(canvas, {}, { blocks: true })).data, clean))
     );
     return isHebrewLabel(heb!) ? mergeOcrPasses(heb!, eng!) : eng!.map((l) => l.text.trim()).join('\n');
   } catch (err) {

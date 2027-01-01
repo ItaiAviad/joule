@@ -40,21 +40,33 @@ function localMean({ data, width, height }: GrayImage, radius: number): Float32A
   return out;
 }
 
+/**
+ * True for light text on a dark pack. In a small tile with text most pixels are paper, so the middle
+ * pixel (by brightness) is near the paper end. Each tile has one vote, so neither the edge of the
+ * pack nor a thick line decides for the whole picture.
+ */
+function isLightText({ data, width, height }: GrayImage): boolean {
+  const size = Math.max(12, Math.round(Math.min(width, height) / 16));
+  let votes = 0;
+  for (let y0 = Math.round(height / 10); y0 + size < height * 0.9; y0 += size)
+    for (let x0 = Math.round(width / 10); x0 + size < width * 0.9; x0 += size) {
+      const tile: number[] = [];
+      for (let y = y0; y < y0 + size; y += 2)
+        for (let x = x0; x < x0 + size; x++) tile.push(data[y * width + x]!);
+      tile.sort((a, b) => a - b);
+      const at = (part: number) => tile[Math.floor(part * (tile.length - 1))]!;
+      const [dark, middle, light] = [at(0.03), at(0.5), at(0.97)];
+      if (light - dark > 40) votes += (light + dark - 2 * middle) / (light - dark);
+    }
+  return votes > 0;
+}
+
 /** Evens out light and shadow and returns dark text on white, whatever the pack looked like. */
-export function flattenLight(img: GrayImage): GrayImage {
+export function flattenLight(img: GrayImage, lightText?: boolean): GrayImage & { lightText: boolean } {
   const { data, width, height } = img;
   const radius = Math.max(8, Math.round(Math.min(width, height) / 40));
   const mean = localMean(img, radius);
-
-  // Text covers the smaller part of its surroundings: if that part is the bright one, invert
-  let darker = 0;
-  let brighter = 0;
-  for (let i = 0; i < data.length; i++) {
-    const diff = data[i]! - mean[i]!;
-    if (diff < -35) darker++;
-    else if (diff > 35) brighter++;
-  }
-  const inverted = brighter > darker;
+  const inverted = lightText ?? isLightText(img);
 
   // The mean of the pixels that are not ink is the paper itself
   const paper = new Uint8ClampedArray(data.length);
@@ -70,30 +82,89 @@ export function flattenLight(img: GrayImage): GrayImage {
     const v = inverted ? 255 - data[i]! : data[i]!;
     const ratio = v / Math.max(1, level[i]!);
     // Paper grain goes to white, ink keeps its soft edges
-    out[i] = ((ratio - 0.35) / 0.55) * 255;
+    out[i] = ((ratio - 0.4) / 0.5) * 255;
   }
-  return { data: out, width, height };
+  return { data: out, width, height, lightText: inverted };
 }
 
-/** Paints table lines white: long unbroken runs of ink that no letter has. */
+/** A thin unbroken run of ink in one row (or column) of pixels */
+interface Run {
+  row: number;
+  from: number;
+  to: number;
+  thick: number;
+  /** The line that it is part of; `from` and `to` are its ends */
+  line: { from: number; to: number; into?: Run['line'] };
+}
+
+/**
+ * Paints table lines white. A line is a chain of thin runs of ink, long in all: a curved pack or a
+ * slight tilt breaks it into steps. Letters are too thick, and joined ones have stems on their bar.
+ */
 export function removeLines({ data, width, height }: GrayImage): GrayImage {
   const ink = (i: number) => data[i]! < 255 * INK_RATIO;
   const clear = new Uint8Array(data.length);
-  const scan = (outer: number, inner: number, at: (o: number, i: number) => number, minRun: number) => {
-    for (let o = 0; o < outer; o++) {
-      let start = -1;
-      for (let i = 0; i <= inner; i++) {
-        const on = i < inner && ink(at(o, i));
-        if (on && start < 0) start = i;
-        if (on || start < 0) continue;
-        if (i - start >= minRun) for (let k = start; k < i; k++) clear[at(o, k)] = 1;
-        start = -1;
+  const side = Math.min(width, height);
+  const scan = (rows: number, length: number, at: (row: number, i: number) => number, minLine: number) => {
+    /** First and last row of the ink around a pixel, or nothing when that is more than a line */
+    const across = (row: number, i: number, limit: number): [number, number] | undefined => {
+      let [low, high] = [row, row];
+      while (low > 0 && row - low <= limit && ink(at(low - 1, i))) low--;
+      while (high < rows - 1 && high - row <= limit && ink(at(high + 1, i))) high++;
+      return high - low < limit ? [low, high] : undefined;
+    };
+    /** Usual thickness of a run, or 0 when it is too thick in many places */
+    const thickness = (row: number, from: number, run: number): number => {
+      const limit = Math.min(side / 30, Math.max(side / 12, run) / 10);
+      const points = Math.min(24, run);
+      const seen: number[] = [];
+      for (let p = 0; p < points; p++) {
+        const rows = across(row, from + Math.floor(((p + 0.5) * run) / points), limit);
+        if (rows) seen.push(rows[1] - rows[0] + 1);
+      }
+      return seen.length < points * 0.8 ? 0 : seen.sort((a, b) => a - b)[seen.length >> 1]!;
+    };
+    const lineOf = (run: Run) => {
+      while (run.line.into) run.line = run.line.into;
+      return run.line;
+    };
+    const runs: Run[] = [];
+    let above: Run[] = [];
+    for (let row = 0; row < rows; row++) {
+      const here: Run[] = [];
+      let from = -1;
+      for (let i = 0; i <= length; i++) {
+        const on = i < length && ink(at(row, i));
+        if (on && from < 0) from = i;
+        if (on || from < 0) continue;
+        const thick = i - from >= minLine / 4 ? thickness(row, from, i - from) : 0;
+        if (thick > 0) here.push({ row, from, to: i, thick, line: { from, to: i } });
+        from = -1;
+      }
+      for (const run of here)
+        for (const other of above) {
+          if (other.from > run.to || other.to < run.from) continue;
+          const [line, joined] = [lineOf(run), lineOf(other)];
+          if (line === joined) continue;
+          line.from = Math.min(line.from, joined.from);
+          line.to = Math.max(line.to, joined.to);
+          joined.into = line;
+        }
+      runs.push(...here);
+      above = here;
+    }
+    for (const run of runs) {
+      const line = lineOf(run);
+      if (line.to - line.from < minLine) continue;
+      for (let i = run.from; i < run.to; i++) {
+        const [low, high] = across(run.row, i, run.thick + 2) ?? [run.row, run.row];
+        for (let row = low; row <= high; row++) clear[at(row, i)] = 1;
       }
     }
   };
-  const minRun = Math.round(Math.min(width, height) / 12);
-  scan(height, width, (y, x) => y * width + x, minRun);
-  scan(width, height, (x, y) => y * width + x, minRun);
+  scan(height, width, (y, x) => y * width + x, side / 12);
+  // Strokes of letters stand upright too, but a line between columns is several rows long
+  scan(width, height, (x, y) => y * width + x, side / 6);
 
   const out = new Uint8ClampedArray(data);
   for (let y = 0; y < height; y++) {
@@ -109,39 +180,72 @@ export function removeLines({ data, width, height }: GrayImage): GrayImage {
   return { data: out, width, height };
 }
 
+/** How the rows run: turned by `tilt` degrees, and curved on a round pack */
+export interface RowShape {
+  /** Positive = clockwise */
+  tilt: number;
+  /** How much lower a row is at the sides than in the middle, as a part of the width */
+  bend: number;
+}
+
 /**
- * Tilt of the text rows in degrees (positive = clockwise), from a small flattened image.
- * At the right angle the rows line up, so ink gathers in few pixel rows.
+ * Shape of the text rows, from a small flattened image. At the right shape the rows line up, so ink
+ * gathers in few pixel rows.
  */
-export function findTilt({ data, width, height }: GrayImage, max = 8): number {
+export function findRows({ data, width, height }: GrayImage, maxTilt = 8, maxBend = 0.06): RowShape {
+  const half = width / 2;
   const xs: number[] = [];
   const ys: number[] = [];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if (data[y * width + x]! >= 255 * 0.6) continue;
-      xs.push(x - width / 2);
+      xs.push(x - half);
       ys.push(y);
     }
   }
-  if (xs.length < 50) return 0;
-  const sharpness = (deg: number) => {
-    const slope = Math.tan((deg * Math.PI) / 180);
-    const offset = Math.ceil((Math.abs(slope) * width) / 2) + 1;
+  if (xs.length < 50) return { tilt: 0, bend: 0 };
+  const sharpness = ({ tilt, bend }: RowShape) => {
+    const slope = Math.tan((tilt * Math.PI) / 180);
+    const curve = (bend * width) / (half * half);
+    const offset = Math.ceil(Math.abs(slope) * half + Math.abs(bend) * width) + 1;
     const rows = new Float64Array(height + 2 * offset);
-    for (let i = 0; i < xs.length; i++) rows[Math.round(ys[i]! - xs[i]! * slope) + offset]!++;
+    for (let i = 0; i < xs.length; i++) rows[Math.round(ys[i]! - xs[i]! * (slope + xs[i]! * curve)) + offset]!++;
     let sum = 0;
     for (let r = 1; r < rows.length; r++) sum += (rows[r]! - rows[r - 1]!) ** 2;
     return sum;
   };
-  const best = (from: number, to: number, step: number) => {
-    let angle = 0;
-    let top = -1;
-    for (let a = from; a <= to + 1e-9; a += step) {
-      const s = sharpness(a);
-      if (s > top) [top, angle] = [s, a];
-    }
-    return angle;
+  let shape: RowShape = { tilt: 0, bend: 0 };
+  let top = sharpness(shape);
+  /** Tries shapes around the best one; a bend has to win clearly, since most packs are flat */
+  const search = (tiltStep: number, tilts: number, bendStep: number, bends: number) => {
+    const from = shape;
+    for (let b = -bends; b <= bends; b++)
+      for (let t = -tilts; t <= tilts; t++) {
+        const next = { tilt: from.tilt + t * tiltStep, bend: from.bend + b * bendStep };
+        const sum = sharpness(next) / (next.bend === 0 ? 1 : 1.1);
+        if (sum > top) [top, shape] = [sum, next];
+      }
   };
-  const coarse = best(-max, max, 0.5);
-  return best(coarse - 0.4, coarse + 0.4, 0.1);
+  search(0.5, maxTilt * 2, 0.015, Math.round(maxBend / 0.015));
+  search(0.1, 4, 0.004, shape.bend === 0 ? 0 : 3);
+  return shape;
+}
+
+/** Straightens rows that curve around a pack: each column moves up by its part of the bend. */
+export function unbend(img: GrayImage, bend: number): GrayImage {
+  const { data, width, height } = img;
+  if (bend === 0) return img;
+  const out = new Uint8ClampedArray(data.length);
+  const half = width / 2;
+  for (let x = 0; x < width; x++) {
+    const shift = bend * width * ((x - half) / half) ** 2;
+    const whole = Math.floor(shift);
+    const part = shift - whole;
+    for (let y = 0; y < height; y++) {
+      const from = Math.min(height - 1, Math.max(0, y + whole));
+      const next = Math.min(height - 1, from + 1);
+      out[y * width + x] = data[from * width + x]! * (1 - part) + data[next * width + x]! * part;
+    }
+  }
+  return { data: out, width, height };
 }
