@@ -1,4 +1,5 @@
 import type { NutritionBarKey, TrackableNutrientKey } from '@/core/nutrientsCatalog';
+import type { NavTabId } from '@/types/dashboard';
 import type { BodyWeightUnitId, UnitSystem } from '@/core/units';
 
 export type BiologicalSex = 'male' | 'female';
@@ -46,8 +47,8 @@ export interface UserProfile {
   foodGramPresets?: Record<string, number[]>;
   /** First day of week in calendar strip (0 = Sun .. 6 = Sat, default 0) */
   weekStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  /** Optional extra nutrients pinned to the Log summary ribbon (empty by default) */
-  pinnedLogNutrients?: ('fiber' | 'sugar' | 'sodium' | 'caffeine' | 'saturatedFat')[];
+  /** Nutrients on the line under the macros on the Log, in order (default DEFAULT_LOG_PINS) */
+  pinnedLogNutrients?: TrackableNutrientKey[];
   /** Nutrients shown inside the Home Nutrients widget */
   pinnedHomeNutrients?: TrackableNutrientKey[];
   /** Up to 4 bars shown inside the Home Nutrition card (default protein/carbs/fat/fiber) */
@@ -63,12 +64,12 @@ export interface UserProfile {
   /** Show subtle P/C/F macros under items in Home Today's Log widget (default false) */
   todaysLogShowMacros?: boolean;
   /** Tabs pinned to the bottom navigation bar */
-  pinnedNavTabs?: ('dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings')[];
+  pinnedNavTabs?: NavTabId[];
   /** Show text labels under bottom navigation icons (default true) */
   showNavLabels?: boolean;
-  /** Hide nutrients with no amount on the Nutrition page (default true) */
+  /** Hide nutrients with no amount in the Nutrients sheet (default true) */
   hideZeroNutrients?: boolean;
-  /** Open groups on the Nutrition page (default: the first two) */
+  /** Open groups in the Nutrients sheet (default: the first two) */
   openNutrientSections?: string[];
   /** Max foods under Frequent in Add Food (default APP_CONFIG.defaults.frequentLimit) */
   frequentLimit?: number;

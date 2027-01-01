@@ -4,10 +4,11 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
+import { NumberField } from '@/components/ui/NumberField';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { selectInputSilently } from '@/components/ui/inputSelect';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import {
-  BODY_WEIGHT_UNIT_BY_ID,
   BODY_WEIGHT_UNITS,
   fromKg,
   toKg,
@@ -195,15 +196,12 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
 
         {/* Weight + Unit (clean placeholder without redundant unit) */}
         <div className="flex items-center gap-2">
-          <input
+          <NumberInput
             ref={weightInputRef}
-            type="number"
-            step={BODY_WEIGHT_UNIT_BY_ID[unit].step}
-            inputMode="decimal"
             value={weight}
-            onChange={(e) => {
+            onChange={(v) => {
               userEditedWeightRef.current = true;
-              setWeight(e.target.value);
+              setWeight(v);
             }}
             placeholder="Weight"
             required
@@ -225,26 +223,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
 
         {/* Body Fat % + inline Photo button */}
         <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <input
-              type="number"
-              step="0.5"
-              inputMode="decimal"
-              value={bf}
-              onChange={(e) => setBf(e.target.value)}
-              placeholder="Body Fat"
-              className={`${inputCls} ${bf ? 'pr-9' : 'pr-16'}`}
-            />
-            {bf ? (
-              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-zinc-400">
-                %
-              </span>
-            ) : (
-              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-                optional
-              </span>
-            )}
-          </div>
+          <NumberField label="Body fat" unit="%" value={bf} onChange={setBf} optional />
           <button
             type="button"
             onClick={() => {

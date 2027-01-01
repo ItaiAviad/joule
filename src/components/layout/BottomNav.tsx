@@ -6,18 +6,32 @@ import {
   Clock,
   LayoutDashboard,
   Menu,
-  PieChart,
   Plus,
   RotateCcw,
   X,
 } from 'lucide-react';
+import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { Switch } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
-import { resolveNavTabs, type NavTabId } from '@/types/dashboard';
+import { NAV_TABS, resolveNavTabs, type NavTabId } from '@/types/dashboard';
 
 export type AppTab = NavTabId;
+
+const PLUS_OPTIONS: { value: PlusButtonAction; label: string }[] = [
+  { value: 'log_food', label: 'Add food' },
+  { value: 'barcode', label: 'Barcode' },
+  { value: 'weigh_in', label: 'Weigh-in' },
+  { value: 'quick_add', label: 'Quick add' },
+  { value: 'none', label: 'Off' },
+];
+
+const PLUS_GESTURES = [
+  { id: 'tap', label: 'Tap' },
+  { id: 'swipeUp', label: 'Swipe up' },
+  { id: 'longPress', label: 'Hold' },
+] as const;
 
 interface BottomNavProps {
   activeTab: AppTab;
@@ -27,12 +41,9 @@ interface BottomNavProps {
   onDoneEditing?: () => void;
 }
 
-const ALL_TAB_IDS: NavTabId[] = ['dashboard', 'log', 'nutrients', 'body', 'recipes', 'settings'];
-
 const TAB_META: Record<NavTabId, { label: string; icon: typeof LayoutDashboard; locked?: boolean }> = {
   dashboard: { label: 'Home', icon: LayoutDashboard },
   log: { label: 'Log', icon: Clock },
-  nutrients: { label: 'Nutrition', icon: PieChart },
   body: { label: 'Body', icon: Activity },
   recipes: { label: 'Recipes', icon: BookOpen },
   settings: { label: 'More', icon: Menu, locked: true },
@@ -131,7 +142,7 @@ export function BottomNav({
   };
 
   const pinned = resolveNavTabs(profile.pinnedNavTabs);
-  const hidden = ALL_TAB_IDS.filter((id) => !pinned.includes(id));
+  const hidden = NAV_TABS.filter((id) => !pinned.includes(id));
   const showLabels = profile.showNavLabels === true;
 
   // Split symmetrically around the center + FAB
@@ -299,7 +310,7 @@ export function BottomNav({
       <div className="relative mx-auto max-w-2xl">
         {/* Floating direct-edit tray anchored above the dock (zero dock reflow) */}
         {editing && (
-          <div className="glass-floating animate-popover-in pointer-events-auto absolute right-0 bottom-full left-0 mb-2 rounded-2xl px-3 py-2.5">
+          <div className="glass-floating glass-solid animate-popover-in pointer-events-auto absolute right-0 bottom-full left-0 mb-6 space-y-3 rounded-2xl p-3">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -315,38 +326,23 @@ export function BottomNav({
                 <Switch checked={showLabels} />
               </button>
 
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedId(null);
-                    void updateProfile({ pinnedNavTabs: undefined, showNavLabels: undefined });
-                  }}
-                  className="glass-btn flex h-8 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>Reset</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSelectedId(null);
-                    onDoneEditing?.();
-                  }}
-                  className="glass-accent-violet h-8 rounded-xl px-3 text-[0.76rem] font-semibold text-white active:scale-95"
-                >
-                  Done
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  haptics.tap();
+                  setSelectedId(null);
+                  void updateProfile({ pinnedNavTabs: undefined, showNavLabels: undefined, plusActions: undefined });
+                }}
+                className="glass-btn flex h-8 shrink-0 items-center gap-1 rounded-xl px-2.5 text-[0.76rem] font-medium text-zinc-300 active:scale-95 hover:text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
             </div>
 
             {hidden.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="section-label">
-                  Hidden
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="section-label mr-1">Hidden</span>
                 {hidden.map((id) => {
                   const meta = TAB_META[id];
                   const Icon = meta.icon;
@@ -365,6 +361,23 @@ export function BottomNav({
                 })}
               </div>
             )}
+
+            <div className="space-y-1.5">
+              <div className="section-label">Plus button</div>
+              <div className="glass-tile divide-y divide-white/[0.07] overflow-hidden rounded-xl">
+                {PLUS_GESTURES.map(({ id, label }) => (
+                  <FloatingSelect
+                    key={id}
+                    row
+                    label={label}
+                    align="right"
+                    value={plusActions[id]}
+                    options={PLUS_OPTIONS}
+                    onChange={(action) => void updateProfile({ plusActions: { ...plusActions, [id]: action } })}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         )}
 

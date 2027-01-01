@@ -31,6 +31,9 @@ export const DEFAULT_HOME_NUTRIENTS: TrackableNutrientKey[] = [
   'caffeine',
 ];
 
+/** On the line under the macros until the user pins others */
+export const DEFAULT_LOG_PINS: TrackableNutrientKey[] = ['fiber'];
+
 export const TRACKABLE_NUTRIENTS: NutrientMeta[] = [
   // Carbs & Lipids
   { key: 'fiber', label: 'Dietary Fiber', shortLabel: 'Fiber', unit: 'g', section: 'Carbs & Lipids' },

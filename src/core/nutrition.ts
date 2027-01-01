@@ -57,6 +57,10 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+/** Amount in a list of details: one decimal below 100 */
+export const preciseAmount = (value: number): string =>
+  value >= 100 ? Math.round(value).toLocaleString() : String(Number(value.toFixed(1)));
+
 /** Display value for logged amounts: whole numbers, except below 1 where 0.4 must not read as 0 */
 export function displayAmount(n: number): number {
   return Math.abs(n) < 1 ? round1(n) : Math.round(n);

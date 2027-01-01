@@ -6,7 +6,7 @@ export type DashboardWidgetId =
   | 'recent_log'
   | 'micronutrients';
 
-export type NavTabId = 'dashboard' | 'log' | 'nutrients' | 'body' | 'recipes' | 'settings';
+export type NavTabId = 'dashboard' | 'log' | 'body' | 'recipes' | 'settings';
 
 /**
  * 2-column square-unit dashboard grid (iOS / MacroFactor widget geometry):
@@ -34,11 +34,20 @@ export const DEFAULT_DASHBOARD_LAYOUT: WidgetLayoutItem[] = [
   { id: 'micronutrients', visible: false, col: 1, row: 5, colSpan: 2, rowSpan: 1 },
 ];
 
-export const DEFAULT_PINNED_TABS: NavTabId[] = ['log', 'nutrients', 'body', 'settings'];
+export const NAV_TABS: readonly NavTabId[] = ['dashboard', 'log', 'body', 'recipes', 'settings'];
+export const DEFAULT_PINNED_TABS: NavTabId[] = ['log', 'body', 'recipes', 'settings'];
 
-/** Tabs in the dock, in the user's order. Only More is required: every other page is reachable from it. */
-export function resolveNavTabs(pinned?: NavTabId[]): NavTabId[] {
-  const tabs = new Set(pinned?.length ? pinned : DEFAULT_PINNED_TABS);
+/**
+ * Tabs in the dock, in the user's order. Only More is required: every other page is reachable from it.
+ * Nutrition was a page until it moved into the Log; a dock that had it gets Recipes for it.
+ */
+export function resolveNavTabs(pinned?: readonly string[]): NavTabId[] {
+  const saved = pinned?.length ? [...pinned] : DEFAULT_PINNED_TABS;
+  const tabs = new Set(saved.filter((t): t is NavTabId => NAV_TABS.includes(t as NavTabId)));
+  if (saved.includes('nutrients') && !tabs.has('recipes')) {
+    tabs.delete('settings');
+    tabs.add('recipes');
+  }
   tabs.add('settings');
   return [...tabs];
 }

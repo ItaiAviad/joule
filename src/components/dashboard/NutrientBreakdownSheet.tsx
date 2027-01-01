@@ -6,25 +6,22 @@ import { IconButton } from '@/components/ui/IconButton';
 import { renderMiddotText } from '@/components/ui/MiddotText';
 import { ProgressTrack } from '@/components/ui/ProgressTrack';
 import { Segmented } from '@/components/ui/Segmented';
+import { StatTile } from '@/components/ui/StatTile';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
 import { useStorePick } from '@/store/useAppStore';
 import type { BreakdownTablePrefs } from '@/types/biometric';
 import { portionText } from '@/core/portions';
-import { formatHour } from '@/core/dates';
+import { preciseAmount } from '@/core/nutrition';
+import { formatHour, toDateKey } from '@/core/dates';
+import { macroCalories } from '@/core/targets';
 import { haptics } from '@/core/haptics';
+import { nutrientInfo } from './nutrientInfo';
+import { TargetField } from './TargetField';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 
-export interface SelectedNutrientInfo {
-  key: keyof NutrientProfile;
-  label: string;
-  unit: string;
-  color: string;
-  target?: number;
-}
-
 interface NutrientBreakdownSheetProps {
-  nutrient: SelectedNutrientInfo | null;
+  nutrient: keyof NutrientProfile | null;
   dayLogs: FoodLogEntry[];
   onClose: () => void;
 }
@@ -37,22 +34,24 @@ const SORT_OPTIONS = [
   { id: 'time', label: 'Time' },
 ] as const;
 
-function formatAmount(val: number): string {
-  if (val === 0) return '0';
-  if (val >= 100) return Math.round(val).toLocaleString();
-  return Number(val.toFixed(1)).toString();
-}
-
 export function NutrientBreakdownSheet({
   nutrient,
   dayLogs,
   onClose,
 }: NutrientBreakdownSheetProps) {
-  const lastNutrientRef = useRef<SelectedNutrientInfo | null>(null);
-  if (nutrient) lastNutrientRef.current = nutrient;
-  const activeNutrient = nutrient ?? lastNutrientRef.current;
+  // Keeps its content while it slides away
+  const lastKey = useRef<keyof NutrientProfile | null>(null);
+  if (nutrient) lastKey.current = nutrient;
+  const activeKey = nutrient ?? lastKey.current;
+  const activeNutrient = activeKey && nutrientInfo(activeKey);
 
-  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
+  const { profile, updateProfile, targets, updateTargets, selectedDate } = useStorePick(
+    'profile',
+    'updateProfile',
+    'targets',
+    'updateTargets',
+    'selectedDate'
+  );
   const [sortMode, setSortMode] = useState<SortMode>('highest');
   const [showZeroItems, setShowZeroItems] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
@@ -73,12 +72,12 @@ export function NutrientBreakdownSheet({
     void updateProfile({ breakdownTablePrefs: { ...prefs, ...patch } });
 
   const { total, rows, zeroCount } = useMemo(() => {
-    if (!activeNutrient) return { total: 0, rows: [], zeroCount: 0 };
+    if (!activeKey) return { total: 0, rows: [], zeroCount: 0 };
 
     const raw = dayLogs.map((entry) => ({
       id: entry.id,
       entry,
-      value: Number(entry.nutrients[activeNutrient.key] ?? 0),
+      value: Number(entry.nutrients[activeKey] ?? 0),
       grams: entry.grams,
       count: 1,
     }));
@@ -113,7 +112,7 @@ export function NutrientBreakdownSheet({
     });
 
     return { total: sum, rows: sorted, zeroCount: zeros };
-  }, [activeNutrient, dayLogs, sortMode, showZeroItems, groupRepeats]);
+  }, [activeKey, dayLogs, sortMode, showZeroItems, groupRepeats]);
 
   return (
     <BottomSheet
@@ -122,45 +121,25 @@ export function NutrientBreakdownSheet({
       size="tall"
       expandable
     >
-      {activeNutrient && (
+      {activeKey && activeNutrient && (
         <div className="space-y-4 pb-2">
-          {/* Summary Banner */}
-          <div
-            className={`${nutrientTint(activeNutrient.key)} grid rounded-2xl ${
-              activeNutrient.target && activeNutrient.target > 0
-                ? 'grid-cols-2 divide-x divide-white/[0.07]'
-                : 'grid-cols-1'
-            }`}
-          >
-            <div className="px-4 py-3">
-              <div className="text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
-                {activeNutrient.label}
-              </div>
-              <div className="tabular mt-1 text-xl leading-tight font-semibold text-white">
-                {formatAmount(total)}
-                <span className="ml-1 text-xs font-normal text-zinc-400">
-                  {activeNutrient.unit}
-                </span>
-              </div>
-            </div>
-
-            {activeNutrient.target && activeNutrient.target > 0 && (
-              <div className="px-4 py-3">
-                <div className="flex items-center justify-between text-[0.7rem] font-medium tracking-wider text-zinc-400 uppercase">
-                  <span>Target</span>
-                  <span className="tabular font-semibold" style={{ color: activeNutrient.color }}>
-                    {Math.round((total / activeNutrient.target) * 100)}%
-                  </span>
-                </div>
-                <div className="tabular mt-1 text-xl leading-tight font-semibold text-zinc-200">
-                  {activeNutrient.target.toLocaleString()}
-                  <span className="ml-1 text-xs font-normal text-zinc-400">
-                    {activeNutrient.unit}
-                  </span>
-                </div>
-              </div>
-            )}
+          <div className={`${nutrientTint(activeKey)} grid grid-cols-2 divide-x divide-white/[0.07] rounded-2xl`}>
+            <StatTile label={activeNutrient.label} value={preciseAmount(total)} unit={activeNutrient.unit} />
+            <TargetField key={activeKey} nutrient={activeKey} total={total} />
           </div>
+
+          {activeKey === 'calories' && selectedDate >= toDateKey() && targets.calories !== macroCalories(targets) && (
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                void updateTargets({ ...targets, calories: macroCalories(targets) });
+              }}
+              className="glass-btn tabular h-10 w-full rounded-xl text-xs font-medium text-zinc-200 active:scale-[0.98]"
+            >
+              Use {macroCalories(targets).toLocaleString()} kcal from macros
+            </button>
+          )}
 
           <div className="flex gap-2">
             <Segmented
@@ -276,7 +255,7 @@ export function NutrientBreakdownSheet({
                         </div>
 
                         <div className="tabular px-2 py-1 text-right text-xs font-semibold text-white">
-                          {formatAmount(value)}
+                          {preciseAmount(value)}
                           <span className="ml-0.5 text-[0.68rem] font-normal text-zinc-400">
                             {activeNutrient.unit}
                           </span>

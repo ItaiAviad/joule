@@ -1,7 +1,8 @@
-import { LabeledInput } from '@/components/ui/LabeledInput';
+import { NumberField } from '@/components/ui/NumberField';
 import { Segmented } from '@/components/ui/Segmented';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { useStorePick } from '@/store/useAppStore';
+import { ManualActivity } from './ManualActivity';
 
 /** How the expenditure on the Body page is calculated. Every change saves at once. */
 export function ExpenditureSettings() {
@@ -25,16 +26,7 @@ export function ExpenditureSettings() {
         />
       </div>
 
-      <LabeledInput
-        label="Workout length (min)"
-        step="5"
-        value={profile.avgWorkoutMinutes ?? 50}
-        onChange={(v) =>
-          void updateProfile({ avgWorkoutMinutes: Math.max(0, Number(v) || 0), useManualTdeeKcal: false })
-        }
-      />
-
-      <div className="glass-btn overflow-hidden rounded-xl">
+      <div className="surface-card overflow-hidden rounded-xl">
         <ToggleRow
           label="Manual NEAT and EAT"
           checked={Boolean(profile.useManualTdeeKcal)}
@@ -42,20 +34,17 @@ export function ExpenditureSettings() {
         />
       </div>
 
-      {profile.useManualTdeeKcal && (
-        <div className="grid grid-cols-2 gap-2">
-          <LabeledInput
-            label="NEAT kcal"
-            placeholder="Auto"
-            value={profile.customNeatKcal ?? ''}
-            onChange={(v) => void updateProfile({ customNeatKcal: v ? Math.max(0, Number(v) || 0) : undefined })}
-          />
-          <LabeledInput
-            label="EAT kcal"
-            value={profile.eatKcal}
-            onChange={(v) => void updateProfile({ eatKcal: Math.max(0, Number(v) || 0) })}
-          />
-        </div>
+      {/* Only what counts: workout time has no effect on manual numbers */}
+      {profile.useManualTdeeKcal ? (
+        <ManualActivity />
+      ) : (
+        <NumberField
+          label="Workout"
+          unit="min"
+          whole
+          value={profile.avgWorkoutMinutes ?? 50}
+          onChange={(v) => void updateProfile({ avgWorkoutMinutes: Number(v) || 0 })}
+        />
       )}
     </div>
   );

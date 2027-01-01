@@ -20,7 +20,7 @@ export function selectInputSilently(el: HTMLInputElement): void {
 export function installNumberFieldSelect(): void {
   document.addEventListener('focusin', (e) => {
     const el = e.target;
-    if (el instanceof HTMLInputElement && (el.type === 'number' || el.inputMode === 'decimal')) {
+    if (el instanceof HTMLInputElement && 'number' in el.dataset) {
       selectInputSilently(el);
     }
   });

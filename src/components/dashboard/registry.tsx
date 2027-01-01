@@ -16,10 +16,11 @@ import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { formatWeightValue } from '@/core/units';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
-import { NutrientBreakdownSheet, type SelectedNutrientInfo } from './NutrientBreakdownSheet';
+import { NutrientBreakdownSheet } from './NutrientBreakdownSheet';
 import { CalorieSummary } from '@/components/ui/CalorieSummary';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { DEFAULT_QUICK_ACTIONS, type QuickActionId } from './WidgetOptionsSheets';
+import type { NutrientProfile } from '@/types/nutrition';
 import type { DashboardWidgetId, NavTabId } from '@/types/dashboard';
 
 export interface WidgetActionHandlers {
@@ -48,7 +49,7 @@ function CaloriesMacrosWidget({
 }) {
   const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
   const targets = useDayTargets();
-  const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
+  const [selectedNutrient, setSelectedNutrient] = useState<keyof NutrientProfile | null>(null);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);

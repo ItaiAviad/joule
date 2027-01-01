@@ -8,6 +8,7 @@ import { portionText } from '@/core/portions';
 import { lookupBarcodeUnified } from '@/providers/registry';
 import { useStorePick } from '@/store/useAppStore';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { NumberField } from '@/components/ui/NumberField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { IconButton } from '@/components/ui/IconButton';
@@ -214,40 +215,14 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
           />
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="section-label">
-                Servings
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                min="0.5"
-                inputMode="decimal"
-                value={servingsCount}
-                onChange={(e) => setServingsCount(e.target.value)}
-                className="glass-input tabular mt-1 h-11 w-full rounded-xl px-3.5 text-sm font-semibold text-white"
-              />
-            </div>
-            <div>
-              <label className="section-label">
-                Cooked Weight
-              </label>
-              <div className="relative mt-1">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={cookedWeight}
-                  onChange={(e) => setCookedWeight(e.target.value)}
-                  placeholder={draftStats.totalGrams > 0 ? `${draftStats.totalGrams}` : 'optional'}
-                  className="glass-input tabular h-11 w-full rounded-xl pr-8 pl-3.5 text-sm font-semibold text-white placeholder:font-normal placeholder:text-zinc-600"
-                />
-                {(cookedWeight || draftStats.totalGrams > 0) && (
-                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-500">
-                    g
-                  </span>
-                )}
-              </div>
-            </div>
+            <NumberField label="Servings" value={servingsCount} onChange={setServingsCount} />
+            <NumberField
+              label="Cooked"
+              unit="g"
+              value={cookedWeight}
+              onChange={setCookedWeight}
+              placeholder={draftStats.totalGrams > 0 ? String(draftStats.totalGrams) : undefined}
+            />
           </div>
 
           {/* Symmetric Per Serving / Per 100g summary card */}

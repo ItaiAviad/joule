@@ -10,6 +10,7 @@ import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { ExpenditureSettings } from '@/components/body/ExpenditureSettings';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { NumberField } from '@/components/ui/NumberField';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import type { BiologicalSex } from '@/types/biometric';
 
@@ -102,9 +103,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
     onClose();
   };
 
-  const inputCls =
-    'glass-input tabular h-12 w-full rounded-xl px-3 text-sm text-white placeholder:text-zinc-500';
-
   return (
     <BottomSheet
       open={open}
@@ -158,63 +156,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           hideSteppers
         />
 
-        {/* Height with subtle inline unit indicators */}
-        <div>
-          {unitSystem === 'metric' ? (
-            <div className="relative">
-              <input
-                type="number"
-                inputMode="numeric"
-                value={heightCm}
-                onChange={(e) => setHeightCm(e.target.value)}
-                placeholder="Height"
-                className={`${inputCls} ${heightCm ? 'pr-10' : 'pr-14'}`}
-              />
-              {heightCm ? (
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-zinc-400">
-                  cm
-                </span>
-              ) : (
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-                  optional
-                </span>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-1.5">
-              <div className="relative">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={heightFt}
-                  onChange={(e) => setHeightFt(e.target.value)}
-                  placeholder="ft"
-                  className={`${inputCls} pr-7`}
-                />
-                {heightFt && (
-                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-zinc-400">
-                    ft
-                  </span>
-                )}
-              </div>
-              <div className="relative">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={heightIn}
-                  onChange={(e) => setHeightIn(e.target.value)}
-                  placeholder="in"
-                  className={`${inputCls} pr-7`}
-                />
-                {heightIn && (
-                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-zinc-400">
-                    in
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        {unitSystem === 'metric' ? (
+          <NumberField label="Height" unit="cm" value={heightCm} onChange={setHeightCm} optional />
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Height" unit="ft" whole value={heightFt} onChange={setHeightFt} />
+            <NumberField label="Height" unit="in" value={heightIn} onChange={setHeightIn} />
+          </div>
+        )}
 
         {!firstRun && (
           <div className="pt-2">

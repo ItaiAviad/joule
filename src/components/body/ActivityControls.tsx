@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { haptics } from '@/core/haptics';
+import { NumberInput } from '@/components/ui/NumberInput';
+import { Popover } from '@/components/ui/Popover';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 
 const STEP_PRESETS = [0, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 20000];
@@ -26,17 +28,6 @@ export function ActivityControls({
   const [presetsOpen, setPresetsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!presetsOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setPresetsOpen(false);
-      }
-    };
-    window.addEventListener('pointerdown', onDown);
-    return () => window.removeEventListener('pointerdown', onDown);
-  }, [presetsOpen]);
-
   return (
     <div className="grid grid-cols-2 gap-2">
       <div ref={rootRef} className="relative">
@@ -44,17 +35,14 @@ export function ActivityControls({
           className="glass-input flex items-center justify-between gap-1 rounded-xl px-3 py-2.5 focus-within:ring-2 focus-within:ring-accent/60"
         >
           <div className="min-w-0 flex-1">
-            <label className="block truncate text-[0.7rem] font-medium text-zinc-400">
-              Steps / day
-            </label>
-            <input
-              type="number"
-              min={0}
-              step={500}
-              inputMode="numeric"
+            <div className="truncate text-[0.7rem] leading-4 font-medium text-zinc-400">Steps / day</div>
+            <NumberInput
+              whole
+              maxLength={6}
+              aria-label="Steps per day"
               value={steps}
-              onChange={(e) => onChangeSteps(Math.max(0, Number(e.target.value) || 0))}
-              className="tabular w-full bg-transparent text-sm font-semibold text-white focus:outline-none"
+              onChange={(v) => onChangeSteps(Number(v) || 0)}
+              className="tabular block h-5 w-full bg-transparent p-0 text-sm leading-5 font-semibold text-white focus:outline-none"
             />
           </div>
           <button
@@ -75,7 +63,7 @@ export function ActivityControls({
         </div>
 
         {presetsOpen && (
-          <div className="animate-popover-in absolute right-0 left-0 z-30 mt-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-[#222636] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)]">
+          <Popover anchor={rootRef} onClose={() => setPresetsOpen(false)} className="grid grid-cols-3 gap-1 p-1.5">
             {STEP_PRESETS.map((s) => {
               const active = steps === s;
               return (
@@ -90,14 +78,14 @@ export function ActivityControls({
                   className={`tabular rounded-xl py-2 text-xs font-semibold active:scale-95 ${
                     active
                       ? 'glass-pill-violet'
-                      : 'bg-white/[0.05] text-zinc-200 hover:bg-white/[0.12]'
+                      : 'glass-btn text-zinc-200'
                   }`}
                 >
                   {s === 0 ? '0' : `${s / 1000}k`}
                 </button>
               );
             })}
-          </div>
+          </Popover>
         )}
       </div>
 

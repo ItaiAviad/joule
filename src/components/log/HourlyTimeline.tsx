@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
 import { currentTimeSlot, formatHour, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
-import { NUTRIENT_META_BY_KEY, nutrientTarget } from '@/core/nutrientsCatalog';
 import { displayAmount, sumLogEntries } from '@/core/nutrition';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useHoldDrag } from '@/hooks/useHoldDrag';
@@ -14,15 +12,13 @@ import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import { AnimatedCard, AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { MacroColumns } from '@/components/ui/MacroLine';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
-import {
-  NutrientBreakdownSheet,
-  type SelectedNutrientInfo,
-} from '@/components/dashboard/NutrientBreakdownSheet';
-import type { FoodLogEntry } from '@/types/nutrition';
+import { NutrientBreakdownSheet } from '@/components/dashboard/NutrientBreakdownSheet';
+import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 import { BottomDock } from './BottomDock';
 import { CopyToSheet } from './CopyToSheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
 import { LogRow } from './LogRow';
+import { NutrientStrip } from './NutrientStrip';
 import { showsAllLogHours } from './logPrefs';
 import { SelectionBar } from './SelectionBar';
 
@@ -30,16 +26,17 @@ interface HourlyTimelineProps {
   /** False while the page waits beside the one on screen */
   active: boolean;
   onAddAtHour: (hour: number) => void;
+  onOpenNutrients: () => void;
   onCreateRecipe: (entries: FoodLogEntry[]) => void;
 }
 
 const ALL_HOURS = Array.from({ length: 24 }, (_, i) => i);
 const NONE: ReadonlySet<string> = new Set();
 
-export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTimelineProps) {
+export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateRecipe }: HourlyTimelineProps) {
   const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
   const targets = useDayTargets();
-  const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
+  const [selectedNutrient, setSelectedNutrient] = useState<keyof NutrientProfile | null>(null);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
   const [copying, setCopying] = useState<FoodLogEntry[] | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NONE);
@@ -126,7 +123,6 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
   const hours = held ? ALL_HOURS : usualHours;
 
   const totals = sumLogEntries(dayLogs);
-  const pinnedExtras = profile.pinnedLogNutrients ?? [];
   const showHourTotals = profile.showHourTotals !== false;
   const swipe = profile.logRowSwipeActions !== false && !held && !selecting;
 
@@ -139,43 +135,7 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
         onSelect={setSelectedNutrient}
       />
 
-      {/* Optional user-pinned extra nutrients */}
-      {pinnedExtras.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {pinnedExtras.map((key) => {
-            const { shortLabel: label, unit } = NUTRIENT_META_BY_KEY[key];
-            const val = displayAmount(totals[key] ?? 0);
-            const isFiber = key === 'fiber';
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSelectedNutrient({
-                    key,
-                    label,
-                    unit,
-                    color: APP_CONFIG.theme.accents.fiber,
-                    target: nutrientTarget(targets, key),
-                  });
-                }}
-                className={`tabular flex items-baseline gap-1.5 rounded-xl px-3 py-2 text-xs active:scale-95 ${
-                  isFiber ? 'glass-tile-violet text-zinc-200' : 'glass-tile text-zinc-300'
-                }`}
-              >
-                <span className={`text-[0.76rem] font-medium ${isFiber ? 'text-[#D4B8FF]' : 'text-zinc-400'}`}>
-                  {label}
-                </span>
-                <span className="font-semibold text-white">
-                  {val}
-                  <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-400">{unit}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <NutrientStrip totals={totals} onOpenAll={onOpenNutrients} onSelect={setSelectedNutrient} />
 
       {/* Hours of the day */}
       <div ref={listRef}>
@@ -190,7 +150,9 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
                 <AnimatedRow key={h}>
                   <div
                     data-hour-slot={h}
-                    className={`px-4 transition-colors duration-100 ${temporary ? 'py-2.5' : 'pt-5 pb-6'} ${
+                    className={`px-4 transition-colors duration-100 ${
+                      temporary ? 'py-2.5' : entries.length > 0 ? 'pt-5 pb-6' : 'py-5'
+                    } ${
                       isTarget ? 'bg-accent/22' : ''
                     }`}
                   >
@@ -232,7 +194,7 @@ export function HourlyTimeline({ active, onAddAtHour, onCreateRecipe }: HourlyTi
                       )}
                     </div>
 
-                    <div className={temporary ? '' : 'mt-1.5 -mb-1.5'}>
+                    <div className={entries.length > 0 ? 'mt-1.5 -mb-1.5' : ''}>
                       <AnimatedRows instant={held !== null}>
                         {entries.map((entry) => (
                           <AnimatedRow key={entry.id} className="pb-1.5">

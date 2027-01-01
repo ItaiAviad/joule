@@ -251,7 +251,7 @@ export function computeAdaptiveTdee(
     trendChangeKg: Math.round(trendChangeKg * 100) / 100,
     weeklyRateKg,
     confidence,
-    note: `Based on ${validDays.length} logged days over ${actualSpanDays}d`,
+    note: `Based on ${validDays.length} logged days`,
   };
 }
 

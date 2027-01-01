@@ -9,7 +9,7 @@ import { haptics } from '@/core/haptics';
 import { foodOfEntry } from '@/providers/registry';
 import { copyLogs, deleteLogs } from '@/store/logActions';
 import { useAppStore } from '@/store/useAppStore';
-import { LabeledInput } from '@/components/ui/LabeledInput';
+import { NumberField } from '@/components/ui/NumberField';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
@@ -156,11 +156,11 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (
           <div className="grid grid-cols-2 gap-2">
-            <LabeledInput label="Calories" value={qCal} onChange={setQCal} />
-            <LabeledInput label="Protein (g)" step="0.5" value={qP} onChange={setQP} />
-            <LabeledInput label="Carbs (g)" step="0.5" value={qC} onChange={setQC} />
-            <LabeledInput label="Fat (g)" step="0.5" value={qF} onChange={setQF} />
-            <LabeledInput label="Fiber (g)" step="0.5" value={qFib} onChange={setQFib} />
+            <NumberField label="Calories" unit="kcal" whole value={qCal} onChange={setQCal} />
+            <NumberField label="Protein" unit="g" value={qP} onChange={setQP} />
+            <NumberField label="Carbs" unit="g" value={qC} onChange={setQC} />
+            <NumberField label="Fat" unit="g" value={qF} onChange={setQF} />
+            <NumberField label="Fiber" unit="g" value={qFib} onChange={setQFib} />
           </div>
         ) : (
           <PortionField

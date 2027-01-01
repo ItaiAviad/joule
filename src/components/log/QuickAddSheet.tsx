@@ -1,6 +1,7 @@
 import { useEffect, useState, useId } from 'react';
 import { Check } from 'lucide-react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { NumberField } from '@/components/ui/NumberField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
@@ -83,7 +84,7 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
   };
 
   const inputCls =
-    'glass-input tabular w-full rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-zinc-500';
+    'glass-input h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
 
   return (
     <BottomSheet
@@ -115,50 +116,18 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <input
-            type="number"
-            inputMode="numeric"
+          <NumberField
+            label="Calories"
+            unit="kcal"
+            whole
             value={calories}
-            onChange={(e) => setCalories(e.target.value)}
-            placeholder={computedKcal ? `Auto: ${computedKcal} kcal` : 'Calories (kcal)'}
-            className={inputCls}
+            onChange={setCalories}
+            placeholder={computedKcal ? String(Math.round(computedKcal)) : undefined}
           />
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={protein}
-            onChange={(e) => setProtein(e.target.value)}
-            placeholder="Protein (g)"
-            className={inputCls}
-          />
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={carbs}
-            onChange={(e) => setCarbs(e.target.value)}
-            placeholder="Carbs (g)"
-            className={inputCls}
-          />
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={fat}
-            onChange={(e) => setFat(e.target.value)}
-            placeholder="Fat (g)"
-            className={inputCls}
-          />
-          <input
-            type="number"
-            step="0.5"
-            inputMode="decimal"
-            value={fiber}
-            onChange={(e) => setFiber(e.target.value)}
-            placeholder="Fiber (g)"
-            className={inputCls}
-          />
+          <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
+          <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
+          <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
+          <NumberField label="Fiber" unit="g" value={fiber} onChange={setFiber} />
         </div>
 
         <TimeSlotPicker

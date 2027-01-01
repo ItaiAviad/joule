@@ -135,7 +135,6 @@ export function DateHeader({
   const showCalendar =
     activeTab === 'dashboard' ||
     activeTab === 'log' ||
-    activeTab === 'nutrients' ||
     onBody;
 
   // The week strip opens and closes in one step; the page below glides to its new place

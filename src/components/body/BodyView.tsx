@@ -6,8 +6,10 @@ import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
+import { ManualActivity } from './ManualActivity';
 import { ActivityControls } from './ActivityControls';
-import { TdeeComponentSheet, type TdeeComponentKey } from './TdeeComponentSheet';
+import { TdeeComponentSheet } from './TdeeComponentSheet';
+import { TDEE_PARTS, type TdeePartKey } from './tdeeParts';
 import type { WeightEntry } from '@/types/biometric';
 
 interface BodyViewProps {
@@ -24,7 +26,7 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
     'updateProfile',
     'selectedDate'
   );
-  const [inspectComponent, setInspectComponent] = useState<TdeeComponentKey | null>(null);
+  const [inspectComponent, setInspectComponent] = useState<TdeePartKey | null>(null);
 
   const entries = useMemo(
     () => weightEntries.filter((w) => w.date <= selectedDate),
@@ -117,46 +119,36 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
 
         {smart ? (
           <>
-            {/* Stacked BMR + NEAT + EAT + TEF bar decomposed from actual TDEE */}
-            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-              <div
-                style={{ width: `${(smart.breakdown.bmr / smart.breakdown.total) * 100}%` }}
-                className="bg-[#5B8DEF]"
-              />
-              <div
-                style={{ width: `${(smart.breakdown.neat / smart.breakdown.total) * 100}%` }}
-                className="bg-sky-400"
-              />
-              <div
-                style={{ width: `${(smart.breakdown.eat / smart.breakdown.total) * 100}%` }}
-                className="bg-emerald-400"
-              />
-              <div
-                style={{ width: `${(smart.breakdown.tef / smart.breakdown.total) * 100}%` }}
-                className="bg-amber-400"
-              />
+            {/* Each part's share of the total; a tap on a part explains it */}
+            <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/[0.06]">
+              {TDEE_PARTS.map(({ key, color }) => (
+                <div
+                  key={key}
+                  style={{
+                    width: `${(smart.breakdown[key] / smart.breakdown.total) * 100}%`,
+                    backgroundColor: color,
+                  }}
+                />
+              ))}
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5 text-center">
-              {(
-                [
-                  { key: 'bmr', label: 'BMR', val: smart.breakdown.bmr, color: 'text-[#5B8DEF]' },
-                  { key: 'neat', label: 'NEAT', val: smart.breakdown.neat, color: 'text-sky-400' },
-                  { key: 'eat', label: 'EAT', val: smart.breakdown.eat, color: 'text-emerald-400' },
-                  { key: 'tef', label: 'TEF', val: smart.breakdown.tef, color: 'text-amber-400' },
-                ] as const
-              ).map((item) => (
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {TDEE_PARTS.map(({ key, label, color, tint }) => (
                 <button
-                  key={item.key}
+                  key={key}
                   type="button"
                   onClick={() => {
                     haptics.tap();
-                    setInspectComponent(item.key);
+                    setInspectComponent(key);
                   }}
-                  className="glass-tile rounded-xl py-2 active:scale-95"
+                  className={`${tint} rounded-2xl px-1 pt-3 pb-2.5 active:scale-95`}
                 >
-                  <div className={`text-[0.7rem] font-medium ${item.color}`}>{item.label}</div>
-                  <div className="tabular text-xs font-semibold text-white">{item.val}</div>
+                  <div className="tabular text-[0.95rem] leading-none font-semibold text-white">
+                    {smart.breakdown[key].toLocaleString()}
+                  </div>
+                  <div className="mt-2 text-[0.72rem] leading-none font-semibold" style={{ color }}>
+                    {label}
+                  </div>
                 </button>
               ))}
             </div>
@@ -167,13 +159,13 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
                 <span>{smart.adaptive.note}</span>
                 {smart.observedTdee && (
                   <span className="tabular font-semibold text-zinc-200">
-                    Raw {smart.observedTdee}
+                    Raw {smart.observedTdee.toLocaleString()}
                   </span>
                 )}
               </div>
               {smart.adaptive.avgIntakeKcal !== null && (
                 <div className="tabular mt-1.5 flex items-center justify-between border-t border-white/[0.05] pt-1.5 text-zinc-300">
-                  <span>Avg {smart.adaptive.avgIntakeKcal} kcal</span>
+                  <span>Avg {smart.adaptive.avgIntakeKcal.toLocaleString()} kcal</span>
                   <span>
                     Rate {smart.adaptive.weeklyRateKg && smart.adaptive.weeklyRateKg > 0 ? '+' : ''}
                     {smart.adaptive.weeklyRateKg !== null
@@ -191,21 +183,23 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
 
         {/* Shared Daily Steps + Workouts / Week controls */}
         <div className="pt-1">
-          <ActivityControls
-            steps={currentSteps}
-            workouts={currentWorkouts}
-            onChangeSteps={(s) => void updateProfile({ dailySteps: s, useManualTdeeKcal: false })}
-            onChangeWorkouts={(w) =>
-              void updateProfile({ workoutsPerWeek: w, useManualTdeeKcal: false })
-            }
-          />
+          {profile.useManualTdeeKcal ? (
+            <ManualActivity />
+          ) : (
+            <ActivityControls
+              steps={currentSteps}
+              workouts={currentWorkouts}
+              onChangeSteps={(s) => void updateProfile({ dailySteps: s })}
+              onChangeWorkouts={(w) => void updateProfile({ workoutsPerWeek: w })}
+            />
+          )}
         </div>
       </div>
 
       {photoEntries.length > 0 && (
         <div className="surface-card space-y-3 rounded-2xl p-4">
           <span className="section-label">Photos</span>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto">
+          <div data-scroll-x className="flex gap-2 overflow-x-auto">
             {photoEntries.map((w) => (
               <button
                 key={w.id}

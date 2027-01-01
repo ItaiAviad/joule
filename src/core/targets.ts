@@ -1,4 +1,4 @@
-import type { DailyTargets, PastTargets } from '@/types/nutrition';
+import type { DailyTargets, NutrientProfile, PastTargets } from '@/types/nutrition';
 
 /** The targets that were in use on a day. Today and later days use the current ones. */
 export function targetsOn(date: string, current: DailyTargets, past: readonly PastTargets[]): DailyTargets {
@@ -15,4 +15,23 @@ export function archiveTargets(
   past: readonly PastTargets[]
 ): readonly PastTargets[] {
   return past.some((p) => p.until >= today) ? past : [...past, { until: today, targets: current }];
+}
+
+/** Calories of the macro targets together */
+export const macroCalories = (t: DailyTargets): number => Math.round(t.protein * 4 + t.carbs * 4 + t.fat * 9);
+
+/**
+ * Targets with one number changed. Calories follow the macros until the user gives them a number
+ * of their own. 0 clears the target of any other nutrient, which then uses its reference again.
+ */
+export function withTarget(targets: DailyTargets, key: keyof NutrientProfile, value: number): DailyTargets {
+  if (key === 'calories') return { ...targets, calories: value };
+  if (key === 'protein' || key === 'carbs' || key === 'fat') {
+    const next = { ...targets, [key]: value };
+    return targets.calories === macroCalories(targets) ? { ...next, calories: macroCalories(next) } : next;
+  }
+  if (key === 'fiber') return { ...targets, fiber: value || undefined };
+  const other = { ...targets.other, [key]: value };
+  if (!value) delete other[key];
+  return { ...targets, other };
 }

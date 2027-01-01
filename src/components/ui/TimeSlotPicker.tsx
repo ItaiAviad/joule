@@ -3,6 +3,7 @@ import { ChevronDown, Clock } from 'lucide-react';
 import { currentTimeSlot, formatHour, formatTime } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { DatePickerRow } from './DatePickerRow';
+import { NumberInput } from './NumberInput';
 import { Popover } from './Popover';
 
 interface TimeSlotPickerProps {
@@ -87,16 +88,11 @@ export function TimeSlotPicker({
                 Now
               </button>
               {onChangeMinute && (
-                <input
-                  type="number"
-                  min={0}
-                  max={59}
-                  inputMode="numeric"
+                <NumberInput
+                  whole
+                  maxLength={2}
                   value={displayMinute}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(59, Number(e.target.value) || 0));
-                    onChangeMinute(v);
-                  }}
+                  onChange={(v) => onChangeMinute(Math.min(59, Number(v) || 0))}
                   aria-label="Exact minute"
                   className="glass-input tabular h-7 w-12 rounded-lg px-1.5 text-center text-xs font-semibold text-white"
                 />

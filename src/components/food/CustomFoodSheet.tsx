@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Segmented } from '@/components/ui/Segmented';
-import {
-  ChevronDown,
-  Plus,
-  ScanBarcode,
-  ScanText,
-  Trash2,
-} from 'lucide-react';
+import { Plus, ScanBarcode, ScanText, Trash2 } from 'lucide-react';
+import { Collapsible } from '@/components/ui/Collapsible';
+import { NumberField } from '@/components/ui/NumberField';
+import { NUTRIENT_META_BY_KEY } from '@/core/nutrientsCatalog';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { cleanBarcode, sameBarcode } from '@/core/barcode';
@@ -36,26 +33,25 @@ interface CustomFoodSheetProps {
 
 type FieldKey = LabelField | 'caffeine';
 
-const CORE_FIELDS: { key: FieldKey; label: string; step: string }[] = [
-  { key: 'calories', label: 'Calories (kcal)', step: '1' },
-  { key: 'protein', label: 'Protein (g)', step: '0.1' },
-  { key: 'carbs', label: 'Carbs (g)', step: '0.1' },
-  { key: 'fat', label: 'Fat (g)', step: '0.1' },
-  { key: 'fiber', label: 'Fiber (g)', step: '0.1' },
+interface Field {
+  key: FieldKey;
+  label: string;
+  unit: string;
+}
+
+const CORE_FIELDS: Field[] = [
+  { key: 'calories', label: 'Calories', unit: 'kcal' },
+  { key: 'protein', label: 'Protein', unit: 'g' },
+  { key: 'carbs', label: 'Carbs', unit: 'g' },
+  { key: 'fat', label: 'Fat', unit: 'g' },
 ];
 
-const EXTRA_FIELDS: { key: FieldKey; label: string; step: string }[] = [
-  { key: 'sugar', label: 'Sugar (g)', step: '0.1' },
-  { key: 'addedSugar', label: 'Added Sugar (g)', step: '0.1' },
-  { key: 'saturatedFat', label: 'Sat Fat (g)', step: '0.1' },
-  { key: 'transFat', label: 'Trans Fat (g)', step: '0.1' },
-  { key: 'cholesterol', label: 'Cholesterol (mg)', step: '1' },
-  { key: 'sodium', label: 'Sodium (mg)', step: '1' },
-  { key: 'potassium', label: 'Potassium (mg)', step: '1' },
-  { key: 'calcium', label: 'Calcium (mg)', step: '1' },
-  { key: 'iron', label: 'Iron (mg)', step: '0.1' },
-  { key: 'caffeine', label: 'Caffeine (mg)', step: '1' },
-];
+const EXTRA_FIELDS: Field[] = (
+  [
+    'fiber', 'sugar', 'addedSugar', 'saturatedFat', 'transFat', 'cholesterol',
+    'sodium', 'potassium', 'calcium', 'iron', 'caffeine',
+  ] as const
+).map((key) => ({ key, label: NUTRIENT_META_BY_KEY[key].shortLabel, unit: NUTRIENT_META_BY_KEY[key].unit }));
 
 const ALL_KEYS = [...CORE_FIELDS, ...EXTRA_FIELDS].map((f) => f.key);
 const EMPTY_VALUES = Object.fromEntries(ALL_KEYS.map((k) => [k, ''])) as Record<FieldKey, string>;
@@ -227,12 +223,8 @@ export function CustomFoodSheet({
       // keep pointing at the edited food, and it shadows the remote/bundled original.
       id: initialFood?.id ?? `custom_${Date.now()}`,
       name: trimmedName,
-      nameHe:
-        initialFood?.nameHe && initialFood.nameHe !== trimmedName
-          ? initialFood.nameHe
-          : prefill?.nameHe && prefill.nameHe !== trimmedName
-            ? prefill.nameHe
-            : undefined,
+      // The catalogue's second name belongs to the catalogue's name: a renamed food drops it
+      nameHe: [initialFood, prefill].find((x) => x?.nameHe && x.name === trimmedName)?.nameHe,
       brand: brand.trim() || undefined,
       barcode: cleanBarcode(barcode) || undefined,
       source: 'custom',
@@ -260,35 +252,20 @@ export function CustomFoodSheet({
   };
 
   const inputCls =
-    'glass-input w-full rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-zinc-500';
-  const scannedCls = 'ring-1 ring-accent-soft/70';
+    'glass-input h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
   const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
   const boundFromMiss = !initialFood && Boolean(initialBarcode);
 
-  // Once a value is typed the placeholder is gone, so a compact trailing label keeps
-  // every number identifiable (essential when reviewing scanned or edited foods).
-  const numberInput = (field: { key: FieldKey; label: string; step: string }) => (
-    <div key={field.key} className="relative">
-      <input
-        type="number"
-        step={field.step}
-        inputMode="decimal"
-        value={vals[field.key]}
-        onChange={(e) => setVal(field.key, e.target.value)}
-        placeholder={
-          field.key === 'calories' && estCal > 0 ? `Auto: ${estCal} kcal` : field.label
-        }
-        aria-label={field.label}
-        className={`${inputCls} tabular ${vals[field.key] ? 'pr-[5.6rem]' : ''} ${
-          scanned.has(field.key) ? scannedCls : ''
-        }`}
-      />
-      {vals[field.key] && (
-        <span className="pointer-events-none absolute top-1/2 right-3 max-w-[5rem] -translate-y-1/2 truncate text-[0.68rem] text-zinc-500">
-          {field.label.replace(/[()]/g, '')}
-        </span>
-      )}
-    </div>
+  const numberField = ({ key, label, unit }: Field) => (
+    <NumberField
+      key={key}
+      label={label}
+      unit={unit}
+      value={vals[key]}
+      onChange={(v) => setVal(key, v)}
+      placeholder={key === 'calories' && estCal > 0 ? String(estCal) : undefined}
+      highlighted={scanned.has(key)}
+    />
   );
 
   return (
@@ -299,7 +276,7 @@ export function CustomFoodSheet({
       size="tall"
       keepMounted
       title={initialFood && !isStoredCustom ? 'Saved as your own copy' : undefined}
-      tall
+      footerBelowKeyboard
       footer={
         <div className="flex gap-2.5">
           {initialFood && isStoredCustom && (
@@ -349,7 +326,7 @@ export function CustomFoodSheet({
               {scanNote ??
                 (boundFromMiss
                   ? 'New barcode · scan the label once'
-                  : 'Fill values from a photo · works offline')}
+                  : 'Fill the values from a photo')}
             </span>
           </span>
         </button>
@@ -400,7 +377,7 @@ export function CustomFoodSheet({
               }}
               aria-label="Scan barcode"
               title="Scan barcode"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#221E32] text-accent-pale active:scale-95 hover:bg-[#2B2540]"
+              className="glass-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95"
             >
               <ScanBarcode className="h-4 w-4" />
             </button>
@@ -421,14 +398,7 @@ export function CustomFoodSheet({
             placeholder="Serving (e.g. 1 bar)"
             className={inputCls}
           />
-          <input
-            type="number"
-            inputMode="decimal"
-            value={servingGrams}
-            onChange={(e) => setServingGrams(e.target.value)}
-            placeholder="Serving weight (g)"
-            className={`${inputCls} tabular`}
-          />
+          <NumberField label="Serving" unit="g" value={servingGrams} onChange={setServingGrams} />
         </div>
 
         {/* Nutrition entry basis toggle */}
@@ -443,30 +413,16 @@ export function CustomFoodSheet({
         />
 
         {/* Core macros */}
-        <div className="grid grid-cols-2 gap-2">{CORE_FIELDS.map(numberInput)}</div>
+        <div className="grid grid-cols-2 gap-2">{CORE_FIELDS.map(numberField)}</div>
 
-        {/* Collapsible extra label nutrients */}
-        <div className="surface-card rounded-2xl">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              setShowMore((v) => !v);
-            }}
-            className="flex h-11 w-full items-center justify-between px-3.5 text-xs font-semibold text-zinc-300"
-          >
-            <span>More Nutrients</span>
-            <ChevronDown
-              className={`h-4 w-4 text-zinc-500 transition-transform duration-150 ${showMore ? 'rotate-180' : ''}`}
-            />
-          </button>
-
-          {showMore && (
-            <div className="grid grid-cols-2 gap-2 border-t border-white/[0.06] p-3">
-              {EXTRA_FIELDS.map(numberInput)}
-            </div>
-          )}
-        </div>
+        <Collapsible
+          title="Nutrients"
+          count={EXTRA_FIELDS.filter((x) => Number(vals[x.key]) > 0).length}
+          open={showMore}
+          onToggle={() => setShowMore((v) => !v)}
+        >
+          <div className="grid grid-cols-2 gap-2 p-3">{EXTRA_FIELDS.map(numberField)}</div>
+        </Collapsible>
       </div>
     </BottomSheet>
     <BarcodeScannerSheet

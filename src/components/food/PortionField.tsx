@@ -1,5 +1,6 @@
 import { fromGrams, toGrams } from '@/core/units';
 import { unitName, type PortionUnit } from '@/core/portions';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 
 interface PortionFieldProps {
@@ -17,13 +18,10 @@ export function PortionField({ units, unit, amount, onChange }: PortionFieldProp
   return (
     <div className="grid grid-cols-2 gap-2">
       <div className="relative min-w-0">
-        <input
-          type="number"
-          step="any"
-          inputMode="decimal"
+        <NumberInput
           aria-label="Amount"
           value={amount}
-          onChange={(e) => onChange(e.target.value, unit)}
+          onChange={(v) => onChange(v, unit)}
           className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${
             isGrams ? 'pr-3.5' : 'pr-16'
           }`}

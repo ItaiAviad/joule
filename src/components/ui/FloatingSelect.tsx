@@ -15,6 +15,8 @@ interface FloatingSelectProps<T extends string | number> {
   onChange: (value: T) => void;
   displayValue?: string;
   compact?: boolean;
+  /** One line of a list: the label at the left, the value at the right */
+  row?: boolean;
   align?: 'left' | 'right';
 }
 
@@ -25,6 +27,7 @@ export function FloatingSelect<T extends string | number>({
   onChange,
   displayValue,
   compact = false,
+  row = false,
   align = 'left',
 }: FloatingSelectProps<T>) {
   const [open, setOpen] = useState(false);
@@ -44,15 +47,21 @@ export function FloatingSelect<T extends string | number>({
         type="button"
         onClick={toggleOpen}
         aria-expanded={open}
-        className={`glass-btn flex w-full items-center justify-between gap-2 rounded-xl text-left active:scale-[0.98] ${
-          compact ? 'h-12 px-3.5' : 'px-3 py-2.5'
+        className={`flex w-full items-center justify-between gap-2 text-left ${
+          row
+            ? 'h-11 px-3.5 active:bg-white/[0.04]'
+            : `glass-btn rounded-xl active:scale-[0.98] ${compact ? 'h-12 px-3.5' : 'px-3 py-2.5'}`
         }`}
       >
-        <div className="min-w-0">
+        <div className={`min-w-0 ${row ? 'flex flex-1 items-center justify-between gap-3' : ''}`}>
           {label && !compact && (
-            <div className="truncate text-[0.7rem] font-medium text-zinc-400">{label}</div>
+            <div className={`truncate font-medium text-zinc-400 ${row ? 'text-xs' : 'text-[0.7rem] leading-4'}`}>
+              {label}
+            </div>
           )}
-          <div className="tabular truncate text-sm font-semibold text-white">{currentLabel}</div>
+          <div className={`tabular truncate font-semibold text-white ${row ? 'text-xs' : 'text-sm leading-5'}`}>
+            {currentLabel}
+          </div>
         </div>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-150 ${

@@ -1,7 +1,6 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Copy, SlidersHorizontal } from 'lucide-react';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
-import { haptics } from '@/core/haptics';
 import { handleBackStack } from '@/core/backStack';
 import { currentTimeSlot } from '@/core/dates';
 import { afterSheetExit } from '@/core/motion';
@@ -11,24 +10,22 @@ import { hideToast, showToast, showUndo } from '@/store/useToast';
 import { Toast } from '@/components/ui/Toast';
 import type { RecipeDraft } from '@/components/recipes/RecipeEditorSheet';
 import { resolveNavTabs, startTab } from '@/types/dashboard';
-import { pageScroller } from '@/hooks/pageScroller';
+import { useTabSwipe } from '@/hooks/useTabSwipe';
 import { DateHeader, type HeaderAction } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
-import { WidgetGrid } from '@/components/dashboard/WidgetGrid';
+// The start page is part of the first file: it needs no second request
+import { HourlyTimeline } from '@/components/log/HourlyTimeline';
 import { MobilePreviewFrame } from '@/components/ui/MobilePreviewFrame';
-import type { SettingsSection } from '@/components/settings/SettingsView';
 import type { TrackableNutrientKey } from '@/core/nutrientsCatalog';
 import type { PlusButtonAction, WeightEntry } from '@/types/biometric';
 import type { FoodItem, FoodLogEntry, LastPortion } from '@/types/nutrition';
 
-const loadNutrientsView = () =>
-  import('@/components/dashboard/NutrientsView').then((m) => ({ default: m.NutrientsView }));
-const loadHourlyTimeline = () =>
-  import('@/components/log/HourlyTimeline').then((m) => ({ default: m.HourlyTimeline }));
 const loadCopyDaySheet = () =>
   import('@/components/log/CopyDaySheet').then((m) => ({ default: m.CopyDaySheet }));
-const loadLogNutrientsPickerSheet = () =>
-  import('@/components/log/LogNutrientsPickerSheet').then((m) => ({ default: m.LogNutrientsPickerSheet }));
+const loadNutrientsSheet = () =>
+  import('@/components/log/NutrientsSheet').then((m) => ({ default: m.NutrientsSheet }));
+const loadLogPreferencesSheet = () =>
+  import('@/components/log/LogPreferencesSheet').then((m) => ({ default: m.LogPreferencesSheet }));
 const loadFoodSearchSheet = () =>
   import('@/components/food/FoodSearchSheet').then((m) => ({ default: m.FoodSearchSheet }));
 const loadBarcodeScannerSheet = () =>
@@ -47,17 +44,16 @@ const loadBodyView = () =>
   import('@/components/body/BodyView').then((m) => ({ default: m.BodyView }));
 const loadEditWeightEntrySheet = () =>
   import('@/components/body/EditWeightEntrySheet').then((m) => ({ default: m.EditWeightEntrySheet }));
+const loadWidgetGrid = () =>
+  import('@/components/dashboard/WidgetGrid').then((m) => ({ default: m.WidgetGrid }));
 const loadSettingsView = () =>
   import('@/components/settings/SettingsView').then((m) => ({ default: m.SettingsView }));
-const loadTargetsSheet = () =>
-  import('@/components/settings/TargetsSheet').then((m) => ({ default: m.TargetsSheet }));
 const loadOnboardingModal = () =>
   import('@/components/onboarding/OnboardingModal').then((m) => ({ default: m.OnboardingModal }));
 
-const NutrientsView = lazy(loadNutrientsView);
-const HourlyTimeline = lazy(loadHourlyTimeline);
+const NutrientsSheet = lazy(loadNutrientsSheet);
+const LogPreferencesSheet = lazy(loadLogPreferencesSheet);
 const CopyDaySheet = lazy(loadCopyDaySheet);
-const LogNutrientsPickerSheet = lazy(loadLogNutrientsPickerSheet);
 const FoodSearchSheet = lazy(loadFoodSearchSheet);
 const BarcodeScannerSheet = lazy(loadBarcodeScannerSheet);
 const PortionPickerSheet = lazy(loadPortionPickerSheet);
@@ -67,12 +63,11 @@ const RecipesView = lazy(loadRecipesView);
 const RecipeEditorSheet = lazy(loadRecipeEditorSheet);
 const BodyView = lazy(loadBodyView);
 const EditWeightEntrySheet = lazy(loadEditWeightEntrySheet);
+const WidgetGrid = lazy(loadWidgetGrid);
 const SettingsView = lazy(loadSettingsView);
-const TargetsSheet = lazy(loadTargetsSheet);
 const OnboardingModal = lazy(loadOnboardingModal);
 
 function prewarmLazyChunks() {
-  void loadHourlyTimeline();
   void loadFoodSearchSheet();
   void loadPortionPickerSheet();
   void loadEditWeightEntrySheet();
@@ -81,21 +76,19 @@ function prewarmLazyChunks() {
   void loadQuickAddSheet();
   void loadCustomFoodSheet();
   void loadBarcodeScannerSheet();
-  void loadNutrientsView();
   void loadRecipesView();
-  void loadTargetsSheet();
-  void loadLogNutrientsPickerSheet();
+  void loadNutrientsSheet();
+  void loadLogPreferencesSheet();
   void loadCopyDaySheet();
 }
 
 export function App() {
   // Only what the shell shows: a logged food must not re-render every sheet
-  const { hydrated, bootCached, hydrate, profile, updateProfile } = useStorePick(
+  const { hydrated, bootCached, hydrate, profile } = useStorePick(
     'hydrated',
     'bootCached',
     'hydrate',
-    'profile',
-    'updateProfile'
+    'profile'
   );
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     startTab(resolveNavTabs(useAppStore.getState().profile.pinnedNavTabs))
@@ -104,25 +97,6 @@ export function App() {
   const tabHistoryRef = useRef<AppTab[]>([]);
   const [editingGrid, setEditingGrid] = useState(false);
   const [editingNav, setEditingNav] = useState(false);
-
-  // Interactive finger-tracking horizontal swipe state (100% ref-driven, zero re-renders during drag)
-  const mainRef = useRef<HTMLElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const settlingRef = useRef(false);
-  const settleTimerRef = useRef<number | null>(null);
-  const swipeState = useRef<{
-    startX: number;
-    startY: number;
-    lastX: number;
-    lastT: number;
-    vx: number;
-    locked: 'none' | 'horizontal' | 'vertical';
-    ignored: boolean;
-    width: number;
-    step: number;
-    canLeft: boolean;
-    canRight: boolean;
-  } | null>(null);
 
   const orderedTabs = useMemo<AppTab[]>(() => resolveNavTabs(profile.pinnedNavTabs), [profile.pinnedNavTabs]);
 
@@ -141,13 +115,12 @@ export function App() {
   const [portionReturnToSearch, setPortionReturnToSearch] = useState(false);
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
-  const [targetsOpen, setTargetsOpen] = useState(false);
-  const [logNutrientsOpen, setLogNutrientsOpen] = useState(false);
+  const [nutrientsOpen, setNutrientsOpen] = useState(false);
+  const [logPrefsOpen, setLogPrefsOpen] = useState(false);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
   const [quickWeighInOpen, setQuickWeighInOpen] = useState(false);
   const [weighInEntry, setWeighInEntry] = useState<WeightEntry | null>(null);
   const [weighInResetKey, setWeighInResetKey] = useState(0);
-  const [settingsSection, setSettingsSection] = useState<SettingsSection>('root');
   const [settingsResetTick, setSettingsResetTick] = useState(0);
   const [focusNutrient, setFocusNutrient] = useState<TrackableNutrientKey | null>(null);
   const [recipeDraft, setRecipeDraft] = useState<RecipeDraft | null>(null);
@@ -182,9 +155,8 @@ export function App() {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!profile.onboardingDismissed) {
-      setOnboardingOpen(true);
-    }
+    // Restored data can also end the setup
+    setOnboardingOpen(!profile.onboardingDismissed);
   }, [hydrated, profile.onboardingDismissed]);
 
   const navigateTab = (tab: AppTab, recordHistory = true) => {
@@ -197,9 +169,7 @@ export function App() {
     }
     setEditingGrid(false);
     setEditingNav(false);
-    setSettingsSection('root');
     if (tab === 'settings') setSettingsResetTick((n) => n + 1);
-    if (tab !== 'nutrients') setFocusNutrient(null);
     setPendingTab(null);
     setActiveTab(tab);
   };
@@ -244,22 +214,12 @@ export function App() {
     };
   }, []);
 
-  const hideZeroNutrients = profile.hideZeroNutrients !== false;
   const headerActions: Partial<Record<AppTab, HeaderAction[]>> = {
     log: [
-      { icon: SlidersHorizontal, label: 'Log preferences', onPress: () => setLogNutrientsOpen(true) },
+      { icon: SlidersHorizontal, label: 'Log preferences', onPress: () => setLogPrefsOpen(true) },
       { icon: Copy, label: 'Copy from another day', onPress: () => setCopyDayOpen(true) },
     ],
     body: [{ icon: SlidersHorizontal, label: 'Body preferences', onPress: () => setOnboardingOpen(true) }],
-    nutrients: [
-      { icon: SlidersHorizontal, label: 'Edit targets', onPress: () => setTargetsOpen(true) },
-      {
-        icon: hideZeroNutrients ? EyeOff : Eye,
-        label: 'Hide 0 values',
-        active: hideZeroNutrients,
-        onPress: () => void updateProfile({ hideZeroNutrients: !hideZeroNutrients }),
-      },
-    ],
   };
 
   const backHandlerRef = useRef<() => boolean>(() => false);
@@ -301,256 +261,24 @@ export function App() {
     customFoodOpen ||
     Boolean(selectedFood) ||
     onboardingOpen ||
-    targetsOpen ||
-    logNutrientsOpen ||
+    nutrientsOpen ||
+    logPrefsOpen ||
     copyDayOpen ||
     Boolean(recipeDraft) ||
     quickWeighInOpen;
 
-  // Synchronously reset track transform in the same paint frame when activeTab commits
-  useLayoutEffect(() => {
-    if (trackRef.current) {
-      trackRef.current.style.transition = 'none';
-      trackRef.current.style.transform = '';
-      swipeContextRef.current.pinTiles(0, null);
-      trackRef.current.style.removeProperty('--neighbor-top');
-    }
-    // Every tab opens at its top; keeping the old offset can land past the end of a shorter page
-    pageScroller().scrollTop = 0;
-    settlingRef.current = false;
-  }, [activeTab]);
-
   const activeTabIndex = orderedTabs.indexOf(activeTab);
-  const prevTab = activeTabIndex > 0 ? orderedTabs[activeTabIndex - 1] : null;
-  const nextTab =
-    activeTabIndex >= 0 && activeTabIndex < orderedTabs.length - 1
-      ? orderedTabs[activeTabIndex + 1]
-      : null;
-
-  /**
-   * Log and Nutrition show the same calories and macros, so those stay still while the pages
-   * slide under them: this page's tiles move against the track, the neighbor's copy is hidden.
-   */
-  const pinTiles = (x: number, toward: AppTab | null, transition = 'none') => {
-    const track = trackRef.current;
-    if (!track) return;
-    const shared = (tab: AppTab | null) => tab === 'log' || tab === 'nutrients';
-    const pinned = x !== 0 && shared(activeTab) && shared(toward) && pageScroller().scrollTop < 4;
-    track.querySelectorAll<HTMLElement>('[data-day-tiles]').forEach((el) => {
-      const current = el.closest('[data-page]')?.getAttribute('data-page') === activeTab;
-      el.style.transition = transition;
-      el.style.transform = pinned && current ? `translate3d(${-x}px, 0, 0)` : '';
-      el.style.visibility = pinned && !current ? 'hidden' : '';
-    });
-  };
-
-  /** Slide this page's tiles back with the track after a swipe that did not change the page */
-  const releaseTiles = (transition: string) =>
-    trackRef.current?.querySelectorAll<HTMLElement>('[data-day-tiles]').forEach((el) => {
-      el.style.transition = transition;
-      el.style.transform = '';
-    });
-
-  const swipeContextRef = useRef({
-    pinTiles,
-    releaseTiles,
-    editingGrid,
-    editingNav,
-    anySheetOpen,
+  const prevTab = activeTabIndex > 0 ? (orderedTabs[activeTabIndex - 1] ?? null) : null;
+  const nextTab = activeTabIndex >= 0 ? (orderedTabs[activeTabIndex + 1] ?? null) : null;
+  const { mainRef, trackRef } = useTabSwipe({
+    ready: hydrated,
+    activeTab,
     prevTab,
     nextTab,
-    navigateTab,
+    disabled: anySheetOpen || editingGrid || editingNav,
+    onPending: setPendingTab,
+    onNavigate: navigateTab,
   });
-  swipeContextRef.current = {
-    pinTiles,
-    releaseTiles,
-    editingGrid,
-    editingNav,
-    anySheetOpen,
-    prevTab,
-    nextTab,
-    navigateTab,
-  };
-
-  useEffect(() => {
-    const el = mainRef.current;
-    if (!el) return;
-
-    const resetTrack = () => {
-      if (settleTimerRef.current) {
-        window.clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
-      }
-      settlingRef.current = false;
-      swipeState.current = null;
-      setPendingTab(null);
-      if (trackRef.current) {
-        trackRef.current.style.transition = '';
-        trackRef.current.style.transform = '';
-        swipeContextRef.current.pinTiles(0, null);
-        trackRef.current.style.removeProperty('--neighbor-top');
-      }
-    };
-
-    const onTouchStart = (e: TouchEvent) => {
-      const ctx = swipeContextRef.current;
-      if (
-        e.touches.length !== 1 ||
-        ctx.editingGrid ||
-        ctx.editingNav ||
-        ctx.anySheetOpen ||
-        settlingRef.current
-      ) {
-        return;
-      }
-      if (!ctx.prevTab && !ctx.nextTab) return;
-      const target = e.target as HTMLElement | null;
-      const ignored = Boolean(
-        target?.closest(
-          'input, textarea, select, [data-no-tab-swipe="true"], .no-scrollbar:not(#joule-page-scroller), [role="slider"]'
-        )
-      );
-      const touch = e.touches[0];
-      if (!touch) return;
-      const now = performance.now();
-      swipeState.current = {
-        startX: touch.clientX,
-        startY: touch.clientY,
-        lastX: touch.clientX,
-        lastT: now,
-        vx: 0,
-        locked: 'none',
-        ignored,
-        width: 0,
-        step: 0,
-        canLeft: Boolean(ctx.nextTab),
-        canRight: Boolean(ctx.prevTab),
-      };
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const s = swipeState.current;
-      if (!s || s.ignored || s.locked === 'vertical' || e.touches.length !== 1) return;
-      // A food being dragged in the timeline owns this touch
-      if (e.defaultPrevented) {
-        swipeState.current = null;
-        return;
-      }
-      const touch = e.touches[0];
-      if (!touch) return;
-      const dx = touch.clientX - s.startX;
-      const dy = touch.clientY - s.startY;
-
-      if (s.locked === 'none') {
-        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx) * 0.85) {
-          s.locked = 'vertical';
-          return;
-        }
-        if (Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-          if ((dx < 0 && !s.canLeft) || (dx > 0 && !s.canRight)) {
-            s.locked = 'vertical';
-            return;
-          }
-          const trackWidth = trackRef.current?.clientWidth || el.clientWidth || window.innerWidth || 390;
-          s.width = trackWidth;
-          s.step = trackWidth + 48;
-          s.locked = 'horizontal';
-          // The neighbor opens at its top, so slide it in from there even when this page is scrolled
-          trackRef.current?.style.setProperty('--neighbor-top', `${pageScroller().scrollTop}px`);
-          s.startX = touch.clientX;
-          s.lastX = touch.clientX;
-          s.lastT = performance.now();
-          return;
-        } else {
-          return;
-        }
-      }
-
-      // Prevent browser vertical scroll / gesture cancellation once locked horizontal
-      if (e.cancelable) e.preventDefault();
-
-      const now = performance.now();
-      const dt = Math.max(1, now - s.lastT);
-      const instVx = (touch.clientX - s.lastX) / dt;
-      s.vx = s.vx * 0.4 + instVx * 0.6;
-      s.lastX = touch.clientX;
-      s.lastT = now;
-
-      let clamped = dx;
-      if (!s.canLeft && clamped < 0) clamped = 0;
-      if (!s.canRight && clamped > 0) clamped = 0;
-      clamped = Math.max(-s.step, Math.min(s.step, clamped));
-
-      if (trackRef.current) {
-        trackRef.current.style.transition = 'none';
-        trackRef.current.style.transform = `translate3d(${clamped}px, 0, 0)`;
-        const ctx = swipeContextRef.current;
-        ctx.pinTiles(clamped, (clamped < 0 ? ctx.nextTab : ctx.prevTab) ?? null);
-      }
-    };
-
-    const onTouchEnd = () => {
-      const s = swipeState.current;
-      swipeState.current = null;
-      if (!s || s.locked !== 'horizontal') return;
-
-      const ctx = swipeContextRef.current;
-      const finalDx = s.lastX - s.startX;
-      const dir: 'left' | 'right' = finalDx < 0 ? 'left' : 'right';
-      const targetTab = dir === 'left' ? ctx.nextTab : ctx.prevTab;
-
-      const crossedDistance = Math.abs(finalDx) >= s.width * 0.25;
-      const crossedVelocity =
-        (dir === 'left' && s.vx < -0.35) || (dir === 'right' && s.vx > 0.35);
-      const shouldCommit = Boolean(targetTab) && (crossedDistance || crossedVelocity);
-
-      const targetX = shouldCommit ? (dir === 'left' ? -s.step : s.step) : 0;
-      const track = trackRef.current;
-      if (!track) {
-        if (shouldCommit && targetTab) ctx.navigateTab(targetTab);
-        return;
-      }
-
-      const remaining = Math.abs(targetX - finalDx);
-      const duration = Math.round(85 + Math.min(1, remaining / Math.max(1, s.step)) * 75);
-      settlingRef.current = true;
-      track.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-      track.style.transform = `translate3d(${targetX}px, 0, 0)`;
-      if (shouldCommit) ctx.pinTiles(targetX, targetTab ?? null, track.style.transition);
-      else ctx.releaseTiles(track.style.transition);
-
-      const finish = () => {
-        track.removeEventListener('transitionend', finish);
-        if (settleTimerRef.current) {
-          window.clearTimeout(settleTimerRef.current);
-          settleTimerRef.current = null;
-        }
-        if (shouldCommit && targetTab) {
-          ctx.navigateTab(targetTab);
-        } else {
-          resetTrack();
-        }
-      };
-
-      if (shouldCommit && targetTab) {
-        setPendingTab(targetTab);
-        haptics.tap();
-      }
-      track.addEventListener('transitionend', finish, { once: true });
-      settleTimerRef.current = window.setTimeout(finish, duration + 30);
-    };
-
-    el.addEventListener('touchstart', onTouchStart, { passive: true });
-    el.addEventListener('touchmove', onTouchMove, { passive: false });
-    el.addEventListener('touchend', onTouchEnd, { passive: true });
-    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
-    return () => {
-      el.removeEventListener('touchstart', onTouchStart);
-      el.removeEventListener('touchmove', onTouchMove);
-      el.removeEventListener('touchend', onTouchEnd);
-      el.removeEventListener('touchcancel', onTouchEnd);
-    };
-  }, [hydrated]);
 
   /** The search is cleared only after its sheet is gone, so the list never changes during the exit */
   const closeSearch = () => {
@@ -585,6 +313,11 @@ export function App() {
     void store.cacheFood(food);
     void store.rememberPortion(food.id, portion);
     showUndo('Logged', () => void store.deleteFoodLogs([entry.id]));
+  };
+
+  const openNutrients = (focus: TrackableNutrientKey | null = null) => {
+    setFocusNutrient(focus);
+    setNutrientsOpen(true);
   };
 
   const createRecipeFrom = (entries: FoodLogEntry[]) => {
@@ -663,22 +396,17 @@ export function App() {
             },
             onOpenCustomFood: () => openNewFood(),
             onOpenWeighIn: () => openWeighIn(),
-            onOpenNutrients: (key) => {
-              setFocusNutrient(key ?? null);
-              navigateTab('nutrients');
-            },
+            onOpenNutrients: openNutrients,
             onNavigateTab: navigateTab,
           }}
         />
       );
     }
-    if (tab === 'nutrients') {
-      return <NutrientsView focusNutrient={focusNutrient} />;
-    }
     if (tab === 'log') {
       return (
         <HourlyTimeline
           active={activeTab === 'log'}
+          onOpenNutrients={() => openNutrients()}
           onCreateRecipe={createRecipeFrom}
           onAddAtHour={(h) => {
             setLogHour(h);
@@ -704,7 +432,6 @@ export function App() {
     return (
       <SettingsView
         active={activeTab === 'settings'}
-        initialSection={settingsSection}
         resetKey={settingsResetTick}
         onNavigateTab={navigateTab}
         onStartEditNav={() => {
@@ -892,8 +619,12 @@ export function App() {
           />
         )}
 
-        {(prewarmReady || targetsOpen) && (
-          <TargetsSheet open={targetsOpen} onClose={() => setTargetsOpen(false)} />
+        {(prewarmReady || nutrientsOpen) && (
+          <NutrientsSheet
+            open={nutrientsOpen}
+            focus={focusNutrient}
+            onClose={() => setNutrientsOpen(false)}
+          />
         )}
 
         {(prewarmReady || copyDayOpen) && (
@@ -903,11 +634,8 @@ export function App() {
           />
         )}
 
-        {(prewarmReady || logNutrientsOpen) && (
-          <LogNutrientsPickerSheet
-            open={logNutrientsOpen}
-            onClose={() => setLogNutrientsOpen(false)}
-          />
+        {(prewarmReady || logPrefsOpen) && (
+          <LogPreferencesSheet open={logPrefsOpen} onClose={() => setLogPrefsOpen(false)} />
         )}
 
         {(prewarmReady || quickWeighInOpen) && (
