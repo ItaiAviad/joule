@@ -155,7 +155,7 @@ export function PortionPickerSheet({
 
         {/* What the portion above gives, in one block */}
         <MacroPreview nutrients={preview} />
-        <FoodNutrients nutrients={preview} />
+        <FoodNutrients nutrients={preview} reported={activeFood.per100g} />
       </div>
     </BottomSheet>
   );

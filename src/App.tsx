@@ -90,6 +90,13 @@ function prewarmLazyChunks() {
   void loadCopyDaySheet();
 }
 
+const ALL_TABS: AppTab[] = ['log', 'body', 'recipes', 'settings'];
+const PAGE_PLACE = {
+  prev: 'right-[calc(100%+48px)]',
+  next: 'left-[calc(100%+48px)]',
+  waiting: 'invisible left-[calc(100%+48px)] h-dvh overflow-hidden',
+};
+
 const weighInOfDay = (): WeightEntry | null => {
   const { weightEntries, selectedDate } = useAppStore.getState();
   return weightEntries.find((w) => w.date === selectedDate) ?? null;
@@ -138,6 +145,7 @@ export function App() {
   const [settingsResetTick, setSettingsResetTick] = useState(0);
   const [recipeDraft, setRecipeDraft] = useState<RecipeDraft | null>(null);
   const [prewarmReady, setPrewarmReady] = useState(false);
+  const [allPages, setAllPages] = useState(false);
 
   useEffect(() => {
     void hydrate();
@@ -162,10 +170,13 @@ export function App() {
       },
       startShortcut ? 1500 : 250
     );
+    // Then every page that is not beside this one, so none of them has to appear after a tap
+    const pagesTimer = window.setTimeout(() => startTransition(() => setAllPages(true)), startShortcut ? 4500 : 2000);
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
       window.clearTimeout(timer);
+      window.clearTimeout(pagesTimer);
     };
   }, [readyToRender]);
 
@@ -427,33 +438,30 @@ export function App() {
           className="relative mx-auto w-full max-w-2xl flex-1 overflow-clip px-3.5 pt-3.5 pb-28"
         >
           <div ref={trackRef} className="relative will-change-transform">
-            {prewarmReady && prevTab && (
-              <div
-                key={prevTab}
-                data-page={prevTab}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-[calc(100%+48px)] w-full overflow-x-clip"
-                style={{ contain: 'layout style', transform: 'translateZ(0)' }}
-              >
-                <Suspense fallback={null}>{renderTab(prevTab)}</Suspense>
-              </div>
-            )}
-
-            <div key={activeTab} data-page={activeTab} data-active className="w-full">
-              <Suspense fallback={null}>{renderTab(activeTab)}</Suspense>
-            </div>
-
-            {prewarmReady && nextTab && (
-              <div
-                key={nextTab}
-                data-page={nextTab}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-[calc(100%+48px)] w-full overflow-x-clip"
-                style={{ contain: 'layout style', transform: 'translateZ(0)' }}
-              >
-                <Suspense fallback={null}>{renderTab(nextTab)}</Suspense>
-              </div>
-            )}
+            {/* One element per page for the whole session: a page keeps its state wherever it lies */}
+            {ALL_TABS.map((tab) => {
+              const place =
+                tab === activeTab ? 'active' : tab === prevTab ? 'prev' : tab === nextTab ? 'next' : 'waiting';
+              if (place === 'active') {
+                return (
+                  <div key={tab} data-page={tab} data-active className="w-full">
+                    <Suspense fallback={null}>{renderTab(tab)}</Suspense>
+                  </div>
+                );
+              }
+              if (place === 'waiting' ? !allPages : !prewarmReady) return null;
+              return (
+                <div
+                  key={tab}
+                  data-page={tab}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-0 w-full overflow-x-clip ${PAGE_PLACE[place]}`}
+                  style={{ contain: 'layout style', transform: 'translateZ(0)' }}
+                >
+                  <Suspense fallback={null}>{renderTab(tab)}</Suspense>
+                </div>
+              );
+            })}
           </div>
         </main>
 

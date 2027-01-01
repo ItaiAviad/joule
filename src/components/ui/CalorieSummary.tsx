@@ -1,3 +1,4 @@
+import { fitNumber } from '@/core/nutrition';
 import { ProgressTrack } from './ProgressTrack';
 
 interface CalorieSummaryProps {
@@ -15,15 +16,15 @@ export function CalorieSummary({ value, target, color }: CalorieSummaryProps) {
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-1.5">
           <span className="tabular block text-[1.75rem] leading-none font-semibold text-white">
-            {Math.abs(remaining).toLocaleString()}
+            {fitNumber(Math.abs(remaining))}
           </span>
           <span className="block text-[0.8rem] leading-none font-medium text-zinc-300">
             kcal {remaining < 0 ? 'over' : 'left'}
           </span>
         </div>
         <span className="tabular text-[0.76rem] leading-none font-semibold whitespace-nowrap text-zinc-100">
-          {Math.round(value).toLocaleString()}
-          <span className="font-normal text-zinc-400"> / {target.toLocaleString()} kcal</span>
+          {fitNumber(value)}
+          <span className="font-normal text-zinc-400"> / {fitNumber(target)} kcal</span>
         </span>
       </div>
       <ProgressTrack value={value} target={target} color={color} heightClass="h-2" />

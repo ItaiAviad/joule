@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { displayAmount } from '@/core/nutrition';
+import { displayAmount, fitNumber } from '@/core/nutrition';
 import type { NutrientProfile } from '@/types/nutrition';
 import { nutrientTint } from './MacroTiles';
 
@@ -14,10 +14,17 @@ const ITEMS = [
 export function MacroPreview({ nutrients }: { nutrients: NutrientProfile }) {
   return (
     <div className="grid grid-cols-4 gap-2">
-      {ITEMS.map(({ key, label }) => (
+      {ITEMS.map(({ key, label }) => {
+        const amount = displayAmount(nutrients[key]);
+        const text = amount < 1000 ? String(amount) : fitNumber(amount);
+        return (
         <div key={key} className={`${nutrientTint(key)} min-w-0 rounded-2xl px-1 pt-3 pb-2.5 text-center`}>
-          <div className="tabular text-[1.12rem] leading-none font-semibold whitespace-nowrap text-white">
-            {key === 'calories' ? nutrients.calories.toLocaleString() : displayAmount(nutrients[key])}
+          <div
+            className={`tabular leading-5 font-semibold whitespace-nowrap text-white ${
+              text.length > 5 ? 'text-[0.9rem]' : 'text-[1.12rem]'
+            }`}
+          >
+            {text}
             {key !== 'calories' && <span className="ml-px text-[0.72rem] font-normal text-zinc-400">g</span>}
           </div>
           <div
@@ -27,7 +34,8 @@ export function MacroPreview({ nutrients }: { nutrients: NutrientProfile }) {
             {label}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

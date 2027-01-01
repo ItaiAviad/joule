@@ -161,6 +161,14 @@ a:focus-visible,
     0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
+/* Darker ground for a card full of floating rows: the rows stand out as they do in a sheet */
+.surface-well {
+  background-color: #1d2231;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
 .card-weight {
   background:
     radial-gradient(120% 80% at 12% 0%, rgba(167, 139, 250, 0.18) 0%, transparent 58%),

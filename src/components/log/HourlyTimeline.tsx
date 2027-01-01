@@ -139,7 +139,7 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
 
       {/* Hours of the day */}
       <div ref={listRef}>
-        <AnimatedCard key={selectedDate}>
+        <AnimatedCard key={selectedDate} surface="surface-well">
           <AnimatedRows className="divide-y divide-white/[0.14]" instant={held !== null}>
             {hours.map((h) => {
               const entries = byHour.get(h) ?? [];
@@ -199,10 +199,10 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
                       </button>
                     )}
 
-                    <div className={entries.length > 0 ? 'mt-1.5 -mb-1.5' : ''}>
+                    <div className={entries.length > 0 ? 'mt-2 -mb-2' : ''}>
                       <AnimatedRows instant={held !== null}>
                         {entries.map((entry) => (
-                          <AnimatedRow key={entry.id} className="pb-1.5">
+                          <AnimatedRow key={entry.id} className="pb-2">
                             <LogRow
                               entry={entry}
                               showTime={Boolean(profile.showExactLogTime)}

@@ -179,7 +179,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
 
         {/* What the portion above gives; a quick add shows the same numbers in its fields */}
         {!isQuick && <MacroPreview nutrients={preview} />}
-        <FoodNutrients nutrients={preview} />
+        <FoodNutrients nutrients={preview} reported={activeEntry.nutrients} />
       </div>
     </BottomSheet>
   );

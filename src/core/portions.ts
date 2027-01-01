@@ -23,15 +23,22 @@ function readServing(label: string): { count: number; name: string; unit: 'g' | 
   const text = label.trim();
   const times = /^([\d.]+)\s*(?:[×x]\s*|(?=(?:srv|servings?|portions?)\b))/i.exec(text);
   const weight = [...text.matchAll(WEIGHT)].pop();
-  const name = (times ? text.slice(times[0].length) : text)
-    .replace(WEIGHT, ' ')
-    .replace(GENERIC, ' ')
-    .replace(/[()[\]·≈]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    // "1 slice" is "slice"; "1 1/2 cups" and "2 eggs" keep their number
-    .replace(/^(1 )+(?=[^\d½¼¾])/, '')
-    .replace(/^[\d.\s]+$/, '');
+  const clean = (part: string) =>
+    part
+      .replace(GENERIC, ' ')
+      .replace(/[()[\]·•≈*×|,;:]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s/\-–]+|[\s/\-–]+$/g, '')
+      // "1 slice" is "slice"; "1 1/2 cups" and "2 eggs" keep their number
+      .replace(/^(1 )+(?=[^\d½¼¾])/, '')
+      .replace(/^[\d.\s]+$/, '');
+  // "מנה / 1 slice" gives the same portion in two languages: the first one that says something
+  const name =
+    (times ? text.slice(times[0].length) : text)
+      .replace(WEIGHT, ' ')
+      .split(/\s[/|]\s|^[/|]|[/|]$/)
+      .map(clean)
+      .find(Boolean) ?? '';
   return { count: Number(times?.[1]) || 1, name, unit: /^(ml|מ)/i.test(weight?.[2] ?? '') ? 'ml' : 'g' };
 }
 
@@ -48,6 +55,15 @@ export function portionText(label: string, grams: number): string {
   const { count, name, unit } = readServing(label);
   const times = count === 1 ? '' : `${count} × `;
   return name ? `${times}${name} · ${round1(grams)}${unit}` : `${times}${round1(grams / count)}${unit}`;
+}
+
+/** The longest portion text that fits beside the numbers of a log row */
+const SHORT = 11;
+/** Like `portionText` for a narrow place: the full text, else its amount, else its weight. Never cut. */
+export function portionShort(label: string, grams: number): string {
+  const full = portionText(label, grams);
+  const parts = full.split(' · ');
+  return [full, parts[0]!, parts.at(-1)!].find((t) => t.length <= SHORT) ?? `${round1(grams)}g`;
 }
 
 /** One choice in the amount + unit field */

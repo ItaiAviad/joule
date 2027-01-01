@@ -1,3 +1,4 @@
+import { fitNumber } from '@/core/nutrition';
 import { fromGrams, toGrams } from '@/core/units';
 import { unitName, type PortionUnit } from '@/core/portions';
 import { NumberInput } from '@/components/ui/NumberInput';
@@ -28,7 +29,7 @@ export function PortionField({ units, unit, amount, onChange }: PortionFieldProp
         />
         {!isGrams && (
           <span className="tabular pointer-events-none absolute inset-y-0 right-3 flex items-center text-[0.76rem] text-zinc-500">
-            ≈{Math.round(grams)}g
+            ≈{fitNumber(grams)}g
           </span>
         )}
       </div>

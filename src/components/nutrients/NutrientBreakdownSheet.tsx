@@ -105,11 +105,13 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                   haptics.tap();
                   setShowPrefs((v) => !v);
                 }}
-                className="flex w-full items-center bg-white/[0.03] px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-400 uppercase active:bg-white/[0.07]"
+                // The color of the nutrient, as a thin light from above
+                style={{ background: `linear-gradient(180deg, ${info.color}30, ${info.color}12)` }}
+                className="flex w-full items-center px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-300 uppercase active:brightness-125"
               >
                 <span className="flex flex-1 items-center gap-1.5">
                   Food
-                  <SlidersHorizontal className={`h-3 w-3 ${showPrefs ? 'text-accent-soft' : 'text-zinc-600'}`} />
+                  <SlidersHorizontal className={`h-3 w-3 ${showPrefs ? 'text-accent-pale' : 'text-zinc-400'}`} />
                 </span>
                 <span>Amount</span>
                 {prefs.share && <span className="w-12 text-right">Share</span>}
@@ -152,10 +154,13 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                           </span>
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="line-clamp-2 text-[0.82rem] leading-snug font-medium break-words text-white">
-                            <bdi>{group.name}</bdi>
+                          {/* One line: a press shows the full name */}
+                          <span className="flex items-center gap-1.5">
+                            <bdi className="truncate text-[0.82rem] font-medium text-white">{group.name}</bdi>
                             {group.entries.length > 1 && (
-                              <span className="tabular text-zinc-500"> {group.entries.length}×</span>
+                              <span className="glass-pill-violet tabular shrink-0 rounded-md px-1.5 py-0.5 text-[0.68rem] leading-none font-semibold">
+                                {group.entries.length}×
+                              </span>
                             )}
                           </span>
                           {detail && (

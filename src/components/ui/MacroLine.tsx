@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { APP_CONFIG } from '@/config/app';
+import { fitNumber } from '@/core/nutrition';
 
 interface Macros {
   calories: number;
@@ -44,9 +45,9 @@ export function MacroLine({ nutrients, format = (v) => v }: MacroLineProps) {
 /** The same line in fixed-width cells: rows under each other line up, whatever their values. */
 export function MacroColumns({ nutrients, format = (v) => v }: MacroLineProps) {
   return (
-    <span className="tabular flex items-center gap-1.5 text-[0.74rem] text-zinc-300">
+    <span className="tabular flex items-center gap-1.5 text-left text-[0.74rem] text-zinc-300">
       <span className="w-[4rem] text-right font-semibold whitespace-nowrap text-zinc-200">
-        {nutrients.calories}
+        {nutrients.calories < 10_000 ? nutrients.calories : fitNumber(nutrients.calories)}
         <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-500">kcal</span>
       </span>
       {MACROS.map(({ key, letter, color }) => (

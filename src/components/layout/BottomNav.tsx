@@ -73,7 +73,8 @@ export function BottomNav({
 
   const firePlus = (action: PlusButtonAction) => {
     if (action === 'none') return;
-    haptics.tap();
+    // Tap, swipe and hold answer the same way
+    haptics.pick();
     onPlusAction(action);
   };
 

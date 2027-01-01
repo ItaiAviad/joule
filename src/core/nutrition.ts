@@ -61,6 +61,11 @@ function round1(n: number): number {
 export const preciseAmount = (value: number): string =>
   value >= 100 ? Math.round(value).toLocaleString() : String(Number(value.toFixed(1)));
 
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+/** A whole number that always fits its tile: "12,345", then "123.5K" */
+export const fitNumber = (n: number): string =>
+  Math.abs(n) < 100_000 ? Math.round(n).toLocaleString() : compact.format(n);
+
 /** Display value for logged amounts: whole numbers, except below 1 where 0.4 must not read as 0 */
 export function displayAmount(n: number): number {
   return Math.abs(n) < 1 ? round1(n) : Math.round(n);

@@ -129,10 +129,18 @@ export function AnimatedRow({ children, className }: { children: ReactNode; clas
 }
 
 /** Card that ends with an `AnimatedRows` list: its background follows the rows as they glide. */
-export function AnimatedCard({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function AnimatedCard({
+  children,
+  className = '',
+  surface = 'surface-card',
+}: {
+  children: ReactNode;
+  className?: string;
+  surface?: string;
+}) {
   return (
     <div data-card className="relative">
-      <div data-card-surface className="surface-card absolute inset-0 origin-top rounded-2xl" />
+      <div data-card-surface className={`${surface} absolute inset-0 origin-top rounded-2xl`} />
       <div className={`relative ${className}`}>{children}</div>
     </div>
   );
