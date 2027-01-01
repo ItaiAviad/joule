@@ -33,6 +33,7 @@
 - `src/data/collectedFoods.json` — Foods collected on-device and committed back (Settings -> Export Foods Database). Replace the file with the export; never hand-edit.
 - `src/ocr/labelOcr.ts` — On-device label OCR (Tesseract WASM, Hebrew + English), lazy-loaded. Runtime files are synced to `public/ocr/` by `scripts/sync-ocr-assets.mjs` (git-ignored).
 - `worker/` — Optional, web app only: Cloudflare Worker CORS proxy for Israeli barcodes (`VITE_BARCODE_PROXY_URL`). The Android app calls the catalog directly; both parse with `src/core/ramiLevy.ts`.
+- `src/boot.ts` — Android shortcut that started the app; `src/native.ts` — typed bridge to `MainActivity`.
 - `src/store/useAppStore.ts` — Reactive Zustand store wired to `StorageAdapter`.
 - `src/components/` — Modular UI:
   - `ui/` — Reusable OLED primitives (`BottomSheet`, `SwipeRow`, `MacroBar`).
@@ -72,13 +73,16 @@
 | List over ~30 rows | `ui/IncrementalList` |
 | Any camera screen, shutter and library buttons, barcode reading | `food/CameraSheet`, `food/CaptureBar` + `hooks/useCamera`, `hooks/useBarcodeReader` |
 | Anything that floats over a sheet (menu, calendar) | `ui/Popover` (never `absolute` inside a sheet) |
+| Focus a field when a sheet opens | `hooks/useFocusOnOpen` |
+| Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |
+| "Show all" beside a list of nutrients | `ui/ShowAllButton` |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
 | kcal and macros of one portion | `ui/MacroPreview` |
 | Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
 
 - **Surfaces:** `surface-card`, `surface-elevated`, `glass-tile[-coral/sky/emerald/amber/violet]`. **Controls:** `glass-btn`, `glass-btn-rose` (destructive), `glass-input`, `glass-accent-violet` (primary), `glass-pill-violet` (selected). All in `src/index.css`.
 - **Day totals:** calories and macros use `ui/MacroTiles`, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.
-- **Color:** calories blue, protein coral, carbs green, fat yellow, fiber orchid. Macro and accent colors come from `APP_CONFIG.theme.accents`; violet `#7C6CF6` is the only interactive accent. Over-target values keep their own color (full bar, "+8" label); never turn them red.
+- **Color:** calories blue, protein coral, carbs green, fat yellow, fiber orchid. Macro and accent colors come from `APP_CONFIG.theme.accents`; the deep violet of `glass-accent-violet` / `bg-accent` is the only interactive accent. Over-target values keep their own color (full bar, "+8" label); never turn them red.
 - **Type:** Inter (Latin) + Heebo (Hebrew), bundled in `src/fonts.css`; never load fonts from a CDN. Letter spacing follows font size through one rule in `src/index.css`, and `uppercase` labels get wider spacing from it: never add `tracking-tight`. Repeated numeric rows use fixed-width cells so columns align.
 - **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; logged amounts go through `displayAmount` (whole numbers, one decimal below 1).
 - **Accent classes:** `accent`, `accent-soft`, `accent-pale`, `accent-light` (e.g. `text-accent-soft`) are set once in `@theme` in `src/index.css`; never write their hex in a class.
@@ -87,7 +91,7 @@
 - **UI text:** ASD-STE100 style: simple words, active voice, present tense, one idea per sentence. `ToggleRow` hints are one short phrase (max 8 words); omit a hint that only repeats the label.
 - **No redundant controls:** no ✕, back arrows, "Open…" links or close-only Done buttons. Sheets close by swipe (from anywhere while the body is at its top), backdrop tap or system back; settings save on tap. Pages use the nav bar and system back.
 - **Page actions:** go in the `DateHeader` `actions` group beside the month, not in a row on the page.
-- **Toasts:** 1-3 words, no food names or codes ("Logged", "Offline"). Use one only when the screen does not already show the result, or to offer Undo. A tap on the message dismisses it; only the Undo button undoes. Saving from a sheet shows no toast.
+- **Toasts:** 1-3 words, no food names or codes ("Logged", "Offline"). Use one only when the screen does not already show the result, or to offer Undo. A tap on the message dismisses it; only the Undo button undoes. Every save, edit and delete of a record shows one with Undo ("Logged", "Updated", "Saved", "Deleted") through `store/logActions.ts` or `store/recordActions.ts`.
 - **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page.
 - **Haptics:** only real moments vibrate: `success()` on save/log, `delete()` on removal, `scan()` on a read code, `pick()` on hold, `tick()` on a drag step. `tap()` is silent on purpose.
 - **Undo:** every delete, copy and move offers Undo. Log entries go through `store/logActions.ts`; other records call `showUndo`.

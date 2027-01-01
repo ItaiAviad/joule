@@ -19,6 +19,17 @@ export function useSettledStore<K extends keyof State>(keys: readonly K[], hold 
   const readRef = useRef(read);
   readRef.current = read;
 
+  // A sheet that opens with the app does not wait for the saved data: show it as soon as it is there
+  useEffect(() => {
+    if (useAppStore.getState().hydrated) return setValue(readRef.current());
+    const unsubscribe = useAppStore.subscribe((s) => {
+      if (!s.hydrated) return;
+      unsubscribe();
+      setValue(readRef.current());
+    });
+    return unsubscribe;
+  }, []);
+
   useEffect(() => {
     if (hold) return;
     let timer = 0;

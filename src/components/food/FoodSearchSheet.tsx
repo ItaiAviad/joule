@@ -20,7 +20,6 @@ import { useSettledStore } from '@/hooks/useSettledStore';
 import {
   getOwnFoods,
   getFrequentFoods,
-  getStapleFoods,
   getUsualFoods,
   rankSearchResults,
   searchRemoteFoods,
@@ -106,7 +105,6 @@ export function FoodSearchSheet({
     [customFoods, recipes, cachedFoods]
   );
 
-  const staples = useMemo(() => getStapleFoods(localCtx), [localCtx]);
   const ownFoods = useMemo(() => getOwnFoods(localCtx), [localCtx]);
   const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
   const ownCount = ownFoods.recipes.length + ownFoods.custom.length;
@@ -183,13 +181,6 @@ export function FoodSearchSheet({
     />
   );
 
-  const sectionHeader = (label: string, dotCls: string) => (
-    <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
-      <span className={`h-1.5 w-1.5 rounded-full ${dotCls}`} />
-      <span>{label}</span>
-    </div>
-  );
-
   // Opening and closing the sheet must not re-render every food row
   /* eslint-disable react-hooks/exhaustive-deps */
   const frequentList = useMemo(
@@ -197,13 +188,9 @@ export function FoodSearchSheet({
       frequent.length > 0 ? (
         <IncrementalList items={frequent} renderItem={renderFoodRow} />
       ) : (
-        // No history yet: give a new user something to tap
-        <div className="space-y-2">
-          {sectionHeader('Staples', 'bg-[#FFB82E]/80')}
-          <div className="space-y-1.5">{staples.map(renderFoodRow)}</div>
-        </div>
+        <p className="py-6 text-center text-xs text-zinc-500">Foods you log show here</p>
       ),
-    [frequent, staples, lastPortions, Boolean(onQuickLog)]
+    [frequent, lastPortions, Boolean(onQuickLog)]
   );
   const mineList = useMemo(
     () =>
@@ -258,7 +245,8 @@ export function FoodSearchSheet({
         {/* Horizontally scrollable search + action row (Scan visible + Quick Macros / Custom Food peeking) */}
         <div
           ref={actionRowRef}
-          className="no-scrollbar flex snap-x snap-proximity items-center gap-2 overflow-x-auto touch-pan-x"
+          // Reaches both edges of the sheet, with room for the shadows, so nothing is cut in a box
+          className="no-scrollbar -mx-4 -mt-3 mb-0.5 flex snap-x snap-proximity scroll-px-4 items-center gap-2 overflow-x-auto px-4 py-3 touch-pan-x"
         >
           <div className="relative w-[calc(100%-86px)] shrink-0 snap-start">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />

@@ -388,13 +388,6 @@ export const getUsualFoods = (
   opts: { targetHour: number; useTimeOfDay: boolean }
 ): Map<string, number> => usualFoods(withCurrentIds(foodLogs, ctx), opts);
 
-/** Offline starter list for the empty search state: cached + bundled foods, without the user's own. */
-export function getStapleFoods(ctx: LocalSearchContext, limit = 25): FoodItem[] {
-  return getLocalPool(ctx)
-    .filter((f) => !f.isCustom && !f.isRecipe && f.source !== 'custom')
-    .slice(0, limit);
-}
-
 /** The user's own foods (recipes and custom foods) for the Add Food "My Foods" tab. */
 export function getOwnFoods(ctx: LocalSearchContext): { recipes: FoodItem[]; custom: FoodItem[] } {
   const pool = getLocalPool(ctx);
