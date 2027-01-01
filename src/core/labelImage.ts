@@ -102,15 +102,19 @@ interface Run {
  * slight tilt breaks it into steps. Letters are too thick, and joined ones have stems on their bar.
  */
 export function removeLines({ data, width, height }: GrayImage): GrayImage {
-  const ink = (i: number) => data[i]! < 255 * INK_RATIO;
+  // The same ink by rows and by columns: both passes then read memory in order, which is much faster
+  const ink = new Uint8Array(data.length);
+  const turned = new Uint8Array(data.length);
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) if (data[i]! < 255 * INK_RATIO) ink[i] = turned[x * height + y] = 1;
   const clear = new Uint8Array(data.length);
   const side = Math.min(width, height);
-  const scan = (rows: number, length: number, at: (row: number, i: number) => number, minLine: number) => {
+  const scan = (mask: Uint8Array, rows: number, length: number, minLine: number, at: (row: number, i: number) => number) => {
     /** First and last row of the ink around a pixel, or nothing when that is more than a line */
     const across = (row: number, i: number, limit: number): [number, number] | undefined => {
       let [low, high] = [row, row];
-      while (low > 0 && row - low <= limit && ink(at(low - 1, i))) low--;
-      while (high < rows - 1 && high - row <= limit && ink(at(high + 1, i))) high++;
+      while (low > 0 && row - low <= limit && mask[(low - 1) * length + i]) low--;
+      while (high < rows - 1 && high - row <= limit && mask[(high + 1) * length + i]) high++;
       return high - low < limit ? [low, high] : undefined;
     };
     /** Usual thickness of a run, or 0 when it is too thick in many places */
@@ -134,7 +138,7 @@ export function removeLines({ data, width, height }: GrayImage): GrayImage {
       const here: Run[] = [];
       let from = -1;
       for (let i = 0; i <= length; i++) {
-        const on = i < length && ink(at(row, i));
+        const on = i < length && mask[row * length + i] === 1;
         if (on && from < 0) from = i;
         if (on || from < 0) continue;
         const thick = i - from >= minLine / 4 ? thickness(row, from, i - from) : 0;
@@ -162,9 +166,9 @@ export function removeLines({ data, width, height }: GrayImage): GrayImage {
       }
     }
   };
-  scan(height, width, (y, x) => y * width + x, side / 12);
+  scan(ink, height, width, side / 12, (y, x) => y * width + x);
   // Strokes of letters stand upright too, but a line between columns is several rows long
-  scan(width, height, (x, y) => y * width + x, side / 6);
+  scan(turned, width, height, side / 6, (x, y) => y * width + x);
 
   const out = new Uint8ClampedArray(data);
   for (let y = 0; y < height; y++) {
