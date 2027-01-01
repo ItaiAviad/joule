@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { haptics } from '@/core/haptics';
-import { useBackHandler } from '@/hooks/useBackHandler';
+import { Popover } from './Popover';
 
 export interface FloatingSelectOption<T extends string | number> {
   value: T;
@@ -28,38 +28,10 @@ export function FloatingSelect<T extends string | number>({
   align = 'left',
 }: FloatingSelectProps<T>) {
   const [open, setOpen] = useState(false);
-  const [openAbove, setOpenAbove] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-
-  useBackHandler(open, () => setOpen(false));
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const toggleOpen = () => {
     haptics.tap();
-    if (!open) {
-      const rect = rootRef.current?.getBoundingClientRect();
-      if (rect) {
-        const spaceBelow = window.innerHeight - rect.bottom;
-        setOpenAbove(spaceBelow < 240 && rect.top > spaceBelow);
-      }
-    }
     setOpen((v) => !v);
   };
 
@@ -90,11 +62,7 @@ export function FloatingSelect<T extends string | number>({
       </button>
 
       {open && (
-        <div
-          className={`glass-floating animate-popover-in no-scrollbar absolute z-40 max-h-56 w-max min-w-[140px] max-w-[72vw] overflow-y-auto rounded-2xl p-1.5 ${
-            openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          } ${align === 'right' ? 'right-0' : 'right-0 left-0'}`}
-        >
+        <Popover anchor={rootRef} align={align} onClose={() => setOpen(false)} className="max-h-64! min-w-[140px] p-1.5">
           {options.map((opt) => {
             const active = opt.value === value;
             return (
@@ -117,7 +85,7 @@ export function FloatingSelect<T extends string | number>({
               </button>
             );
           })}
-        </div>
+        </Popover>
       )}
     </div>
   );

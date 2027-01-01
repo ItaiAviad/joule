@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { addDays, formatCompactDateLabel, formatDateLabel, fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useBackHandler } from '@/hooks/useBackHandler';
 import { IconButton } from '@/components/ui/IconButton';
 import { CalendarPanel } from './CalendarPanel';
+import { Popover } from './Popover';
 
 interface DatePickerRowProps {
   value: string; // YYYY-MM-DD (or '' when unset)
@@ -36,28 +36,7 @@ export function DatePickerRow({
   const activeKey = value || today;
 
   const [open, setOpen] = useState(false);
-  const [openAbove, setOpenAbove] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-
-  useBackHandler(open, () => setOpen(false));
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const shortDateSub = fromDateKey(activeKey).toLocaleDateString('en-US', {
     month: 'short',
@@ -83,13 +62,6 @@ export function DatePickerRow({
 
   const toggleOpen = () => {
     haptics.tap();
-    if (!open) {
-      const rect = rootRef.current?.getBoundingClientRect();
-      if (rect) {
-        const spaceBelow = window.innerHeight - rect.bottom;
-        setOpenAbove(spaceBelow < 310 && rect.top > spaceBelow);
-      }
-    }
     setOpen((v) => !v);
   };
 
@@ -177,11 +149,7 @@ export function DatePickerRow({
       )}
 
       {open && (
-        <div
-          className={`glass-floating animate-popover-in absolute z-40 rounded-2xl p-3 ${
-            compact ? 'left-0 w-[280px] max-w-[calc(100vw-2rem)]' : 'right-0 left-0'
-          } ${openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
-        >
+        <Popover anchor={rootRef} onClose={() => setOpen(false)} className="w-[300px]! p-3">
           <CalendarPanel
             value={value}
             allowYearPicker={allowYearPicker}
@@ -191,7 +159,7 @@ export function DatePickerRow({
               setOpen(false);
             }}
           />
-        </div>
+        </Popover>
       )}
     </div>
   );

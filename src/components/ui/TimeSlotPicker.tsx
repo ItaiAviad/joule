@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronDown, Clock } from 'lucide-react';
 import { currentTimeSlot, formatHour, formatTime } from '@/core/dates';
 import { haptics } from '@/core/haptics';
-import { useBackHandler } from '@/hooks/useBackHandler';
 import { DatePickerRow } from './DatePickerRow';
+import { Popover } from './Popover';
 
 interface TimeSlotPickerProps {
   hour: number;
@@ -31,41 +31,13 @@ export function TimeSlotPicker({
 }: TimeSlotPickerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [openAbove, setOpenAbove] = useState(false);
-
-  useBackHandler(open, () => setOpen(false));
 
   const now = currentTimeSlot();
   const displayMinute = minute ?? 0;
   const isAtNow = hour === now.hour && (minute === undefined || minute === now.minute);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   const toggleOpen = () => {
     haptics.tap();
-    if (!open) {
-      const rect = rootRef.current?.getBoundingClientRect();
-      if (rect) {
-        const spaceBelow = window.innerHeight - rect.bottom;
-        setOpenAbove(spaceBelow < 320 && rect.top > spaceBelow);
-      }
-    }
     setOpen((v) => !v);
   };
 
@@ -90,11 +62,7 @@ export function TimeSlotPicker({
       </button>
 
       {open && (
-        <div
-          className={`glass-floating animate-popover-in absolute right-0 z-40 w-[280px] max-w-[calc(100vw-2rem)] space-y-2.5 rounded-2xl p-3 ${
-            openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          }`}
-        >
+        <Popover anchor={rootRef} align="right" onClose={() => setOpen(false)} className="w-[300px]! space-y-2.5 p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="tabular text-xs font-semibold text-white">
               {onChangeMinute ? formatTime(hour, displayMinute) : formatHour(hour)}
@@ -185,7 +153,7 @@ export function TimeSlotPicker({
               })}
             </div>
           )}
-        </div>
+        </Popover>
       )}
     </div>
   );
