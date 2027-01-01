@@ -10,8 +10,6 @@ interface CalendarPanelProps {
   onSelect: (dateKey: string) => void;
   allowYearPicker?: boolean;
   markedDates?: Set<string>;
-  /** Background class of the dot under a marked day */
-  dotColor?: string;
 }
 
 const WEEKDAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -33,7 +31,6 @@ export function CalendarPanel({
   onSelect,
   allowYearPicker = false,
   markedDates,
-  dotColor = 'bg-[#FB7299]',
 }: CalendarPanelProps) {
   const { profile } = useStorePick('profile');
   const weekStart = profile.weekStartDay ?? 0;
@@ -279,15 +276,9 @@ export function CalendarPanel({
                     }`}
                   >
                     {dayNum}
-                    {(isMarked || (isToday && !isSelected)) && (
+                    {isMarked && (
                       <span
-                        className={`absolute bottom-1 h-1 w-1 rounded-full ${
-                          isSelected
-                            ? 'bg-white'
-                            : isMarked
-                              ? dotColor
-                              : 'bg-accent-soft'
-                        }`}
+                        className={`absolute bottom-1 h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-accent-soft'}`}
                       />
                     )}
                   </button>

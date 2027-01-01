@@ -118,7 +118,6 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
     () => new Set((onBody ? weightEntries : foodLogs).map((l) => l.date)),
     [onBody, weightEntries, foodLogs]
   );
-  const dotColor = onBody ? 'bg-accent-soft' : 'bg-[#FB7299]';
 
   // The year shows only when it is not this year
   const { month, year } = useMemo(() => {
@@ -133,20 +132,20 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
   const showCalendar = activeTab === 'log' || onBody;
 
   // The week strip opens and closes in one step; the page below glides to its new place
-  const weekRef = useRef<HTMLDivElement | null>(null);
-  const calendarWasShown = useRef(showCalendar);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const before = useRef({ showCalendar, height: 0 });
   useLayoutEffect(() => {
-    if (calendarWasShown.current === showCalendar) return;
-    calendarWasShown.current = showCalendar;
-    const height = weekRef.current?.firstElementChild?.firstElementChild?.clientHeight ?? 0;
+    const height = headerRef.current?.offsetHeight ?? 0;
+    const prev = before.current;
+    before.current = { showCalendar, height };
+    if (prev.showCalendar === showCalendar || prev.height === 0) return;
     const page = document.querySelector('main');
     if (!page || pageScroller().scrollTop > 3) return;
-    const from = (showCalendar ? -height : height) + (glidingMatrix(page)?.m42 ?? 0);
-    glideFrom(page, `translate3d(0, ${from}px, 0)`);
-  }, [showCalendar]);
+    glideFrom(page, `translate3d(0, ${prev.height - height + (glidingMatrix(page)?.m42 ?? 0)}px, 0)`);
+  });
 
   return (
-    <header className="bg-transparent">
+    <header ref={headerRef}>
       <div ref={calendarPopoverRef} className="relative mx-auto max-w-2xl px-3.5 pt-2.5 pb-1">
         {/* Fixed-height top row */}
         <div className="flex h-9 items-center justify-between gap-2">
@@ -259,7 +258,6 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
         {/* Smoothly collapsible 7-day circular weekday strip */}
         <div
           aria-hidden={!showCalendar}
-          ref={weekRef}
           className={`grid transition-opacity duration-200 ${
             showCalendar
               ? 'grid-rows-[1fr] opacity-100'
@@ -361,8 +359,8 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                         {d.dayNum}
                       </span>
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          marked ? (selected ? 'bg-white' : dotColor) : 'bg-transparent'
+                        className={`h-1 w-1 rounded-full ${
+                          marked ? 'bg-accent-soft' : 'bg-transparent'
                         }`}
                       />
                     </button>
@@ -379,7 +377,6 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
             <CalendarPanel
               value={selectedDate}
               markedDates={markedDates}
-              dotColor={dotColor}
               onSelect={(key) => {
                 setSelectedDate(key);
                 setCalendarOpen(false);
