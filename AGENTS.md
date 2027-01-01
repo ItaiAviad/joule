@@ -10,6 +10,7 @@
 - `npm run check` — typecheck + tests + build in parallel. Run once before finishing.
 - `npm run phone` — check, build the APK, install over adb (keeps app data), launch.
 - `npm run apk` — same without the phone. `npm run pr -- <n>` — check out a PR and test it (never merges).
+- `scripts/ui/chrome.mjs` — drives the app in headless Chrome with sample data (`open`, `tap`, `shot`) for UI checks.
 - `android/` is git-ignored and local to the maintainer's machine; don't expect it in a fresh clone.
 
 ## Saving Tokens
@@ -34,13 +35,13 @@
 - `src/store/useAppStore.ts` — Reactive Zustand store wired to `StorageAdapter`.
 - `src/components/` — Modular UI:
   - `ui/` — Reusable OLED primitives (`BottomSheet`, `SwipeRow`, `MacroBar`, `Sparkline`).
-  - `dashboard/` — Nutrition page (`NutrientsView`) and the optional Home widget grid (`WidgetGrid`, `registry.tsx`). Home is off by default; `resolveNavTabs` / `startTab` in `types/dashboard.ts` decide the dock and the opening page (first tab).
-  - `log/` — Hourly food timeline, quick-add macros, copy meal/day.
+  - `dashboard/` — Nutrient popup with its target (`NutrientBreakdownSheet`, `TargetField`) and the optional Home widget grid (`WidgetGrid`, `registry.tsx`). Home is off by default; `resolveNavTabs` / `startTab` in `types/dashboard.ts` decide the dock and the opening page (first tab).
+  - `log/` — Hourly food timeline, pinned nutrients (`NutrientStrip`), all nutrients (`NutrientsSheet`), Log preferences, quick-add macros, copy meal/day.
   - `food/` — Search sheet (Frequent / My Foods tabs, ranked search, swipe right to quick-log), barcode + nutrition-label scanners sharing `CameraViewport` / `useCamera`, fast portion picker, food creator/editor.
   - `recipes/` — Multi-ingredient recipe builder (auto per-serving & per-100g).
   - `body/` — Scale vs. Trend Weight chart, Formula TDEE Breakdown (BMR/NEAT/EAT/TEF + optional BF%), Adaptive Observed TDEE.
   - `onboarding/` — Optional, fully skippable first-run setup.
-  - `settings/` — More page, targets for any nutrient (`TargetsSheet`), data export/import.
+  - `settings/` — More page, data export/import (`DataPage`).
 
 ## UI/UX Rules (reuse, don't reinvent)
 | Need | Use |
@@ -51,7 +52,11 @@
 | Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`lg` beside a `Segmented`, `active` for on/off) |
 | List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow`, in an `AnimatedCard` when the card ends with the list (transforms only; never animate height) |
 | "kcal P C F" line under a food name | `ui/MacroLine` |
-| Heading above a group, number field with a label | `section-label` class, `ui/LabeledInput` |
+| Heading above a group | `section-label` class |
+| Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"` |
+| Card that opens, key numbers, calculation | `ui/Collapsible`, `ui/StatTile`, `ui/Formula` |
+| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient) |
+| Target of a nutrient | `dashboard/TargetField`, in the nutrient's popup only |
 | Choose nutrients, row on the More page | `ui/NutrientChips` (Home widgets: `dashboard/NutrientPickerSheet`), `settings/SettingsRow` |
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |
 | Delete / copy / edit in a sheet | `ui/FooterIconButton` beside the submit button (destructive left, others right), never in the header |
@@ -70,7 +75,7 @@
 | Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
 
 - **Surfaces:** `surface-card`, `surface-elevated`, `glass-tile[-coral/sky/emerald/amber/violet]`. **Controls:** `glass-btn`, `glass-btn-rose` (destructive), `glass-input`, `glass-accent-violet` (primary), `glass-pill-violet` (selected). All in `src/index.css`.
-- **Day totals:** calories and macros use `ui/MacroTiles` on Home, Log and Nutrition, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`; never restyle one page alone. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.
+- **Day totals:** calories and macros use `ui/MacroTiles` on Home and Log, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`; never restyle one page alone. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.
 - **Color:** calories blue, protein coral, carbs green, fat yellow, fiber orchid. Macro and accent colors come from `APP_CONFIG.theme.accents`; violet `#7C6CF6` is the only interactive accent. Over-target values keep their own color (full bar, "+8" label); never turn them red.
 - **Type:** Inter (Latin) + Heebo (Hebrew), bundled in `src/fonts.css`; never load fonts from a CDN. Letter spacing follows font size through one rule in `src/index.css`, and `uppercase` labels get wider spacing from it: never add `tracking-tight`. Repeated numeric rows use fixed-width cells so columns align.
 - **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; logged amounts go through `displayAmount` (whole numbers, one decimal below 1).
