@@ -181,6 +181,8 @@ export interface OcrLine {
   /** Vertical extent of the line in image pixels */
   y0: number;
   y1: number;
+  /** The words with their horizontal extent, when the recognizer gives them */
+  words?: { text: string; x0: number; x1: number }[];
 }
 
 const HEBREW_CHARS = /[\u0590-\u05FF]/;
@@ -188,6 +190,13 @@ const DIGIT_TOKEN = /\d+(?:[.,]\d+)?\s*%?/g;
 // Standalone numbers only: digits glued to letters ("01125N", "M1%P") are the
 // Latin model's misreadings of Hebrew glyphs, not values.
 const STANDALONE_NUMBER = /(?<![\w'"%.,-])\d+(?:[.,]\d+)?\s*%?(?![\w'"-])/g;
+
+/** True when at least two rows carry a Hebrew nutrient name (the Hebrew model also "reads" Latin text). */
+export const isHebrewLabel = (lines: OcrLine[]): boolean =>
+  lines.filter(({ text }) => {
+    const hebrew = normalizeLabelText(text).replace(/[a-z]+/g, ' ');
+    return HEBREW_CHARS.test(hebrew) && RULES.some((r) => r.match.test(hebrew));
+  }).length >= 2;
 
 /**
  * Combine two OCR passes over the same label image.
@@ -220,7 +229,15 @@ export function mergeOcrPasses(primary: OcrLine[], digits: OcrLine[]): string {
         bestDist = dist;
       }
     }
-    const nums = best ? (best.text.match(STANDALONE_NUMBER) ?? []).map((n) => n.trim()) : [];
+    // Hebrew letters look like digits to the Latin model: skip what it read on top of a Hebrew word
+    const names = (line.words ?? []).filter((w) => HEBREW_CHARS.test(w.text));
+    const digitText = best?.words
+      ? best.words
+          .filter((d) => !names.some((n) => (d.x0 + d.x1) / 2 > n.x0 && (d.x0 + d.x1) / 2 < n.x1))
+          .map((d) => d.text)
+          .join(' ')
+      : best?.text;
+    const nums = digitText ? (digitText.match(STANDALONE_NUMBER) ?? []).map((n) => n.trim()) : [];
     if (nums.length === 0) {
       out.push(text);
       continue;

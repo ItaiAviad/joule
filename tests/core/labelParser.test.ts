@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { mergeOcrPasses, parseNutritionLabel } from '@/core/labelParser';
 
 describe('nutrition label parser', () => {
+  it('ignores digits that the Latin model read on top of a Hebrew word', () => {
+    const row = { y0: 0, y1: 20 };
+    const heb = [{ ...row, text: 'שומנים (גרם) 285', words: [{ text: 'שומנים', x0: 200, x1: 300 }, { text: '285', x0: 50, x1: 90 }] }];
+    const eng = [{ ...row, text: '28.5 072', words: [{ text: '28.5', x0: 50, x1: 90 }, { text: '072', x0: 210, x1: 290 }] }];
+    expect(parseNutritionLabel(mergeOcrPasses(heb, eng)).values.fat).toBe(28.5);
+  });
+
   it('reads a Hebrew label with per-100g and per-serving columns', () => {
     const text = `
       ערכים תזונתיים          ל-100 גרם     למנה (30 גרם)

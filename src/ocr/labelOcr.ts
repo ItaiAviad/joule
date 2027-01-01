@@ -7,16 +7,17 @@
  * to startup or to the main bundle.
  */
 import type { Page, Worker as TesseractWorker } from 'tesseract.js';
-import { mergeOcrPasses, type OcrLine } from '@/core/labelParser';
+import { findTilt, flattenLight, removeLines, type GrayImage } from '@/core/labelImage';
+import { isHebrewLabel, mergeOcrPasses, type OcrLine } from '@/core/labelParser';
 
 const OCR_BASE = `${import.meta.env.BASE_URL}ocr/`;
 const IDLE_SHUTDOWN_MS = 90_000;
-const TARGET_LONG_SIDE = 1800;
+const TARGET_LONG_SIDE = 1500;
 
-let workerPromise: Promise<TesseractWorker> | null = null;
+type Lang = 'heb' | 'eng';
+let workers: Record<Lang, Promise<TesseractWorker>> | null = null;
 let idleTimer: number | null = null;
-let progressListener: ((pct: number) => void) | null = null;
-let loadedLangs: 'heb+eng' | 'eng' = 'heb+eng';
+let onRead: ((lang: Lang, pct: number) => void) | null = null;
 
 function simdSupported(): boolean {
   try {
@@ -32,85 +33,92 @@ function simdSupported(): boolean {
   }
 }
 
-async function getWorker(): Promise<TesseractWorker> {
-  if (!workerPromise) {
-    workerPromise = (async () => {
-      // Only the SIMD build is shipped (every browser/WebView since 2021) to keep the app small
-      if (!simdSupported()) throw new Error('Label scanning is not supported on this device');
-      const { createWorker, PSM } = await import('tesseract.js');
-      const worker = await createWorker(['heb', 'eng'], 1, {
-        workerPath: `${OCR_BASE}worker.min.js`,
-        corePath: `${OCR_BASE}tesseract-core-simd-lstm.wasm.js`,
-        langPath: OCR_BASE,
-        // Models ship uncompressed: Android packaging strips `.gz` from asset names
-        gzip: false,
-        // Blob workers cannot importScripts() a same-origin path inside some WebViews
-        workerBlobURL: false,
-        logger: (m: { status: string; progress: number }) => {
-          if (m.status === 'recognizing text') progressListener?.(m.progress);
-        },
-      });
-      loadedLangs = 'heb+eng';
-      await worker.setParameters({
-        // Treat the label as one block of text rows so each nutrient stays on its own line
-        tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
-        preserve_interword_spaces: '1',
-      });
-      return worker;
-    })().catch((err) => {
-      workerPromise = null;
-      throw err;
-    });
-  }
-  return workerPromise;
+async function startWorker(lang: Lang): Promise<TesseractWorker> {
+  // Only the SIMD build is shipped (every browser/WebView since 2021) to keep the app small
+  if (!simdSupported()) throw new Error('Label scanning is not supported on this device');
+  const { createWorker, PSM } = await import('tesseract.js');
+  const worker = await createWorker(lang, 1, {
+    workerPath: `${OCR_BASE}worker.min.js`,
+    corePath: `${OCR_BASE}tesseract-core-simd-lstm.wasm.js`,
+    langPath: OCR_BASE,
+    // Models ship uncompressed: Android packaging strips `.gz` from asset names
+    gzip: false,
+    // Blob workers cannot importScripts() a same-origin path inside some WebViews
+    workerBlobURL: false,
+    logger: (m: { status: string; progress: number }) => {
+      if (m.status === 'recognizing text') onRead?.(lang, m.progress);
+    },
+  });
+  await worker.setParameters({
+    // Treat the label as one block of text rows so each nutrient stays on its own line
+    tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+    preserve_interword_spaces: '1',
+  });
+  return worker;
+}
+
+function stopWorkers() {
+  const old = workers;
+  workers = null;
+  for (const w of old ? Object.values(old) : []) void w.then((x) => x.terminate()).catch(() => undefined);
+}
+
+/** One reader per language, so both read the picture at the same time. */
+function getWorkers(): Record<Lang, Promise<TesseractWorker>> {
+  workers ??= { heb: startWorker('heb'), eng: startWorker('eng') };
+  return workers;
 }
 
 function scheduleShutdown() {
   if (idleTimer !== null) window.clearTimeout(idleTimer);
-  // Free the ~100 MB WASM heap once the user is done scanning
+  // Free the memory of the readers once the user is done scanning
   idleTimer = window.setTimeout(() => {
-    const pending = workerPromise;
-    workerPromise = null;
     idleTimer = null;
-    void pending?.then((w) => w.terminate()).catch(() => undefined);
+    stopWorkers();
   }, IDLE_SHUTDOWN_MS);
 }
 
-/**
- * Scale to an OCR-friendly size, convert to grayscale and stretch contrast.
- * Small label print reads far better upscaled; huge photos are downscaled so
- * recognition stays fast on phones.
- */
-export function prepareLabelImage(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
-  const scale = Math.min(3, Math.max(0.25, TARGET_LONG_SIDE / Math.max(width, height)));
+/** Loads the readers ahead of the first picture. A failure shows up when a picture is read. */
+export function warmLabelReader(): void {
+  for (const w of Object.values(getWorkers())) w.catch(() => undefined);
+  scheduleShutdown();
+}
+
+/** The picture at `longSide` pixels, turned by `tilt` degrees to level its rows, in gray. */
+function toGray(source: CanvasImageSource, width: number, height: number, longSide: number, tilt = 0): GrayImage {
+  const scale = Math.min(3, longSide / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return canvas;
+  if (!ctx) throw new Error('Canvas unavailable');
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((-tilt * Math.PI) / 180);
+  ctx.drawImage(source, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+  const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const data = new Uint8ClampedArray(canvas.width * canvas.height);
+  for (let i = 0; i < data.length; i++) {
+    // The corners that the turn leaves empty count as paper
+    data[i] = px[i * 4 + 3]! < 255 ? 255 : (px[i * 4]! * 77 + px[i * 4 + 1]! * 150 + px[i * 4 + 2]! * 29) >> 8;
+  }
+  return { data, width: canvas.width, height: canvas.height };
+}
 
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const px = img.data;
-  const hist = new Uint32Array(256);
-  for (let i = 0; i < px.length; i += 4) {
-    const g = (px[i]! * 77 + px[i + 1]! * 150 + px[i + 2]! * 29) >> 8;
-    px[i] = g;
-    hist[g]!++;
+/** Level, evenly lit, dark on white and without table lines: see `core/labelImage`. */
+export function prepareLabelImage(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+  const tilt = findTilt(flattenLight(toGray(source, width, height, 600)));
+  const clean = removeLines(flattenLight(toGray(source, width, height, TARGET_LONG_SIDE, tilt)));
+  const canvas = document.createElement('canvas');
+  canvas.width = clean.width;
+  canvas.height = clean.height;
+  const ctx = canvas.getContext('2d');
+  const img = new ImageData(clean.width, clean.height);
+  for (let i = 0; i < clean.data.length; i++) {
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = clean.data[i]!;
+    img.data[i * 4 + 3] = 255;
   }
-  // Stretch between the 2nd and 98th percentile so glare or shadows don't flatten the text
-  const total = px.length / 4;
-  let lo = 0;
-  let hi = 255;
-  for (let acc = 0; lo < 255 && (acc += hist[lo]!) < total * 0.02; lo++);
-  for (let acc = 0; hi > 0 && (acc += hist[hi]!) < total * 0.02; hi--);
-  const range = Math.max(1, hi - lo);
-  for (let i = 0; i < px.length; i += 4) {
-    const v = Math.max(0, Math.min(255, ((px[i]! - lo) * 255) / range));
-    px[i] = px[i + 1] = px[i + 2] = v;
-  }
-  ctx.putImageData(img, 0, 0);
+  ctx?.putImageData(img, 0, 0);
   return canvas;
 }
 
@@ -119,54 +127,49 @@ function linesOf(page: Page): OcrLine[] {
   for (const block of page.blocks ?? []) {
     for (const para of block.paragraphs ?? []) {
       for (const line of para.lines ?? []) {
-        lines.push({ text: line.text, y0: line.bbox.y0, y1: line.bbox.y1 });
+        lines.push({
+          text: line.text,
+          y0: line.bbox.y0,
+          y1: line.bbox.y1,
+          words: line.words?.map((w) => ({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1 })),
+        });
       }
     }
   }
   return lines;
 }
 
-async function useLanguages(worker: TesseractWorker, langs: 'heb+eng' | 'eng') {
-  if (loadedLangs === langs) return;
-  const { PSM } = await import('tesseract.js');
-  await worker.reinitialize(langs === 'eng' ? 'eng' : 'heb+eng', 1);
-  await worker.setParameters({
-    tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
-    preserve_interword_spaces: '1',
-  });
-  loadedLangs = langs;
-}
-
 /**
- * Recognize the text on a prepared label image. Rejects when OCR is unavailable.
+ * Reads the text of a photographed label. Rejects when OCR is unavailable.
  *
- * Two passes over the same image: Hebrew + English for the row labels, then
- * English only for the numbers (the Hebrew model drops decimal points and
- * misreads digits). `mergeOcrPasses` joins them line by line.
+ * Two readers work at the same time: the Hebrew one reads the row names, the English one reads
+ * the numbers (the Hebrew model drops decimal points) and Latin labels. `mergeOcrPasses` joins
+ * them line by line.
  */
-export async function recognizeLabelText(
-  image: HTMLCanvasElement,
+export async function recognizeLabel(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
   onProgress?: (pct: number) => void
 ): Promise<string> {
-  if (idleTimer !== null) {
-    window.clearTimeout(idleTimer);
-    idleTimer = null;
-  }
+  if (idleTimer !== null) window.clearTimeout(idleTimer);
+  const done: Record<Lang, number> = { heb: 0, eng: 0 };
+  onRead = (lang, pct) => {
+    done[lang] = pct;
+    onProgress?.((done.heb + done.eng) / 2);
+  };
   try {
-    const worker = await getWorker();
-    await useLanguages(worker, 'heb+eng');
-    progressListener = (p) => onProgress?.(p * 0.6);
-    const first = await worker.recognize(image, {}, { blocks: true });
-    const primary = linesOf(first.data);
-    // Purely Latin labels are already read correctly in the first pass
-    if (!/[\u0590-\u05FF]/.test(first.data.text ?? '')) return first.data.text ?? '';
-
-    await useLanguages(worker, 'eng');
-    progressListener = (p) => onProgress?.(0.6 + p * 0.4);
-    const second = await worker.recognize(image, {}, { blocks: true });
-    return mergeOcrPasses(primary, linesOf(second.data));
+    const image = prepareLabelImage(source, width, height);
+    const ready = getWorkers();
+    const [heb, eng] = await Promise.all(
+      [ready.heb, ready.eng].map(async (w) => linesOf((await (await w).recognize(image, {}, { blocks: true })).data))
+    );
+    return isHebrewLabel(heb!) ? mergeOcrPasses(heb!, eng!) : eng!.map((l) => l.text.trim()).join('\n');
+  } catch (err) {
+    stopWorkers(); // Start clean on the next try
+    throw err;
   } finally {
-    progressListener = null;
+    onRead = null;
     scheduleShutdown();
   }
 }
