@@ -21,7 +21,8 @@ interface SwipeRowProps {
    * be tapped. Nothing ever fires from the swipe itself, so a stray horizontal
    * gesture (e.g. while changing pages) cannot copy or delete anything.
    * `commit`: releasing past the threshold runs the action immediately; meant
-   * for fast, non-destructive actions such as quick-logging a food.
+   * for fast, non-destructive actions such as quick-logging a food. Only the
+   * leading action commits: the trailing Delete always needs its tap.
    */
   mode?: 'reveal' | 'commit';
   disabled?: boolean;
@@ -130,16 +131,16 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
       contentRef.current?.setPointerCapture(e.pointerId);
       return;
     }
-    const limit = mode === 'commit' ? COMMIT_THRESHOLD : OPEN_WIDTH;
     let x = d.from + dx;
-    if ((x > 0 && !leading) || (x < 0 && !trailing)) x = 0;
+    // Closing an open Delete must not go on into a commit
+    if ((x > 0 && (!leading || (mode === 'commit' && d.from < 0))) || (x < 0 && !trailing)) x = 0;
+    const commits = mode === 'commit' && x > 0;
+    const limit = commits ? COMMIT_THRESHOLD : OPEN_WIDTH;
     // Past its stop the row follows more slowly, so the stop can be felt
     if (Math.abs(x) > limit) x = Math.sign(x) * (limit + (Math.abs(x) - limit) * 0.3);
-    if (mode === 'commit') {
-      const past = Math.abs(x) >= limit;
-      if (past && !d.past) haptics.tick();
-      d.past = past;
-    }
+    const past = commits && x >= limit;
+    if (past && !d.past) haptics.tick();
+    d.past = past;
     moveTo(x, false);
   };
 
@@ -148,12 +149,11 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
     drag.current = null;
     if (!d?.locked || e.pointerId !== d.id) return;
     const x = offset.current;
-    if (mode === 'commit') {
+    if (mode === 'commit' && x > 0) {
       moveTo(0, true);
-      const action = x > 0 ? leading : trailing;
-      if (d.past && action && e.type !== 'pointercancel') {
+      if (d.past && leading && e.type !== 'pointercancel') {
         haptics.success();
-        window.setTimeout(action.onAction, SETTLE_MS);
+        window.setTimeout(leading.onAction, SETTLE_MS);
       }
       return;
     }
@@ -190,7 +190,7 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
   const onPressStart = (e: PointerEvent) => {
     press.current = null;
     const rect = rootRef.current?.getBoundingClientRect();
-    if (!openSide || !rect || mode === 'commit') return;
+    if (!openSide || !rect) return;
     const depth = openSide === 'end' ? rect.right - e.clientX : e.clientX - rect.left;
     if (depth <= OPEN_WIDTH + 6) press.current = { id: e.pointerId, side: openSide, x: e.clientX, y: e.clientY };
   };
@@ -218,11 +218,11 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
         ref={(el) => {
           actionRefs.current[side] = el;
         }}
-        className={`absolute inset-0 flex items-stretch rounded-xl opacity-0 ${TONE[action.tone]} ${
+        className={`absolute inset-0 flex items-stretch rounded-2xl opacity-0 ${TONE[action.tone]} ${
           side === 'start' ? 'justify-start' : 'justify-end'
         } ${isOpen ? '' : 'pointer-events-none'}`}
       >
-        {mode === 'reveal' ? (
+        {mode === 'reveal' || side === 'end' ? (
           <button
             type="button"
             tabIndex={isOpen ? 0 : -1}
@@ -250,7 +250,7 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
       onPointerUpCapture={onPressEnd}
       // Only rows that actually respond to horizontal drags opt out of page swiping
       data-no-tab-swipe={interactive ? 'true' : undefined}
-      className="relative overflow-hidden rounded-xl"
+      className="relative overflow-hidden rounded-2xl"
     >
       {interactive && leading && renderAction(leading, 'start')}
       {interactive && trailing && renderAction(trailing, 'end')}
