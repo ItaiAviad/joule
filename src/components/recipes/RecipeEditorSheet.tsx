@@ -6,8 +6,9 @@ import { afterSheetExit } from '@/core/motion';
 import { computeRecipeNutrition, scaleNutrients } from '@/core/nutrition';
 import { portionText } from '@/core/portions';
 import { lookupBarcodeUnified } from '@/providers/registry';
+import { showToast } from '@/store/useToast';
 import { saveRecipe } from '@/store/recordActions';
-import { useStorePick } from '@/store/useAppStore';
+import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { NumberField } from '@/components/ui/NumberField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -139,9 +140,11 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
 
   const handleIngBarcodeDetected = async (code: string) => {
     setIngBarcodeOpen(false);
-    const result = await lookupBarcodeUnified(code, { customFoods, recipes, cachedFoods });
+    const result = await lookupBarcodeUnified(code, useAppStore.getState());
     if (result.status === 'found' && result.food) {
       openPickIngredient(result.food, false);
+      if (result.correctedFrom) showToast('Check product');
+      else if (result.doubtful) showToast('Check values');
       return;
     }
     if (result.status === 'invalid') return;

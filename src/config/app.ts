@@ -40,7 +40,6 @@ export const APP_CONFIG = {
     servingPresets: [0.5, 1, 1.5, 2, 3],
     ewmaAlpha: 0.1,
     kcalPerKgBodyweight: 7700,
-    adaptiveWindowDays: 14,
     tefPercent: 0.1,
     /** Max cached remote foods kept locally (barcode-bound and logged foods never count against it) */
     cachedFoodsCap: 400,

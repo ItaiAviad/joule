@@ -170,7 +170,8 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
                         // In selection mode an hour selects all of its foods
                         disabled={selecting && entries.length === 0}
                         onClick={() => {
-                          haptics.tap();
+                          // Opening Add food or the scanner feels like the + button
+                          haptics.pick();
                           if (selecting) toggle(entries);
                           else onAddAtHour(h);
                         }}

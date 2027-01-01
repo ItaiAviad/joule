@@ -8,7 +8,6 @@ export const DEFAULT_PROFILE: UserProfile = {
   activityPreset: 'moderate',
   eatKcal: 250,
   tefPercent: APP_CONFIG.defaults.tefPercent,
-  onboardingDismissed: false,
 };
 
 export const DEFAULT_TARGETS: DailyTargets = {

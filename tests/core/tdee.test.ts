@@ -17,7 +17,6 @@ const BASE_PROFILE: UserProfile = {
   activityPreset: 'moderate',
   eatKcal: 300,
   tefPercent: 0.1,
-  onboardingDismissed: true,
 };
 
 describe('TDEE & weight trend engine', () => {

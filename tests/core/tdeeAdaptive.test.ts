@@ -7,7 +7,7 @@ import type { FoodLogEntry } from '@/types/nutrition';
 const TODAY = '2026-03-01';
 const PROFILE: UserProfile = {
   sex: 'male', age: 26, heightCm: 180, bmrFormula: 'auto', activityPreset: 'moderate',
-  dailySteps: 8000, workoutsPerWeek: 3, eatKcal: 300, tefPercent: 0.1, onboardingDismissed: true,
+  dailySteps: 8000, workoutsPerWeek: 3, eatKcal: 300, tefPercent: 0.1,
 };
 const FORMULA = computeFormulaTdee(PROFILE, 80)!.total;
 

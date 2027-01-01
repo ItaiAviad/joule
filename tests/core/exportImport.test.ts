@@ -18,7 +18,6 @@ const SAMPLE: JouleExportPayload = {
     activityPreset: 'moderate',
     eatKcal: 250,
     tefPercent: 0.1,
-    onboardingDismissed: true,
   },
   targets: { calories: 2200, protein: 165, carbs: 220, fat: 70, fiber: 30 },
   foodLogs: [

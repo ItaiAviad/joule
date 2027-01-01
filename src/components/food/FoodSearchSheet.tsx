@@ -269,7 +269,7 @@ export function FoodSearchSheet({
             type="button"
             onClick={() => {
               closeKeyboard();
-              haptics.tap();
+              haptics.pick();
               onOpenBarcode();
             }}
             aria-label="Scan barcode"

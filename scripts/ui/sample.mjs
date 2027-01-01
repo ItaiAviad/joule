@@ -9,7 +9,7 @@ export async function fillSampleData() {
   const now = new Date().toISOString();
 
   await s.updateProfile({
-    onboardingDismissed: true, sex: 'male', birthDate: '1995-04-12', heightCm: 178, dailySteps: 9000,
+    sex: 'male', birthDate: '1995-04-12', heightCm: 178, dailySteps: 9000,
     workoutsPerWeek: 3, weightUnit: 'kg', pinnedLogNutrients: ['fiber', 'sodium', 'caffeine'],
   });
   await s.updateTargets({ calories: 2250, protein: 150, carbs: 240, fat: 75, fiber: 30 });

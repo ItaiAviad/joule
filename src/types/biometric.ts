@@ -41,8 +41,6 @@ export interface UserProfile {
   useManualTdeeKcal?: boolean;
   /** Thermic Effect of Food percentage (default 0.10 = 10%) */
   tefPercent: number;
-  /** Whether onboarding was completed or skipped */
-  onboardingDismissed: boolean;
   /** User's global fallback gram presets */
   customGramPresets?: number[];
   /** Per-food custom gram presets (foodId -> grams[]) */
@@ -55,8 +53,6 @@ export interface UserProfile {
   pinnedNavTabs?: NavTabId[];
   /** Show text labels under bottom navigation icons (default true) */
   showNavLabels?: boolean;
-  /** Hide nutrients with no amount in the Nutrients sheet (default true) */
-  hideZeroNutrients?: boolean;
   /** Open groups in the Nutrients sheet (default: the first two) */
   openNutrientSections?: string[];
   /** Max foods under Frequent in Add Food (default APP_CONFIG.defaults.frequentLimit) */
@@ -70,8 +66,6 @@ export interface UserProfile {
   /** Enable swipe-to-reveal Copy / Delete on Log rows (default true) */
   logRowSwipeActions?: boolean;
   breakdownPrefs?: BreakdownPrefs;
-  /** The nutrients of a food popup are open (default true) */
-  foodNutrientsOpen?: boolean;
   /** Preferred body weight display & input unit (default 'kg') */
   weightUnit?: BodyWeightUnitId;
   /** Global measurement system (default 'metric') */

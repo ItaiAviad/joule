@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Segmented } from '@/components/ui/Segmented';
 import {
   cmToFeetInches,
   feetInchesToCm,
   type UnitSystem,
 } from '@/core/units';
-import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { ActivitySettings } from '@/components/body/ActivitySettings';
 import { BmrFormulaSetting } from '@/components/body/BmrFormulaSetting';
@@ -15,18 +13,17 @@ import { NumberField } from '@/components/ui/NumberField';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import type { BiologicalSex } from '@/types/biometric';
 
-interface OnboardingModalProps {
+interface BodyPrefsSheetProps {
   open: boolean;
   onClose: () => void;
 }
 
 /**
  * The activity and body facts behind the expenditure, and its formula: the preferences of the Body page.
- * The first run shows the same facts as an optional setup with Skip and Save; later, closing saves.
+ * Closing saves.
  */
-export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
+export function BodyPrefsSheet({ open, onClose }: BodyPrefsSheetProps) {
   const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
-  const firstRun = !profile.onboardingDismissed;
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(profile.unitSystem ?? 'metric');
   const [sex, setSex] = useState<BiologicalSex>(profile.sex ?? 'male');
   const [birthDate, setBirthDate] = useState(profile.birthDate ?? '');
@@ -82,14 +79,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         ? Number(heightCm)
         : undefined;
 
-  const handleSkip = async () => {
-    haptics.tap();
-    await updateProfile({ onboardingDismissed: true });
-    onClose();
-  };
-
   const handleSave = async () => {
-    if (firstRun) haptics.success();
     await updateProfile({
       unitSystem,
       ...(unitSystem !== (profile.unitSystem ?? 'metric') && {
@@ -98,7 +88,6 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
       sex,
       birthDate: birthDate || undefined,
       heightCm: resolvedHeightCm,
-      onboardingDismissed: true,
     });
 
     onClose();
@@ -107,31 +96,14 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
   return (
     <BottomSheet
       open={open}
-      onClose={() => void (firstRun ? handleSkip() : handleSave())}
+      onClose={() => void handleSave()}
       size="tall"
-      title={firstRun ? 'Profile' : undefined}
-      headerRight={
-        firstRun ? (
-          <button
-            type="button"
-            onClick={() => void handleSkip()}
-            className="glass-btn rounded-full px-3 py-1 text-xs font-medium text-zinc-200 active:scale-95 hover:text-white"
-          >
-            Skip
-          </button>
-        ) : undefined
-      }
-      footer={firstRun && <SubmitButton label="Save profile" onClick={() => void handleSave()} />}
     >
       <div className="space-y-2 pb-2">
         {/* What changes most often comes first */}
-        {!firstRun && (
-          <>
-            <p className="section-label px-0.5">Activity</p>
-            <ActivitySettings />
-            <p className="section-label px-0.5 pt-3">Body</p>
-          </>
-        )}
+        <p className="section-label px-0.5">Activity</p>
+        <ActivitySettings />
+        <p className="section-label px-0.5 pt-3">Body</p>
 
         {/* Sex + Units segmented controls */}
         <div className="grid grid-cols-2 gap-2">
@@ -175,12 +147,8 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           </div>
         )}
 
-        {!firstRun && (
-          <>
-            <p className="section-label px-0.5 pt-3">BMR formula</p>
+        <p className="section-label px-0.5 pt-3">BMR formula</p>
             <BmrFormulaSetting />
-          </>
-        )}
       </div>
     </BottomSheet>
   );

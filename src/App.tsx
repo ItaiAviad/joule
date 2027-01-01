@@ -48,8 +48,8 @@ const loadEditWeightEntrySheet = () =>
   import('@/components/body/EditWeightEntrySheet').then((m) => ({ default: m.EditWeightEntrySheet }));
 const loadSettingsView = () =>
   import('@/components/settings/SettingsView').then((m) => ({ default: m.SettingsView }));
-const loadOnboardingModal = () =>
-  import('@/components/onboarding/OnboardingModal').then((m) => ({ default: m.OnboardingModal }));
+const loadBodyPrefsSheet = () =>
+  import('@/components/body/BodyPrefsSheet').then((m) => ({ default: m.BodyPrefsSheet }));
 
 const NutrientsSheet = lazy(loadNutrientsSheet);
 const LogPreferencesSheet = lazy(loadLogPreferencesSheet);
@@ -64,7 +64,7 @@ const RecipeEditorSheet = lazy(loadRecipeEditorSheet);
 const BodyView = lazy(loadBodyView);
 const EditWeightEntrySheet = lazy(loadEditWeightEntrySheet);
 const SettingsView = lazy(loadSettingsView);
-const OnboardingModal = lazy(loadOnboardingModal);
+const BodyPrefsSheet = lazy(loadBodyPrefsSheet);
 
 const SHORTCUT_SHEETS: Record<string, () => Promise<unknown>> = {
   'add-food': loadFoodSearchSheet,
@@ -133,7 +133,7 @@ export function App() {
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [portionReturnToSearch, setPortionReturnToSearch] = useState(false);
   const [logHour, setLogHour] = useState<number | undefined>(undefined);
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [bodyPrefsOpen, setBodyPrefsOpen] = useState(false);
   const [nutrientsOpen, setNutrientsOpen] = useState(false);
   const [logPrefsOpen, setLogPrefsOpen] = useState(false);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
@@ -233,7 +233,7 @@ export function App() {
       { icon: SlidersHorizontal, label: 'Log preferences', onPress: () => setLogPrefsOpen(true) },
       { icon: Copy, label: 'Copy from another day', onPress: () => setCopyDayOpen(true) },
     ],
-    body: [{ icon: SlidersHorizontal, label: 'Body preferences', onPress: () => setOnboardingOpen(true) }],
+    body: [{ icon: SlidersHorizontal, label: 'Body preferences', onPress: () => setBodyPrefsOpen(true) }],
   };
 
   const backHandlerRef = useRef<() => boolean>(() => false);
@@ -269,7 +269,7 @@ export function App() {
     quickAddOpen ||
     customFoodOpen ||
     Boolean(selectedFood) ||
-    onboardingOpen ||
+    bodyPrefsOpen ||
     nutrientsOpen ||
     logPrefsOpen ||
     copyDayOpen ||
@@ -354,6 +354,9 @@ export function App() {
         await useAppStore.getState().cacheFood(result.food);
         setPortionReturnToSearch(searchOpen);
         setSelectedFood(result.food);
+        // A digit was put right, or the values do not fit together
+        if (result.correctedFrom) showToast('Check product');
+        else if (result.doubtful) showToast('Check values');
       } else if (result.status === 'invalid') {
         showToast('Barcode not valid');
       } else {
@@ -573,10 +576,10 @@ export function App() {
           />
         )}
 
-        {(prewarmReady || onboardingOpen) && (
-          <OnboardingModal
-            open={onboardingOpen}
-            onClose={() => setOnboardingOpen(false)}
+        {(prewarmReady || bodyPrefsOpen) && (
+          <BodyPrefsSheet
+            open={bodyPrefsOpen}
+            onClose={() => setBodyPrefsOpen(false)}
           />
         )}
 

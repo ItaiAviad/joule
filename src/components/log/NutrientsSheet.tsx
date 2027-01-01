@@ -3,7 +3,6 @@ import { Pin } from 'lucide-react';
 import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Collapsible } from '@/components/ui/Collapsible';
-import { ShowAllButton } from '@/components/ui/ShowAllButton';
 import {
   NUTRIENT_SECTION_ORDER,
   TRACKABLE_NUTRIENTS,
@@ -22,7 +21,7 @@ interface NutrientsSheetProps {
 
 const DEFAULT_OPEN: string[] = ['Carbs & Lipids', 'Minerals & Electrolytes'];
 
-/** Every nutrient of the day. A tap shows its foods and target; a hold pins it to the Log. */
+/** The nutrients that the food of the day reports, and the pinned ones. A tap shows its foods and target; a hold pins it to the Log. */
 export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
   const { foodLogs, selectedDate, profile, updateProfile } = useStorePick(
     'foodLogs',
@@ -36,7 +35,6 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
 
   const dayLogs = useMemo(() => foodLogs.filter((l) => l.date === selectedDate), [foodLogs, selectedDate]);
   const totals = useMemo(() => sumLogEntries(dayLogs), [dayLogs]);
-  const hideZero = profile.hideZeroNutrients !== false;
 
   // Kept with the profile, so the groups are as the user left them after a restart
   const openSections = profile.openNutrientSections ?? DEFAULT_OPEN;
@@ -55,12 +53,6 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
         size="tall"
         expandable
         keepMounted
-        headerRight={
-          <ShowAllButton
-            showAll={!hideZero}
-            onChange={(showAll) => void updateProfile({ hideZeroNutrients: !showAll })}
-          />
-        }
       >
         <div className="space-y-2.5 pb-2">
           {/* Gone once the user knows it */}
@@ -71,7 +63,7 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
           {/* Every group stays, also on a day without food */}
           {NUTRIENT_SECTION_ORDER.map((title) => {
             const items = TRACKABLE_NUTRIENTS.filter((n) => n.section === title);
-            const rows = items.filter((n) => !hideZero || (totals[n.key] ?? 0) > 0);
+            const rows = items.filter((n) => (totals[n.key] ?? 0) > 0 || pinned.includes(n.key));
             const isOpen = openSections.includes(title);
 
             return (

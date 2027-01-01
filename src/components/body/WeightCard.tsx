@@ -37,13 +37,6 @@ export function WeightCard({ entries, trend, weeklyRateKg, selectedDate, unit, o
           <p className={`tabular mt-1 text-3xl font-semibold ${point ? 'text-white' : 'text-zinc-500'}`}>
             {point ? formatWeightValue(point.trendKg, unit) : '—'}
             <span className="ml-1 text-xs font-normal text-zinc-500">{unit} trend</span>
-            {!markedPoint && weeklyRateKg !== null && (
-              <span className="ml-2 text-xs font-normal text-zinc-300">
-                {weeklyRateKg > 0 ? '+' : ''}
-                {formatWeightValue(weeklyRateKg, unit, 2)}
-                <span className="text-zinc-500"> / wk</span>
-              </span>
-            )}
           </p>
         </div>
         <button
@@ -81,6 +74,13 @@ export function WeightCard({ entries, trend, weeklyRateKg, selectedDate, unit, o
                   {entry.note}
                 </span>
               </>
+            )}
+            {!markedPoint && weeklyRateKg !== null && (
+              <span className="ml-auto shrink-0 pl-2 text-zinc-200">
+                {weeklyRateKg > 0 ? '+' : ''}
+                {formatWeightValue(weeklyRateKg, unit, 2)}
+                <span className="text-zinc-500"> {unit} / wk</span>
+              </span>
             )}
           </>
         )}
