@@ -27,7 +27,7 @@ export function deleteLogs(entries: FoodLogEntry[]): void {
   showUndo('Deleted', () => void store().putFoodLogs(entries));
 }
 
-/** Copies keep their own hours unless `hour` is given. */
+/** Copies keep their own hours unless `hour` is given. A copy in the same hour goes directly below its food. */
 export function copyLogs(entries: FoodLogEntry[], date: string, hour?: number): void {
   const now = Date.now();
   addLogs(
@@ -36,7 +36,10 @@ export function copyLogs(entries: FoodLogEntry[], date: string, hour?: number): 
       id: `log_${now}_${i}_${Math.random().toString(36).slice(2, 7)}`,
       date,
       hour: hour ?? e.hour,
-      createdAt: new Date(now).toISOString(),
+      // The newest food of an hour is on top, so the copy is a moment older than its original
+      createdAt: new Date(
+        date === e.date && (hour ?? e.hour) === e.hour ? Date.parse(e.createdAt) - 1 : now
+      ).toISOString(),
     }))
   );
 }

@@ -271,7 +271,7 @@ export function FoodSearchSheet({
             }}
             aria-label="Scan barcode"
             title="Scan barcode"
-            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl text-accent-pale glass-tile-violet active:scale-95"
+            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-xl text-white glass-accent-violet active:scale-95"
           >
             <ScanBarcode className="h-5 w-5" />
           </button>

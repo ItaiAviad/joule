@@ -127,7 +127,7 @@ export function CameraViewport({
           )}
           {/* Zoom sits in the center, the flashlight on the right */}
           <div className="absolute inset-x-3 bottom-3 grid grid-cols-[1fr_auto_1fr] items-center">
-            <div className="col-start-2 w-48 rounded-xl bg-[#161A25]/70 backdrop-blur-md">
+            <div className="col-start-2 w-44 rounded-xl bg-[#1d2231]/90">
               <Segmented
                 label="Zoom"
                 size="sm"
@@ -137,11 +137,11 @@ export function CameraViewport({
               />
             </div>
             {camera.torchSupported && (
-              <div className="justify-self-end rounded-xl bg-[#161A25]/70 backdrop-blur-md">
+              <div className="justify-self-end rounded-xl bg-[#1d2231]/90">
                 <IconButton
                   icon={camera.torchOn ? <Flashlight className="h-5 w-5" /> : <FlashlightOff className="h-5 w-5" />}
                   label={camera.torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
-                  size="lg"
+                  size="md"
                   active={camera.torchOn}
                   onClick={() => {
                     haptics.tap();

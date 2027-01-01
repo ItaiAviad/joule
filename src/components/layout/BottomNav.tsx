@@ -414,7 +414,7 @@ export function BottomNav({
                   transform: plusLift > 0 ? `translate3d(0, -${plusLift}px, 0) scale(1.04)` : undefined,
                 }}
                 aria-label="Quick action"
-                className="glass-fab -mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full text-[#161A25] ring-4 ring-[#161A25] transition-transform duration-100 active:scale-92"
+                className="glass-fab -mt-4 flex h-[52px] w-[52px] items-center justify-center rounded-full text-white ring-4 ring-[#161A25] transition-transform duration-100 active:scale-92"
               >
                 <Plus className="h-6 w-6 stroke-[2.5]" />
               </button>
