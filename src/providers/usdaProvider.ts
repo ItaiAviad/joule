@@ -2,6 +2,7 @@ import { APP_CONFIG } from '@/config/app';
 import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { hasNutrition } from '@/core/foodDb';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
+import type { RetailProduct } from '@/core/retailProduct';
 import type { FoodItem } from '@/types/nutrition';
 import { fetchJson } from './net';
 import type { FoodProvider } from './types';
@@ -131,21 +132,30 @@ export const usdaProvider: FoodProvider = {
       return [];
     }
   },
-
-  /** Branded-food GTIN lookup: a second chance for US/global barcodes Open Food Facts lacks. */
-  async lookupBarcode(barcode: string, signal?: AbortSignal): Promise<FoodItem | null> {
-    const key = barcodeKey(barcode);
-    if (!key) return null;
-    const data = await fetchJson<{ foods?: UsdaFood[] }>(
-      `${USDA_SEARCH_URL}?api_key=${usdaKey()}&query=${encodeURIComponent(
-        cleanBarcode(barcode)
-      )}&pageSize=5&dataType=Branded`,
-      { signal, timeoutMs: APP_CONFIG.api.lookupTimeoutMs }
-    );
-    const hit = (data?.foods ?? []).find((f) => barcodeKey(f.gtinUpc) === key);
-    const mapped = hit ? mapUsdaFood(hit) : null;
-    return mapped && hasNutrition(mapped.per100g)
-      ? { ...mapped, barcode: cleanBarcode(barcode) }
-      : null;
-  },
 };
+
+/** Branded-food GTIN lookup: a second opinion for US and world barcodes. */
+export async function lookupUsdaProduct(barcode: string, signal?: AbortSignal): Promise<RetailProduct | null> {
+  const key = barcodeKey(barcode);
+  const data = await fetchJson<{ foods?: UsdaFood[] }>(
+    `${USDA_SEARCH_URL}?api_key=${usdaKey()}&query=${encodeURIComponent(
+      cleanBarcode(barcode)
+    )}&pageSize=5&dataType=Branded`,
+    { signal, timeoutMs: APP_CONFIG.api.lookupTimeoutMs }
+  );
+  const hit = (data?.foods ?? []).find((f) => barcodeKey(f.gtinUpc) === key);
+  const food = hit ? mapUsdaFood(hit) : null;
+  if (!food || !hasNutrition(food.per100g)) return null;
+  const serving = food.servings.find((s) => s.id === 'serving');
+  return {
+    barcode: cleanBarcode(barcode),
+    name: food.name,
+    brand: food.brand,
+    // A missing fiber value is 0 in a food record; here it must stay open for other sources
+    per100g: { ...food.per100g, fiber: food.per100g.fiber || undefined },
+    servingGrams: serving?.grams,
+    servingLabel: serving?.label,
+    source: 'usda',
+    sourceId: String(hit?.fdcId ?? key),
+  };
+}

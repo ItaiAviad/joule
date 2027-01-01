@@ -1,12 +1,12 @@
 import { binatProvider } from './binatProvider';
-import { ilProxyProvider } from './ilProxyProvider';
+import { lookupRemote, type BarcodeLookupResult } from './barcodeLookup';
 import { openFoodFactsProvider } from './openFoodFacts';
 import { usdaProvider } from './usdaProvider';
-import { ProviderUnreachableError } from './net';
 import { findLocalBarcode, getLocalPool, scoreLocalFoods, searchLocalFoods } from './localProvider';
 import { APP_CONFIG } from '@/config/app';
 import { entryPer100g, entryPortion } from '@/core/portions';
-import { barcodeKey, cleanBarcode } from '@/core/barcode';
+import { barcodeKey, cleanBarcode, expandUpcE, hasValidCheckDigit } from '@/core/barcode';
+import { repairBarcode } from '@/core/barcodeRepair';
 import { dedupeFoods } from '@/core/foodDb';
 import { rankPredictedFoods, usualFoods } from '@/core/foodPrediction';
 import { fuzzyScore } from '@/core/fuzzySearch';
@@ -236,20 +236,7 @@ export async function searchRemoteFoods(
   return finalRanked;
 }
 
-export type BarcodeLookupStatus =
-  | 'found'       // usable food, ready to log
-  | 'incomplete'  // product known (name/brand) but without nutrition values
-  | 'not_found'   // every reachable source answered "unknown"
-  | 'offline'     // not found locally and no remote source could be reached
-  | 'invalid';    // not a barcode
-
-export interface BarcodeLookupResult {
-  status: BarcodeLookupStatus;
-  barcode: string;
-  food?: FoodItem;
-  /** Which layer resolved the code */
-  via?: 'local' | 'off' | 'il-proxy' | 'usda';
-}
+export type { BarcodeLookupResult, BarcodeLookupStatus } from './barcodeLookup';
 
 // Definitive misses are remembered briefly so re-scanning the same unknown
 // product does not hit the network again; in-flight lookups are shared so a
@@ -263,76 +250,44 @@ export function clearBarcodeMiss(barcode: string): void {
   negativeCache.delete(barcodeKey(barcode));
 }
 
-async function lookupRemote(code: string, signal?: AbortSignal): Promise<BarcodeLookupResult> {
-  let unreachable = 0;
-  let attempted = 0;
-  let partial: FoodItem | undefined;
-
-  const attempt = async (
-    via: NonNullable<BarcodeLookupResult['via']>,
-    run: () => Promise<FoodItem | null> | undefined
-  ): Promise<BarcodeLookupResult | null> => {
-    attempted++;
-    try {
-      const food = (await run()) ?? null;
-      if (food && !food.incomplete) return { status: 'found', barcode: code, food, via };
-      if (food) partial = partial ?? food;
-    } catch (err) {
-      if (err instanceof ProviderUnreachableError) unreachable++;
-    }
-    return null;
-  };
-
-  // 1) Open Food Facts (global, includes community-entered Israeli products)
-  const off = await attempt('off', () => openFoodFactsProvider.lookupBarcode?.(code, signal));
-  if (off) return off;
-
-  // 2) Israeli retail catalog (direct in the installed app, via the CORS proxy on the web)
-  if (ilProxyProvider.enabled() && !signal?.aborted) {
-    const il = await attempt('il-proxy', () => ilProxyProvider.lookupBarcode?.(code, signal));
-    if (il) {
-      // Keep nicer community names from a partial OFF entry when the proxy lacks them
-      const food = il.food!;
-      return {
-        ...il,
-        food: {
-          ...food,
-          name: food.name || partial?.name || code,
-          nameHe: food.nameHe ?? partial?.nameHe,
-          brand: food.brand ?? partial?.brand,
-        },
-      };
-    }
+/** The food of a code on this phone: own foods, recipes, earlier lookups, bundled foods, then the log. */
+function findOnPhone(code: string, ctx: BarcodeContext): FoodItem | null {
+  const upcA = expandUpcE(code);
+  const keys = [code, ...(upcA ? [upcA] : [])].map(barcodeKey);
+  for (const key of keys) {
+    const food = findLocalBarcode(key, ctx);
+    if (food) return food;
   }
-
-  // 3) USDA branded foods for non-Israeli codes
-  if (!code.startsWith('729') && !signal?.aborted) {
-    const usda = await attempt('usda', () => usdaProvider.lookupBarcode?.(code, signal));
-    if (usda) return usda;
-  }
-
-  if (partial) return { status: 'incomplete', barcode: code, food: partial, via: 'off' };
-  if (unreachable === attempted) return { status: 'offline', barcode: code };
-  return { status: 'not_found', barcode: code };
+  const entry = ctx.foodLogs?.find((e) => e.barcode && keys.includes(barcodeKey(e.barcode)));
+  return entry ? foodOfEntry(entry, ctx) : null;
 }
 
+/** `foodLogs` also finds foods whose record is gone but that are still in the log */
+export type BarcodeContext = LocalSearchContext & { foodLogs?: FoodLogEntry[] };
+
 /**
- * Unified barcode lookup:
- * local foods database (custom > cached > bundled seed, normalized GTIN match)
- * -> Open Food Facts -> Israeli retail proxy -> USDA branded.
+ * Unified barcode lookup: foods on the phone first, without any request; else all suitable
+ * sources at once (see `lookupRemote`). A code whose check digit is wrong is also looked up with
+ * its likely repairs; `correctedFrom` then holds the code as it was read.
  * The caller caches any remote hit (`cacheFood`) so the next scan is local.
  */
 export async function lookupBarcodeUnified(
   barcode: string,
-  ctx: LocalSearchContext,
+  ctx: BarcodeContext,
   signal?: AbortSignal
 ): Promise<BarcodeLookupResult> {
   const code = cleanBarcode(barcode);
   const key = barcodeKey(code);
   if (!key || code.length < 6) return { status: 'invalid', barcode: code };
 
-  const local = findLocalBarcode(code, ctx);
+  const local = findOnPhone(code, ctx);
   if (local) return { status: 'found', barcode: code, food: local, via: 'local' };
+  if (!hasValidCheckDigit(code)) {
+    for (const repaired of repairBarcode(code)) {
+      const food = findOnPhone(repaired, ctx);
+      if (food) return { status: 'found', barcode: repaired, food, via: 'local', correctedFrom: code };
+    }
+  }
 
   const missedAt = negativeCache.get(key);
   if (missedAt && Date.now() - missedAt < NEGATIVE_TTL_MS) {
@@ -344,7 +299,7 @@ export async function lookupBarcodeUnified(
 
   const task = lookupRemote(code, signal)
     .then((result) => {
-      if (result.status === 'not_found') negativeCache.set(key, Date.now());
+      if (result.status === 'not_found' && !result.unsure) negativeCache.set(key, Date.now());
       return result;
     })
     .finally(() => inflight.delete(key));

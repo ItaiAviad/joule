@@ -33,3 +33,5 @@ export async function fetchJson<T>(
     opts.signal?.removeEventListener('abort', onAbort);
   }
 }
+
+export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
