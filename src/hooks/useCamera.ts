@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { SHEET_EXIT_MS } from '@/core/motion';
+import { capabilitiesOf, openCamera } from './openCamera';
 
 export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
 
@@ -29,7 +30,6 @@ interface UseCameraOptions {
   defaultZoom?: number;
   /** localStorage key remembering the user's last zoom choice */
   zoomStorageKey?: string;
-  /** `fast` opens sooner and is enough for a barcode; `sharp` is for small print and photos */
   quality?: 'fast' | 'sharp';
   facing?: 'environment' | 'user';
 }
@@ -37,11 +37,7 @@ interface UseCameraOptions {
 /** The last picture stays while the sheet slides away; only then the camera stops */
 const RELEASE_MS = SHEET_EXIT_MS + 40;
 
-// Camera capabilities newer than the bundled DOM typings
-type ExtCapabilities = MediaTrackCapabilities & {
-  torch?: boolean;
-  focusMode?: string[];
-};
+// Camera settings newer than the bundled DOM typings
 type ExtConstraintSet = MediaTrackConstraintSet & {
   torch?: boolean;
   focusMode?: string;
@@ -95,10 +91,15 @@ export function useCamera({
   // Android stops the camera when the screen locks or the app goes to the background
   const [awake, setAwake] = useState(() => document.visibilityState !== 'hidden');
   useEffect(() => {
-    const onChange = () => setAwake(document.visibilityState !== 'hidden');
+    const onChange = () => {
+      const visible = document.visibilityState !== 'hidden';
+      // At once, not with the next render: the page freezes before that, and shows this on return
+      if (!visible && videoRef.current) videoRef.current.style.visibility = 'hidden';
+      setAwake(visible);
+    };
     document.addEventListener('visibilitychange', onChange);
     return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
+  }, [videoRef]);
 
   useEffect(() => {
     if (!active || !awake) {
@@ -122,15 +123,7 @@ export function useCamera({
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: facing },
-            width: { ideal: quality === 'fast' ? 1920 : 2560 },
-            height: { ideal: quality === 'fast' ? 1080 : 1440 },
-            frameRate: { ideal: 30 },
-          },
-        });
+        stream = await openCamera(facing, quality);
         const video = videoRef.current;
         if (!alive || !video) {
           stream.getTracks().forEach((t) => t.stop());
@@ -138,21 +131,28 @@ export function useCamera({
         }
         video.srcObject = stream;
         await video.play();
+        // Show the picture only from its first new frame, never a leftover one
+        await new Promise<void>((done) => {
+          const callback = 'requestVideoFrameCallback' in video;
+          if (callback) video.requestVideoFrameCallback(() => done());
+          window.setTimeout(done, callback ? 800 : 0);
+        });
+        if (!alive) return;
 
         const track = stream.getVideoTracks()[0] ?? null;
         trackRef.current = track;
-        const capabilities = () => (track?.getCapabilities?.() ?? {}) as ExtCapabilities;
         setTorchOn(false);
-        setTorchSupported(Boolean(capabilities().torch));
+        setTorchSupported(Boolean(capabilitiesOf(track).torch));
+        video.style.visibility = '';
         setStatus('live');
         // The picture is on screen; focus and flashlight follow without holding it back
-        if (capabilities().focusMode?.includes('continuous')) {
+        if (capabilitiesOf(track).focusMode?.includes('continuous')) {
           const focus: ExtConstraintSet = { focusMode: 'continuous' };
           void track?.applyConstraints({ advanced: [focus] } as MediaTrackConstraints).catch(() => undefined);
         }
         // Some phones report the flashlight only a moment after the first picture
         torchCheck = window.setTimeout(() => {
-          if (alive) setTorchSupported(Boolean(capabilities().torch));
+          if (alive) setTorchSupported(Boolean(capabilitiesOf(track).torch));
         }, 900);
         // A frozen picture after unlocking gives no event: restart when frames stop coming
         let seen = -1;

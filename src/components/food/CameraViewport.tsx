@@ -58,8 +58,9 @@ export function CameraViewport({
         playsInline
         muted
         style={{ transform: `scale(${camera.mirrored ? -camera.zoom : camera.zoom}, ${camera.zoom})` }}
-        className={`h-full w-full object-cover transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-          live ? 'opacity-100' : 'opacity-0'
+        // Hidden at once when it stops, so neither an old frame nor the browser's empty player shows
+        className={`h-full w-full object-cover ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          live ? 'opacity-100 transition-[opacity,transform] duration-200' : 'invisible opacity-0'
         }`}
       />
 
