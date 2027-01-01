@@ -112,7 +112,10 @@ export function MobilePreviewFrame({ children }: MobilePreviewFrameProps) {
         }}
         className="relative overflow-hidden rounded-[40px] border-[6px] border-zinc-800 bg-[#161A25] shadow-[0_24px_80px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
       >
-        <div id={PAGE_SCROLLER_ID} className="h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar">
+        <div
+          id={PAGE_SCROLLER_ID}
+          className="h-full w-full overflow-y-auto overflow-x-hidden no-scrollbar [--page-height:100%]"
+        >
           {children}
         </div>
       </div>

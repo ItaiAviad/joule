@@ -715,7 +715,7 @@ export function App() {
 
   return (
     <MobilePreviewFrame>
-      <div className="min-h-dvh bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)] text-zinc-100">
+      <div className="flex min-h-[var(--page-height,100dvh)] flex-col bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)] text-zinc-100">
         <DateHeader
           activeTab={pendingTab ?? activeTab}
           editingGrid={editingGrid}
@@ -725,7 +725,8 @@ export function App() {
 
         <main
           ref={mainRef}
-          className="relative mx-auto min-h-[calc(100dvh-140px)] max-w-2xl overflow-x-clip px-3.5 pt-3.5 pb-28"
+          // `overflow-clip`: a longer page waiting beside this one must not make this one scroll further
+          className="relative mx-auto w-full max-w-2xl flex-1 overflow-clip px-3.5 pt-3.5 pb-28"
         >
           <div ref={trackRef} className="relative will-change-transform">
             {prewarmReady && prevTab && (

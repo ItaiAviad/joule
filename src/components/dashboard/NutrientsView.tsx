@@ -10,7 +10,7 @@ import {
   nutrientTarget,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
-import { useStorePick } from '@/store/useAppStore';
+import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import {
   NutrientBreakdownSheet,
   type SelectedNutrientInfo,
@@ -20,31 +20,30 @@ interface NutrientsViewProps {
   focusNutrient?: TrackableNutrientKey | null;
 }
 
+const DEFAULT_OPEN: string[] = ['Carbs & Lipids', 'Minerals & Electrolytes'];
 const NUTRIENT_SECTIONS = NUTRIENT_SECTION_ORDER.map((title) => ({
   title,
-  defaultOpen: title === 'Carbs & Lipids' || title === 'Minerals & Electrolytes',
   items: TRACKABLE_NUTRIENTS.filter((n) => n.section === title),
 }));
 
 export function NutrientsView({ focusNutrient }: NutrientsViewProps) {
-  const { foodLogs, selectedDate, targets, profile } = useStorePick('foodLogs', 'selectedDate', 'targets', 'profile');
+  const { foodLogs, selectedDate, profile, updateProfile } = useStorePick('foodLogs', 'selectedDate', 'profile', 'updateProfile');
+  const targets = useDayTargets();
   const hideZero = profile.hideZeroNutrients !== false;
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [selectedNutrient, setSelectedNutrient] = useState<SelectedNutrientInfo | null>(null);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
-    const initial = Object.fromEntries(NUTRIENT_SECTIONS.map((s) => [s.title, s.defaultOpen]));
-    if (focusNutrient) {
-      const match = NUTRIENT_SECTIONS.find((s) => s.items.some((it) => it.key === focusNutrient));
-      if (match) initial[match.title] = true;
-    }
-    return initial;
-  });
+  // Kept with the profile, so the groups are as the user left them after a restart
+  const openSections = profile.openNutrientSections ?? DEFAULT_OPEN;
+  const setSectionOpen = (title: string, open: boolean) =>
+    void updateProfile({
+      openNutrientSections: open ? [...openSections, title] : openSections.filter((t) => t !== title),
+    });
 
   useEffect(() => {
     if (!focusNutrient) return;
     const match = NUTRIENT_SECTIONS.find((s) => s.items.some((it) => it.key === focusNutrient));
     if (match) {
-      setOpenSections((prev) => ({ ...prev, [match.title]: true }));
+      if (!openSections.includes(match.title)) setSectionOpen(match.title, true);
     }
     setHighlightedKey(focusNutrient);
 
@@ -57,24 +56,20 @@ export function NutrientsView({ focusNutrient }: NutrientsViewProps) {
       window.clearTimeout(scrollTimer);
       window.clearTimeout(clearTimer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusNutrient]);
 
   const dayLogs = foodLogs.filter((l) => l.date === selectedDate);
   const totals = sumLogEntries(dayLogs);
   const accents = APP_CONFIG.theme.accents;
 
-  // Hiding zeros also hides a section that has nothing left to show
+  // Every group stays on the page, also on a day without food
   const sections = NUTRIENT_SECTIONS.map((sec) => ({
     ...sec,
     rows: sec.items
       .map((it) => ({ ...it, val: totals[it.key] ?? 0, target: nutrientTarget(targets, it.key) }))
       .filter((it) => !hideZero || it.val > 0 || it.key === focusNutrient),
-  })).filter((sec) => sec.rows.length > 0);
-
-  const toggleSection = (id: string) => {
-    haptics.tap();
-    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  }));
 
   return (
     <div className="space-y-4">
@@ -88,34 +83,40 @@ export function NutrientsView({ focusNutrient }: NutrientsViewProps) {
 
       {/* Modular Collapsible Nutrient Sections */}
       <div className="space-y-2.5">
-        {sections.length === 0 && (
-          <div className="surface-card rounded-2xl px-4 py-3 text-xs text-zinc-500">No nutrients logged</div>
-        )}
         {sections.map(({ rows, ...sec }) => {
-          const isOpen = Boolean(openSections[sec.title]);
+          const isOpen = openSections.includes(sec.title);
           const nonZeroCount = sec.items.filter((it) => (totals[it.key] ?? 0) > 0).length;
 
           return (
             <div key={sec.title} className="surface-card overflow-hidden rounded-2xl">
               <button
                 type="button"
-                onClick={() => toggleSection(sec.title)}
+                onClick={() => {
+                  haptics.tap();
+                  setSectionOpen(sec.title, !isOpen);
+                }}
+                aria-expanded={isOpen}
                 className="flex w-full items-center justify-between px-4 py-3 text-left transition active:bg-white/[0.02]"
               >
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-zinc-200">{sec.title}</span>
-                  {nonZeroCount > 0 && (
-                    <span className="tabular rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[0.7rem] text-zinc-400">
-                      {nonZeroCount}
-                    </span>
-                  )}
+                  <span
+                    className={`tabular rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[0.7rem] ${
+                      nonZeroCount > 0 ? 'text-zinc-400' : 'text-zinc-600'
+                    }`}
+                  >
+                    {nonZeroCount}
+                  </span>
                 </div>
                 <ChevronDown
                   className={`h-4 w-4 text-zinc-500 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
                 />
               </button>
 
-              {isOpen && (
+              {isOpen && rows.length === 0 && (
+                <p className="border-t border-white/[0.06] px-4 py-2.5 text-xs text-zinc-500">0 logged</p>
+              )}
+              {isOpen && rows.length > 0 && (
                 <div className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
                   {rows.map((r) => (
                     <button
