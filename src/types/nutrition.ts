@@ -74,6 +74,8 @@ export interface FoodItem {
   /** Remote entry without usable nutrition values; needs review before logging */
   incomplete?: boolean;
   updatedAt: string; // ISO timestamp
+  /** When the sources were last asked about it again (see `core/foodRefresh`) */
+  checkedAt?: string;
 }
 
 /** The portion a food was last logged with (amount + unit), keyed by food id in storage */

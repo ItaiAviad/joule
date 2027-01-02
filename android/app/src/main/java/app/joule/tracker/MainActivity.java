@@ -3,7 +3,6 @@ package app.joule.tracker;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.app.DownloadManager;
-import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -12,14 +11,12 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.provider.MediaStore;
 import android.util.Log;
 import android.view.ActionMode;
 import android.view.Display;
@@ -40,7 +37,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
-import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
@@ -49,10 +45,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 1001;
@@ -143,28 +135,23 @@ public class MainActivity extends BridgeActivity {
         /** Writes a file to Downloads. Returns its address, or null. */
         @JavascriptInterface
         public String saveFile(String name, String mime, String text) {
-            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.Downloads.DISPLAY_NAME, name);
-                    values.put(MediaStore.Downloads.MIME_TYPE, mime);
-                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) return null;
-                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                        out.write(bytes);
-                    }
-                    return uri.toString();
-                }
-                // Older phones need a permission for Downloads; the app's own folder needs none
-                File file = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name);
-                try (OutputStream out = new FileOutputStream(file)) {
-                    out.write(bytes);
-                }
-                return FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", file).toString();
+                return Downloads.save(MainActivity.this, name, mime, text).toString();
             } catch (Exception e) {
                 Log.w("Joule", "saveFile failed", e);
                 return null;
+            }
+        }
+
+        /** Writes the backup of a day ("2027-01-02") to Downloads/Joule and keeps the last 7. */
+        @JavascriptInterface
+        public boolean saveBackup(String day, String text) {
+            try {
+                Downloads.saveBackup(MainActivity.this, day, text);
+                return true;
+            } catch (Exception e) {
+                Log.w("Joule", "saveBackup failed", e);
+                return false;
             }
         }
 

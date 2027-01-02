@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { DatabaseBackup, FileJson, FileSpreadsheet, FileText, Salad, Trash2, Upload } from 'lucide-react';
+import { CalendarCheck, DatabaseBackup, FileJson, FileSpreadsheet, FileText, Salad, Trash2, Upload } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { toDateKey } from '@/core/dates';
 import { buildFoodsDatabase, isFoodsDatabaseFile, parseFoodsDatabase } from '@/core/foodDb';
 import { haptics } from '@/core/haptics';
 import { COLLECTED_FOODS } from '@/data/collectedFoods';
 import { buildFoodLogsCsv, buildLlmMarkdownExport, parseImportPayload } from '@/storage/exportImport';
-import { useAppStore } from '@/store/useAppStore';
+import { canAutoBackup } from '@/store/autoBackup';
+import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { showToast, showUndo } from '@/store/useToast';
+import { Switch } from '@/components/ui/ToggleRow';
 import { saveFile } from './saveFile';
 import { SettingsRow } from './SettingsRow';
 
@@ -25,6 +27,8 @@ async function replaceAll(message: string, change: () => Promise<void>) {
 export function DataPage() {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const importing = useRef<'backup' | 'foods'>('backup');
+  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
+  const autoBackup = profile.autoBackup !== false;
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
@@ -105,6 +109,16 @@ export function DataPage() {
       <section className="space-y-1.5">
         <h2 className="section-label px-1">Export</h2>
         <div className="surface-card divide-y divide-white/[0.06] overflow-hidden rounded-2xl">
+          {canAutoBackup() && (
+            <SettingsRow
+              icon={CalendarCheck}
+              color={accents.protein}
+              title="Daily backup"
+              subtitle="Last 7 · Downloads/Joule"
+              trailing={<Switch checked={autoBackup} />}
+              onClick={() => void updateProfile({ autoBackup: !autoBackup })}
+            />
+          )}
           {exports.map(({ run, ...row }) => (
             <SettingsRow
               key={row.title}

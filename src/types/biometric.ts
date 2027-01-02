@@ -63,6 +63,8 @@ export interface UserProfile {
   showAllLogHours?: boolean;
   /** Show kcal / P / C / F totals on each Log hour that has food (default true) */
   showHourTotals?: boolean;
+  /** A copy of all data in Downloads/Joule every day, Android only (default true) */
+  autoBackup?: boolean;
   /** Enable swipe-to-reveal Copy / Delete on Log rows (default true) */
   logRowSwipeActions?: boolean;
   breakdownPrefs?: BreakdownPrefs;

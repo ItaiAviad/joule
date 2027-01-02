@@ -57,6 +57,8 @@ interface AppState {
   deleteRecipe: (id: string) => Promise<void>;
 
   cacheFood: (food: FoodItem) => Promise<void>;
+  /** Put foods in the place of the ones they come from; one that changed in the meantime stays */
+  replaceCachedFoods: (changes: ReadonlyMap<FoodItem, FoodItem>) => Promise<void>;
   /** Merge foods from a foods database file into the local cache; returns how many were added */
   importFoods: (foods: FoodItem[]) => Promise<number>;
   rememberPortion: (foodId: string, portion: LastPortion) => Promise<void>;
@@ -339,6 +341,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     await adapter.putCachedFood(record);
     await adapter.deleteCachedFoods([...replacedIds, ...evictedIds]);
   }),
+
+  async replaceCachedFoods(changes) {
+    const { cachedFoods } = get();
+    const changed = cachedFoods.flatMap((f) => changes.get(f) ?? []);
+    if (changed.length === 0) return;
+    set({ cachedFoods: cachedFoods.map((f) => changes.get(f) ?? f) });
+    await (await getStorageAdapter()).putCachedFoods(changed);
+  },
 
   async importFoods(foods) {
     const prev = get();

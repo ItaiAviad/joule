@@ -6,14 +6,15 @@ Joule is a calorie, macro and weight tracker. It has no account, no ads, no anal
 
 ## What stays on your device
 
-Everything you enter: foods, log, recipes, weight, body data, photos and settings. Nobody else can read it, also not the developer.
+Everything you enter: foods, log, recipes, weight, body data, photos and settings. It is never sent to the developer.
 
 - **Camera:** pictures of barcodes and nutrition labels are read on the device and are not sent anywhere. They are not kept after the scan. Photos that you add to a food or a weigh-in are kept with your data.
+- **Daily backup:** on Android, Joule writes a copy of your data to the folder Downloads/Joule every day and keeps the last 7. Apps that you allow to read all files can read it. More > Backup and export turns it off.
 - **Android backup:** if backup is on in the settings of your phone, Android can keep a copy of the data of your apps, also of Joule, in your own Google account.
 
 ## What goes over the internet
 
-When you scan a barcode or search for a food, Joule asks public food databases. It sends the barcode or the words you typed, and nothing about you. As with every connection, the server sees your IP address. Foods that were found are kept on the device, so the next time needs no connection.
+When you scan a barcode or search for a food, Joule asks public food databases. It sends the barcode or the words you typed, and nothing about you. As with every connection, the server sees your IP address. Foods that were found are kept on the device, so the next time needs no connection. About every three months, Joule asks again about the barcodes of these foods, to add values that were missing.
 
 | Source | For |
 |---|---|
@@ -25,7 +26,7 @@ When you scan a barcode or search for a food, Joule asks public food databases. 
 ## Your control
 
 - More > Backup and export saves all your data as a file.
-- Uninstall the app, or clear its storage in the Android settings, to delete everything.
+- Uninstall the app, or clear its storage in the Android settings, to delete everything. Delete the folder Downloads/Joule too.
 
 Joule is not for children under 13 and does not collect data from anybody. It is not a medical device: it does not diagnose, treat, cure or prevent any condition.
 

@@ -18,6 +18,8 @@ interface JouleAndroid {
   closeReader?: () => void;
   suppressActionMode?: (ms: number) => void;
   saveFile?: (name: string, mime: string, text: string) => string | null;
+  /** Writes the backup of a day to Downloads/Joule and keeps the last 7 */
+  saveBackup?: (day: string, text: string) => boolean;
   openFile?: (address: string, mime: string) => void;
 }
 

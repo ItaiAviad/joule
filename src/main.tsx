@@ -5,6 +5,7 @@ import { App, loadForShortcut } from './App';
 import { installNumberFieldSelect } from './components/ui/inputSelect';
 import { installTapRescue } from './components/ui/tapRescue';
 import { useAppStore } from './store/useAppStore';
+import { startQuietWork } from './store/quietWork';
 import { setUpOffline } from './offline';
 import './index.css';
 
@@ -14,6 +15,7 @@ void useAppStore.getState().hydrate();
 installNumberFieldSelect();
 installTapRescue();
 setUpOffline();
+startQuietWork();
 
 // The sheet of a shortcut is part of the first picture
 void loadForShortcut(startShortcut).finally(() =>
