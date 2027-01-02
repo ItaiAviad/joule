@@ -1,11 +1,28 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 
+/** The preview answers Israeli barcodes itself, with the code of `worker/` as it is now: no deploy for a test */
+const israeliBarcodes: Plugin = {
+  name: 'israeli-barcodes',
+  apply: (_, { command, mode }) => command === 'serve' && mode !== 'test',
+  config: () => ({ define: { 'import.meta.env.VITE_BARCODE_PROXY_URL': JSON.stringify('/israel') } }),
+  configureServer(server) {
+    const noCache = { default: { match: async () => undefined, put: async () => undefined } };
+    Object.assign(globalThis, { caches: noCache });
+    server.middlewares.use('/israel', async (req, res) => {
+      const { default: worker } = await server.ssrLoadModule('/worker/src/index.js');
+      const answer: Response = await worker.fetch(new Request(`http://localhost${req.url}`), {}, { waitUntil() {} });
+      res.writeHead(answer.status, { 'content-type': 'application/json; charset=utf-8' }).end(await answer.text());
+    });
+  },
+};
+
 export default defineConfig({
   plugins: [
+    israeliBarcodes,
     react(),
     tailwindcss(),
     VitePWA({

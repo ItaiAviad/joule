@@ -30,7 +30,7 @@ Every food source implements `FoodProvider`:
 1. **Foods on the phone** — custom foods > cached lookups / bundled seed > the log, compared by normalized GTIN (`core/barcode.ts`), so UPC-A and EAN-13 forms of one code always match. No request; the user's own food always wins.
 2. **All suitable sources at once** (`providers/barcodeLookup.ts`), one request each:
    - **Open Food Facts**, every code. Tolerant of partial entries (any-language names, kJ only, per serving only, salt without sodium). The search index answers when the product request is slow or blocked.
-   - **Israeli retail catalog**, every code. The Android app calls it over native HTTP. Browsers cannot (no CORS), so the web app needs the optional Cloudflare Worker in `worker/`. Both use the parser in `src/core/ramiLevy.ts`; a change there reaches the web app when the worker is deployed.
+   - **Israeli retail catalog**, every code. The Android app calls it over native HTTP. Browsers cannot (no CORS), so the web app needs the optional Cloudflare Worker in `worker/`. Both use the parser in `src/core/ramiLevy.ts`; `npm run dev` runs the worker's code itself, so the preview needs no deploy.
    - **USDA branded**, only for codes of the US and Canada: it knows no others, and `DEMO_KEY` gives about 10 requests an hour. Its codes have 11 to 14 digits and the search compares texts, so all forms go in one query.
 3. **Repair of a wrong digit** (`core/barcodeRepair.ts`) when nobody knows the code.
 

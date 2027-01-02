@@ -140,6 +140,7 @@ const UNIT: Record<string, string> = { grm: 'g', mlt: 'ml' };
 /**
  * Branded-food GTIN lookup for codes of the US and Canada. The records hold the code with 11 to 14
  * digits and the search compares texts, so every written form is asked in the one request.
+ * Without parentheses: the server answers about half of the requests with them with an error.
  */
 export async function lookupUsdaProduct(barcode: string, signal?: AbortSignal): Promise<RetailProduct | null> {
   const code = cleanBarcode(barcode);
@@ -148,7 +149,7 @@ export async function lookupUsdaProduct(barcode: string, signal?: AbortSignal): 
   const forms = [...new Set([digits, ...[12, 13, 14].map((length) => digits.padStart(length, '0'))])];
   const data = await fetchJson<{ foods?: UsdaFood[] }>(
     `${USDA_SEARCH_URL}?api_key=${usdaKey()}&query=${encodeURIComponent(
-      `gtinUpc:(${forms.join(' OR ')})`
+      forms.map((form) => `gtinUpc:${form}`).join(' OR ')
     )}&pageSize=5&dataType=Branded`,
     { signal, timeoutMs: APP_CONFIG.api.lookupTimeoutMs }
   );

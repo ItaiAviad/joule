@@ -38,7 +38,7 @@ beforeEach(() => {
     requests.push(url);
     if (url.includes('nal.usda.gov')) {
       // The search compares codes as texts
-      const forms = /gtinUpc:\(([^)]*)\)/.exec(url)![1]!.split(' OR ');
+      const forms = [...url.matchAll(/gtinUpc:(\d+)/g)].map((m) => m[1]);
       return Response.json({ foods: usda.filter((f) => forms.includes(f.gtinUpc)) });
     }
     if (url.includes('search.openfoodfacts')) {
