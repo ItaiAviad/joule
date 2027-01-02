@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Segmented } from '@/components/ui/Segmented';
 import { Plus, ScanBarcode, ScanText, Trash2 } from 'lucide-react';
-import { Collapsible } from '@/components/ui/Collapsible';
 import { NumberField } from '@/components/ui/NumberField';
+import { NumberInput } from '@/components/ui/NumberInput';
+import { NutrientSections } from '@/components/nutrients/NutrientSections';
 import { NUTRIENT_META_BY_KEY } from '@/core/nutrientsCatalog';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
@@ -46,14 +47,14 @@ const CORE_FIELDS: Field[] = [
   { key: 'fat', label: 'Fat', unit: 'g' },
 ];
 
-const EXTRA_FIELDS: Field[] = (
-  [
-    'fiber', 'sugar', 'addedSugar', 'saturatedFat', 'transFat', 'cholesterol',
-    'sodium', 'potassium', 'calcium', 'iron', 'caffeine',
-  ] as const
-).map((key) => ({ key, label: NUTRIENT_META_BY_KEY[key].shortLabel, unit: NUTRIENT_META_BY_KEY[key].unit }));
+/** What a label can hold besides the macros */
+const EXTRA_KEYS = [
+  'fiber', 'sugar', 'addedSugar', 'saturatedFat', 'transFat', 'cholesterol',
+  'sodium', 'potassium', 'calcium', 'iron', 'caffeine',
+] as const;
+const EXTRA_NUTRIENTS = EXTRA_KEYS.map((key) => NUTRIENT_META_BY_KEY[key]);
 
-const ALL_KEYS = [...CORE_FIELDS, ...EXTRA_FIELDS].map((f) => f.key);
+const ALL_KEYS: FieldKey[] = [...CORE_FIELDS.map((f) => f.key), ...EXTRA_KEYS];
 const EMPTY_VALUES = Object.fromEntries(ALL_KEYS.map((k) => [k, ''])) as Record<FieldKey, string>;
 const SERVING_SUFFIX_RE = /\s*\(\d+(?:\.\d+)?\s*(?:g|ml)\)\s*$/i;
 const is100 = (s: ServingOption) => /^100\s*(g|ml)$/i.test(s.label.trim());
@@ -80,7 +81,6 @@ export function CustomFoodSheet({
   const [servingLabel, setServingLabel] = useState('');
   const [servingGrams, setServingGrams] = useState('');
   const [vals, setVals] = useState<Record<FieldKey, string>>(EMPTY_VALUES);
-  const [showMore, setShowMore] = useState(false);
 
   // Fields pre-filled by the label scanner, highlighted until the user reviews them
   const [scanned, setScanned] = useState<Set<FieldKey>>(new Set());
@@ -96,7 +96,6 @@ export function CustomFoodSheet({
     setServingLabel('');
     setServingGrams('');
     setVals(EMPTY_VALUES);
-    setShowMore(false);
     setScanned(new Set());
     setScanNote(null);
   };
@@ -156,7 +155,6 @@ export function CustomFoodSheet({
     if (label.servingGrams && (label.basis === 'perServing' || !servingGrams)) {
       setServingGrams(String(label.servingGrams));
     }
-    if (EXTRA_FIELDS.some((f) => label.values[f.key as LabelField] !== undefined)) setShowMore(true);
     setScanNote(
       label.confidence >= 1
         ? `${label.matched} values${label.basis === 'perServing' ? ' per serving' : ' per 100g'} · check them`
@@ -196,7 +194,7 @@ export function CustomFoodSheet({
       fat: Math.round(f * factor * 10) / 10,
       fiber: norm('fiber') ?? 0,
     };
-    for (const { key } of EXTRA_FIELDS) {
+    for (const key of EXTRA_KEYS) {
       (per100g as unknown as Record<string, number | undefined>)[key] = norm(key);
     }
 
@@ -416,13 +414,28 @@ export function CustomFoodSheet({
         {/* Core macros */}
         <div className="grid grid-cols-2 gap-2">{CORE_FIELDS.map(numberField)}</div>
 
-        <Collapsible
-          title="Nutrients"
-          open={showMore}
-          onToggle={() => setShowMore((v) => !v)}
-        >
-          <div className="grid grid-cols-2 gap-2 p-3">{EXTRA_FIELDS.map(numberField)}</div>
-        </Collapsible>
+        {/* The card of the food popup, with fields: a tap anywhere on a row starts typing */}
+        <NutrientSections
+          nutrients={EXTRA_NUTRIENTS}
+          renderRow={({ key, label, unit }) => (
+            <label
+              key={key}
+              className={`flex h-10 cursor-text items-center gap-2 px-4 text-xs focus-within:bg-white/[0.05] ${
+                scanned.has(key as FieldKey) ? 'bg-accent/25' : ''
+              }`}
+            >
+              <span className="shrink-0 text-zinc-300">{label}</span>
+              <NumberInput
+                aria-label={`${label} (${unit})`}
+                value={vals[key as FieldKey]}
+                onChange={(v) => setVal(key as FieldKey, v)}
+                placeholder="–"
+                className="tabular h-full w-0 min-w-0 flex-1 bg-transparent text-right text-sm font-semibold text-white outline-none placeholder:font-normal placeholder:text-zinc-600"
+              />
+              <span className="w-6 shrink-0 text-zinc-500">{unit}</span>
+            </label>
+          )}
+        />
       </div>
     </BottomSheet>
     <BarcodeScannerSheet
