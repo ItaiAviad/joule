@@ -53,5 +53,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Its module files have no type in their package: Vite reads them, Node does not
+    server: { deps: { inline: [/@zxing/] } },
   },
 });
