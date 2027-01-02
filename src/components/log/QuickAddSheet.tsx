@@ -1,6 +1,7 @@
 import { useEffect, useState, useId } from 'react';
 import { Check } from 'lucide-react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { MacroFields } from '@/components/ui/MacroPreview';
 import { NumberField } from '@/components/ui/NumberField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
@@ -116,20 +117,12 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <NumberField
-            label="Calories"
-            unit="kcal"
-            whole
-            value={calories}
-            onChange={setCalories}
-            placeholder={computedKcal ? String(Math.round(computedKcal)) : undefined}
-          />
-          <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
-          <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
-          <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
-          <NumberField label="Fiber" unit="g" value={fiber} onChange={setFiber} />
-        </div>
+        <MacroFields
+          values={{ calories, protein, carbs, fat }}
+          onChange={(key, value) => ({ calories: setCalories, protein: setProtein, carbs: setCarbs, fat: setFat })[key](value)}
+          kcalHint={computedKcal}
+        />
+        <NumberField label="Fiber" unit="g" value={fiber} onChange={setFiber} optional />
 
         <TimeSlotPicker
           date={logDate}

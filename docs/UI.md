@@ -34,7 +34,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
 | Two panes of a sheet, swiped like the pages | `hooks/usePaneSwipe` (rows keep the side they have an action on); the gesture is `hooks/sideDrag`, as for the pages |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
-| kcal and macros of one portion | `ui/MacroPreview` |
+| kcal and macros of one portion, or to type them (food form, quick add) | `MacroPreview`, `MacroFields` in `ui/MacroPreview`: the same four tiles |
 | Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
 
 - **Same place, same look:** the user finds things by habit. A control keeps its place, size and color on every page and sheet; pages and sheets share one ground (`bg-canvas`) and one side margin (`px-3.5`).

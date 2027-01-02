@@ -13,7 +13,7 @@ import { NumberField } from '@/components/ui/NumberField';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
-import { MacroPreview } from '@/components/ui/MacroPreview';
+import { MacroFields, MacroPreview } from '@/components/ui/MacroPreview';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { PortionField } from '@/components/food/PortionField';
 import { FoodNutrients } from '@/components/nutrients/FoodNutrients';
@@ -148,13 +148,13 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       <div className="space-y-3.5">
         {/* Portion editor OR direct quick-add macro editor */}
         {isQuick ? (
-          <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Calories" unit="kcal" whole value={qCal} onChange={setQCal} />
-            <NumberField label="Protein" unit="g" value={qP} onChange={setQP} />
-            <NumberField label="Carbs" unit="g" value={qC} onChange={setQC} />
-            <NumberField label="Fat" unit="g" value={qF} onChange={setQF} />
-            <NumberField label="Fiber" unit="g" value={qFib} onChange={setQFib} />
-          </div>
+          <>
+            <MacroFields
+              values={{ calories: qCal, protein: qP, carbs: qC, fat: qF }}
+              onChange={(key, value) => ({ calories: setQCal, protein: setQP, carbs: setQC, fat: setQF })[key](value)}
+            />
+            <NumberField label="Fiber" unit="g" value={qFib} onChange={setQFib} optional />
+          </>
         ) : (
           <PortionField
             units={units}

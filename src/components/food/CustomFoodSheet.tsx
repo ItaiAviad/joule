@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Segmented } from '@/components/ui/Segmented';
 import { Plus, ScanBarcode, ScanText, Trash2 } from 'lucide-react';
+import { MacroFields } from '@/components/ui/MacroPreview';
 import { NumberField } from '@/components/ui/NumberField';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { NutrientSections } from '@/components/nutrients/NutrientSections';
@@ -34,18 +35,7 @@ interface CustomFoodSheetProps {
 
 type FieldKey = LabelField | 'caffeine';
 
-interface Field {
-  key: FieldKey;
-  label: string;
-  unit: string;
-}
-
-const CORE_FIELDS: Field[] = [
-  { key: 'calories', label: 'Calories', unit: 'kcal' },
-  { key: 'protein', label: 'Protein', unit: 'g' },
-  { key: 'carbs', label: 'Carbs', unit: 'g' },
-  { key: 'fat', label: 'Fat', unit: 'g' },
-];
+const MACRO_KEYS = ['calories', 'protein', 'carbs', 'fat'] as const;
 
 /** What a label can hold besides the macros */
 const EXTRA_KEYS = [
@@ -54,7 +44,7 @@ const EXTRA_KEYS = [
 ] as const;
 const EXTRA_NUTRIENTS = EXTRA_KEYS.map((key) => NUTRIENT_META_BY_KEY[key]);
 
-const ALL_KEYS: FieldKey[] = [...CORE_FIELDS.map((f) => f.key), ...EXTRA_KEYS];
+const ALL_KEYS: FieldKey[] = [...MACRO_KEYS, ...EXTRA_KEYS];
 const EMPTY_VALUES = Object.fromEntries(ALL_KEYS.map((k) => [k, ''])) as Record<FieldKey, string>;
 const SERVING_SUFFIX_RE = /\s*\(\d+(?:\.\d+)?\s*(?:g|ml)\)\s*$/i;
 const is100 = (s: ServingOption) => /^100\s*(g|ml)$/i.test(s.label.trim());
@@ -256,18 +246,6 @@ export function CustomFoodSheet({
   const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
   const boundFromMiss = !initialFood && Boolean(initialBarcode);
 
-  const numberField = ({ key, label, unit }: Field) => (
-    <NumberField
-      key={key}
-      label={label}
-      unit={unit}
-      value={vals[key]}
-      onChange={(v) => setVal(key, v)}
-      placeholder={key === 'calories' && estCal > 0 ? String(estCal) : undefined}
-      highlighted={scanned.has(key)}
-    />
-  );
-
   return (
     <>
     <BottomSheet
@@ -394,7 +372,7 @@ export function CustomFoodSheet({
             dir="auto"
             value={servingLabel}
             onChange={(e) => setServingLabel(e.target.value)}
-            placeholder="Serving (e.g. 1 bar)"
+            placeholder="Serving name"
             className={inputCls}
           />
           <NumberField label="Serving" unit="g" value={servingGrams} onChange={setServingGrams} />
@@ -412,7 +390,7 @@ export function CustomFoodSheet({
         />
 
         {/* Core macros */}
-        <div className="grid grid-cols-2 gap-2">{CORE_FIELDS.map(numberField)}</div>
+        <MacroFields values={vals} onChange={setVal} kcalHint={estCal} marked={scanned} />
 
         {/* The card of the food popup, with fields: a tap anywhere on a row starts typing */}
         <NutrientSections
