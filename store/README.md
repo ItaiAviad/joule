@@ -45,3 +45,4 @@ Each upload needs a higher version code. `npm run aab` counts the commits, so ma
 - The Play version has no "Fast start": Google allows a service in the background only for a few purposes.
 - A phone with the version from `npm run phone` must uninstall it before the Play version fits, because the keys differ. First More > Backup and export, then restore the file in the Play version.
 - Barcodes from Israel also use the web catalogs of Rami Levy and CHP. These are not official public services. They can change or object; the app then falls back to the other sources.
+- American barcodes use USDA. Without a key of its own the app gets about 10 answers an hour. A free key from fdc.nal.usda.gov/api-key-signup goes into `.env` as `VITE_USDA_API_KEY` before `npm run aab`.
