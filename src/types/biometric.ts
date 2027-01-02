@@ -53,8 +53,8 @@ export interface UserProfile {
   pinnedNavTabs?: NavTabId[];
   /** Show text labels under bottom navigation icons (default true) */
   showNavLabels?: boolean;
-  /** Open groups in the Nutrients sheet (default: the first two) */
-  openNutrientSections?: string[];
+  /** The Nutrients sheet also lists what no food of the day reports (default false) */
+  allNutrients?: boolean;
   /** Max foods under Frequent in Add Food (default APP_CONFIG.defaults.frequentLimit) */
   frequentLimit?: number;
   /** Show exact HH:MM timestamps on logged food items (default false) */
