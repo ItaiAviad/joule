@@ -86,7 +86,7 @@ export function FloatingSelect<T extends string | number>({
                 className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-medium ${
                   active
                     ? 'glass-pill-violet'
-                    : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                    : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white active:bg-white/[0.06]'
                 }`}
               >
                 <span dir="auto" className="tabular text-left break-words">{opt.label}</span>

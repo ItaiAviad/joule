@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptics } from '@/core/haptics';
+import { popOut, sinkIn, sinkOut } from './holdMotion';
 import { pageScroller, pageViewport } from './pageScroller';
 
 const HOLD_MS = 320;
@@ -33,7 +34,7 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
   const options = useRef({ onHold, onDrop, slotOf });
   options.current = { onHold, onDrop, slotOf };
 
-  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const press = useRef<{ timer: number; x: number; y: number; el: Element } | null>(null);
   const live = useRef<{ item: T; x: number; y: number; x0: number; y0: number; moved: boolean; slot: number; cancel: boolean } | null>(null);
   /** Slot that must stay at this height on screen while empty hours appear or disappear around it */
   const anchor = useRef<{ slot: number; top: number } | null>(null);
@@ -43,14 +44,18 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
     listRef.current?.querySelector(`[data-hour-slot="${slot}"]`)?.getBoundingClientRect().top;
 
   const cancelPress = () => {
-    if (press.current) window.clearTimeout(press.current.timer);
+    if (press.current) {
+      window.clearTimeout(press.current.timer);
+      sinkOut(press.current.el);
+    }
     press.current = null;
   };
 
   const onHoldStart = useCallback((item: T, e: React.PointerEvent) => {
     if (!e.isPrimary || live.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
     cancelPress();
-    const { clientX: x, clientY: y } = e;
+    const { clientX: x, clientY: y, currentTarget: el } = e;
+    sinkIn(el, HOLD_MS);
     const timer = window.setTimeout(() => {
       press.current = null;
       const slot = options.current.slotOf(item);
@@ -58,10 +63,11 @@ export function useHoldDrag<T>({ onHold, onDrop, slotOf }: HoldDragOptions<T>) {
       const top = slotTop(slot);
       if (top !== undefined) anchor.current = { slot, top };
       haptics.pick();
+      popOut(el);
       setOverSlot(slot);
       setHeld(item);
     }, HOLD_MS);
-    press.current = { timer, x, y };
+    press.current = { timer, x, y, el };
   }, []);
 
   /** End the gesture. `commit` false puts everything back. */

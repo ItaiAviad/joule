@@ -128,7 +128,7 @@ export function CalendarPanel({
               haptics.tap();
               onSelect(today);
             }}
-            className="rounded-lg bg-accent/20 px-2.5 py-1 text-[0.7rem] font-semibold text-accent-pale hover:bg-accent/30"
+            className="rounded-lg bg-accent/20 px-2.5 py-1 text-[0.7rem] font-semibold text-accent-pale hover:bg-accent/30 active:scale-95"
           >
             Today
           </button>

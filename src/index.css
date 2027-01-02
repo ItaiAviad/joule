@@ -583,13 +583,6 @@ header[data-over] {
   animation: camera-pulse 1.6s ease-in-out infinite;
 }
 
-@keyframes camera-wait {
-  from { opacity: 0; }
-}
-.camera-wait {
-  animation: camera-wait 250ms ease-out 900ms both;
-}
-
 @keyframes camera-scanline {
   0%, 100% { transform: translateY(-22px); opacity: 0.25; }
   50% { transform: translateY(22px); opacity: 0.9; }

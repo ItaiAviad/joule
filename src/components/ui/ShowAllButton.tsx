@@ -10,7 +10,7 @@ export function ShowAllButton({ showAll, onChange }: { showAll: boolean; onChang
         haptics.tap();
         onChange(!showAll);
       }}
-      className={`relative rounded-lg px-2.5 py-1 text-[0.72rem] font-medium before:absolute before:-inset-2 ${
+      className={`relative rounded-lg px-2.5 py-1 text-[0.72rem] font-medium active:scale-95 before:absolute before:-inset-2 ${
         showAll ? 'glass-pill-violet' : 'glass-btn text-zinc-300'
       }`}
     >

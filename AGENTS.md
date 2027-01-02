@@ -57,7 +57,7 @@
 | Heading above a group | `section-label` class |
 | Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"` |
 | Card that opens, key numbers, calculation | `ui/Collapsible`, `ui/StatTile`, `ui/Formula` |
-| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient) |
+| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold |
 | Target of a nutrient | `nutrients/TargetField`, in the nutrient's popup only |
 | Row on the More page | `settings/SettingsRow` |
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |
@@ -94,7 +94,7 @@
 - **Page actions:** go in the `DateHeader` `actions` group beside the month, not in a row on the page.
 - **Toasts:** 1-3 words, no food names or codes ("Logged", "Offline"). Use one only when the screen does not already show the result, or to offer Undo. A tap on the message dismisses it; only the Undo button undoes. Every save, edit and delete of a record shows one with Undo ("Logged", "Updated", "Saved", "Deleted") through `store/logActions.ts` or `store/recordActions.ts`.
 - **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page. Add food opens its own by a hold on Frequent / My Foods.
-- **Camera:** nothing with `backdrop-filter` over a live picture; `hooks/steadyExposure` sets the exposure of the scanner itself (never longer than one picture), so it keeps 30 pictures a second from the first one; readers rest as long as they work.
+- **Camera:** nothing with `backdrop-filter` over a live picture; `hooks/steadyExposure` sets the exposure of every camera screen itself (never longer than one picture), so it keeps 30 pictures a second from the first one; readers rest as long as they work.
 - **Haptics:** only real moments vibrate: `success()` on save/log, `delete()` on removal, `scan()` on a read code, `pick()` on hold, `tick()` on a drag step. `tap()` is silent on purpose.
 - **Undo:** every delete, copy and move offers Undo. Log entries go through `store/logActions.ts`; other records call `showUndo`.
 - **Page scroll:** use `pageScroller()` / `pageViewport()` from `hooks/pageScroller`, never `window` (the desktop web app scrolls inside a phone frame). When layout shifts, change it at once and use `glideFrom` from `hooks/glide`.

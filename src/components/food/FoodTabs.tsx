@@ -1,5 +1,6 @@
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
+import { glideFrom } from '@/hooks/glide';
 import { useLongPress } from '@/hooks/useLongPress';
 import { PANE_GAP, usePaneSwipe } from '@/hooks/usePaneSwipe';
 
@@ -22,6 +23,17 @@ interface FoodTabsProps {
 export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }: FoodTabsProps) {
   const { rootRef, trackRef, pane, target, slideTo } = usePaneSwipe(resetKey);
   const held = useRef(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const listsRef = useRef<HTMLDivElement | null>(null);
+  const panelHeight = useRef(0);
+  const panelOpen = Boolean(panel);
+  // The lists glide below the panel that opens or closes
+  useLayoutEffect(() => {
+    const before = panelHeight.current;
+    panelHeight.current = panelRef.current?.offsetHeight ?? 0;
+    const moved = panelHeight.current - before;
+    if (moved && listsRef.current) glideFrom(listsRef.current, `translate3d(0, ${-moved - Math.sign(moved) * 12}px, 0)`);
+  }, [panelOpen]);
   const press = useLongPress<null>(
     () => undefined,
     () => {
@@ -55,10 +67,14 @@ export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }:
         <Segmented label="Food list" options={tabs} value={target} onChange={slideTo} />
       </div>
 
-      {panel}
+      {panel && (
+        <div ref={panelRef} className="animate-reveal">
+          {panel}
+        </div>
+      )}
 
       {/* Cut at the edges of the sheet. The hidden list keeps its layout (no display: none), so it shows at once. */}
-      <div className="-mx-4 px-4" style={{ overflowX: 'clip' }}>
+      <div ref={listsRef} className="-mx-4 px-4" style={{ overflowX: 'clip' }}>
         <div ref={trackRef} className="relative">
           {tabs.map(({ id, body, place }) => (
             <div

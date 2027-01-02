@@ -133,8 +133,7 @@ export function useCamera({
           return;
         }
         const track = stream.getVideoTracks()[0] ?? null;
-        // Photos and labels need the picture quality more than the speed
-        const steady = track && quality === 'fast' ? steadyExposure(track) : null;
+        const steady = track ? steadyExposure(track, facing, quality) : null;
         steadyRef.current = steady;
         video.srcObject = stream;
         await video.play();
@@ -302,6 +301,9 @@ export function captureFrame(video: HTMLVideoElement | null, zoom: number): HTML
   const frame = document.createElement('canvas');
   frame.width = Math.round(sw);
   frame.height = Math.round(sh);
-  frame.getContext('2d')?.drawImage(video, sx, sy, sw, sh, 0, 0, frame.width, frame.height);
+  const ctx = frame.getContext('2d');
+  // As bright as on the screen
+  if (ctx && video.style.filter) ctx.filter = video.style.filter;
+  ctx?.drawImage(video, sx, sy, sw, sh, 0, 0, frame.width, frame.height);
   return frame;
 }

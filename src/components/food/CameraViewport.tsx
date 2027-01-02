@@ -80,10 +80,18 @@ export function CameraViewport({
         </div>
       )}
 
-      {/* Warm-up placeholder; a camera that opens at once never shows it */}
-      {!live && !failed && (
-        <div className="camera-wait pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5">
-          <div className="camera-pulse flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10">
+      {/* Warm-up placeholder, there from the first moment; it fades as the picture appears */}
+      {!failed && (
+        <div
+          aria-hidden={live}
+          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 ${
+            live ? 'opacity-0 transition-opacity duration-200' : ''
+          }`}
+        >
+          {/* No motion behind a live picture */}
+          <div className={`camera-pulse flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10 ${
+              live ? '[animation-play-state:paused]' : ''
+            }`}>
             <Camera className="h-5 w-5" />
           </div>
           <span className="text-[0.74rem] font-medium tracking-wide text-zinc-400">{idleLabel}</span>

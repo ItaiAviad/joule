@@ -13,14 +13,20 @@ const CALM = 18;
 const TIMES = [100, 200, 300] as const;
 const LONGEST = TIMES[2];
 /** Above this the picture gets grainy, so a longer time comes first */
-const CLEAN_ISO = 500;
+export const CLEAN_ISO = 500;
+/** The same for photos and labels */
+export const FINE_ISO = 160;
 
 /** Gain = exposure time x sensitivity. Short times come first, because they keep moving bars sharp. */
-export function splitGain(gain: number, { isoMin, isoMax, timeMin }: ExposureLimits): { exposureTime: number; iso: number } {
+export function splitGain(
+  gain: number,
+  { isoMin, isoMax, timeMin }: ExposureLimits,
+  cleanIso = CLEAN_ISO
+): { exposureTime: number; iso: number } {
   const exposureTime =
     gain < TIMES[0] * isoMin
       ? Math.max(timeMin, gain / isoMin)
-      : (TIMES.find((t) => gain / t <= CLEAN_ISO) ?? LONGEST);
+      : (TIMES.find((t) => gain / t <= cleanIso) ?? LONGEST);
   return { exposureTime, iso: Math.round(Math.min(isoMax, Math.max(isoMin, gain / exposureTime))) };
 }
 

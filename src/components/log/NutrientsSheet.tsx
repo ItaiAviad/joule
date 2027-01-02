@@ -77,7 +77,7 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
                   <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-300">
                     <span className="truncate">{label}</span>
                     {pinned.includes(key) && (
-                      <Pin aria-label="Pinned" className="h-3 w-3 shrink-0 fill-current text-accent-soft" />
+                      <Pin aria-label="Pinned" className="animate-popover-in h-3 w-3 shrink-0 fill-current text-accent-soft" />
                     )}
                   </span>
                   <span className="tabular shrink-0 text-xs font-semibold text-white">

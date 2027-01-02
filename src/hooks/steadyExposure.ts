@@ -1,5 +1,5 @@
-import { capabilitiesOf } from './openCamera';
-import { nextGain, splitGain, TARGET_LIGHT } from '@/core/exposure';
+import { capabilitiesOf, type Facing, type Quality } from './openCamera';
+import { CLEAN_ISO, FINE_ISO, nextGain, splitGain, TARGET_LIGHT } from '@/core/exposure';
 
 type Exposure = MediaTrackConstraintSet & {
   exposureMode?: 'manual';
@@ -22,7 +22,8 @@ const CHECK_MS = 600;
 const SIDE = 12;
 
 /** The light of the last scan, without and with the flashlight: the next one starts from it */
-const remembered = { off: Number(localStorage.getItem(STORE)) || 120_000, on: 40_000 };
+const lastLight = (key: string) => Number(localStorage.getItem(key)) || 120_000;
+const remembered = { off: lastLight(STORE), on: 40_000, front: lastLight(`${STORE}Front`) };
 
 /**
  * The phone's own exposure gives each picture so much time in a room that only 10 to 25 of them fit
@@ -30,15 +31,18 @@ const remembered = { off: Number(localStorage.getItem(STORE)) || 120_000, on: 40
  * the exposure itself: never longer than one picture, so the preview has one speed from its first
  * moment. Call it before the video plays. Null where the phone does not allow it.
  */
-export function steadyExposure(track: MediaStreamTrack): SteadyExposure | null {
+export function steadyExposure(track: MediaStreamTrack, facing: Facing, quality: Quality): SteadyExposure | null {
   const caps = capabilitiesOf(track);
   const iso = caps.iso;
   const time = caps.exposureTime;
   if (!caps.exposureMode?.includes('manual') || !iso?.max || !time || time.max < 300) return null;
 
   const limits = { isoMin: Math.max(1, iso.min), isoMax: iso.max, timeMin: time.min };
+  // A barcode needs a sharp picture first; a photo needs one without grain
+  const cleanIso = quality === 'fast' ? CLEAN_ISO : FINE_ISO;
+  const dark = facing === 'user' ? 'front' : 'off';
   let torch = false;
-  let gain = remembered.off;
+  let gain = remembered[dark];
   let running = true;
   let failed = false;
   let timer = 0;
@@ -48,7 +52,9 @@ export function steadyExposure(track: MediaStreamTrack): SteadyExposure | null {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   const apply = () => {
-    const set: Exposure = { exposureMode: 'manual', ...splitGain(gain, limits), torch };
+    const set: Exposure = { exposureMode: 'manual', ...splitGain(gain, limits, cleanIso) };
+    // A camera without a flashlight would refuse the whole set
+    if (caps.torch) set.torch = torch;
     return track.applyConstraints({ advanced: [set] }).catch(() => {
       failed = true;
     });
@@ -83,7 +89,7 @@ export function steadyExposure(track: MediaStreamTrack): SteadyExposure | null {
     if (video && video.style.filter !== filter) video.style.filter = filter;
     if (next.gain === gain) return false;
     gain = next.gain;
-    remembered[torch ? 'on' : 'off'] = gain;
+    remembered[torch ? 'on' : dark] = gain;
     await apply();
     return true;
   };
@@ -108,7 +114,7 @@ export function steadyExposure(track: MediaStreamTrack): SteadyExposure | null {
     },
     setTorch: (on) => {
       torch = on;
-      gain = remembered[on ? 'on' : 'off'];
+      gain = remembered[on ? 'on' : dark];
       window.clearTimeout(timer);
       // If the flashlight is all that this phone refuses, the exposure still has its way
       void apply();
@@ -119,7 +125,7 @@ export function steadyExposure(track: MediaStreamTrack): SteadyExposure | null {
       window.clearTimeout(timer);
       if (video) video.style.filter = '';
       try {
-        localStorage.setItem(STORE, String(Math.round(remembered.off)));
+        localStorage.setItem(dark === 'front' ? `${STORE}Front` : STORE, String(Math.round(remembered[dark])));
       } catch {
         // No storage: the next scan starts from the middle
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextGain, splitGain, TARGET_LIGHT } from '@/core/exposure';
+import { FINE_ISO, nextGain, splitGain, TARGET_LIGHT } from '@/core/exposure';
 
 const limits = { isoMin: 50, isoMax: 2500, timeMin: 0.35 };
 
@@ -15,6 +15,10 @@ describe('exposure', () => {
   it('keeps the gain when it splits it', () => {
     const { exposureTime, iso } = splitGain(90_000, limits);
     expect(exposureTime * iso).toBeCloseTo(90_000, -3);
+  });
+  it('takes the longer time first for a photo', () => {
+    expect(splitGain(45_000, limits).exposureTime).toBe(100);
+    expect(splitGain(45_000, limits, FINE_ISO)).toEqual({ exposureTime: 300, iso: 150 });
   });
   it('leaves a good picture alone', () => {
     expect(nextGain(50_000, TARGET_LIGHT + 10, limits)).toEqual({ gain: 50_000, short: false });

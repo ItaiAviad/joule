@@ -1,7 +1,7 @@
 import { native } from '@/native';
 
-type Facing = 'environment' | 'user';
-type Quality = 'fast' | 'sharp';
+export type Facing = 'environment' | 'user';
+export type Quality = 'fast' | 'sharp';
 
 /** `fast` opens sooner and is enough for a barcode; `sharp` is for small print and photos */
 const SIZES = { fast: [1920, 1080], sharp: [2560, 1440] } as const;
