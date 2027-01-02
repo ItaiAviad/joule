@@ -306,7 +306,7 @@ export function BottomNav({
   };
 
   return (
-    <nav className="pointer-events-none fixed right-0 bottom-0 left-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <nav className="pointer-events-none fixed right-0 bottom-0 left-0 z-40 px-3 pb-[calc(0.75rem+var(--safe-bottom))]">
       <div className="relative mx-auto max-w-2xl">
         {/* Floating direct-edit tray anchored above the dock (zero dock reflow) */}
         {editing && (

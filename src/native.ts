@@ -5,6 +5,8 @@ interface JouleAndroid {
   consumePendingShortcut?: () => string | null;
   showKeyboard?: () => void;
   hideKeyboard?: () => void;
+  /** Height of the system bar that lies over the bottom of the page, in CSS pixels */
+  safeBottom?: () => number;
   /** Keeps the app in memory, so shortcuts open at once */
   fastStart?: () => boolean;
   setFastStart?: (on: boolean) => void;
@@ -17,8 +19,20 @@ interface JouleAndroid {
 export const native = (): JouleAndroid | undefined =>
   (window as Window & { JouleAndroid?: JouleAndroid }).JouleAndroid;
 
+let safe = 0;
+/** What the page keeps free for the system bar at the bottom. Its background still shows there. */
+export const safeBottom = (): number => safe;
+const setSafeBottom = (px: number) => {
+  safe = px;
+  document.documentElement.style.setProperty('--safe-bottom', `${px}px`);
+};
+
+/** Measured from the top of the system bar, not from the screen edge */
 let inset = 0;
 if (typeof window !== 'undefined') {
+  const px = native()?.safeBottom?.();
+  if (px !== undefined) setSafeBottom(px);
+  window.addEventListener('joule-safe-bottom', (e) => setSafeBottom((e as CustomEvent<number>).detail));
   window.addEventListener('joule-keyboard', (e) => {
     inset = (e as CustomEvent<number>).detail ?? 0;
   });

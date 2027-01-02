@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { haptics } from '@/core/haptics';
 import { flingExit, smoothVelocity } from '@/core/motion';
-import { closeKeyboard, keyboardInset } from '@/native';
+import { closeKeyboard, keyboardInset, safeBottom } from '@/native';
 import { glideFrom, keyboardRoomUsed } from '@/hooks/glide';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { renderMiddotText } from './MiddotText';
@@ -173,7 +173,7 @@ export function BottomSheet({
       const restTop = window.innerHeight - sheetEl.offsetHeight + (expandedRef.current ? 0 : getRestOffset());
       const stillToMove = sheetEl.getBoundingClientRect().top - restTop;
       const bottom = active.getBoundingClientRect().bottom - stillToMove;
-      const visibleBottom = window.innerHeight - px - (footerBelowKeyboard ? 0 : (footerRef.current?.offsetHeight ?? 0)) - 24;
+      const visibleBottom = window.innerHeight - safeBottom() - px - (footerBelowKeyboard ? 0 : (footerRef.current?.offsetHeight ?? 0)) - 24;
       if (bottom > visibleBottom) scrollEl.scrollBy({ top: bottom - visibleBottom, behavior: 'smooth' });
     };
 
@@ -601,9 +601,9 @@ export function BottomSheet({
           backgroundImage:
             'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 120px)',
         }}
-        className={`relative z-10 flex max-h-full w-full max-w-lg flex-col bg-[#222738] pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
+        className={`relative z-10 flex max-h-full w-full max-w-lg flex-col bg-[#222738] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
           expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'
-        } ${heightCls}`}
+        } ${footer || fill ? 'pb-[var(--safe-bottom)]' : ''} ${heightCls}`}
       >
         {/* Sticky swipe handle + header zone */}
         <div
@@ -665,8 +665,8 @@ export function BottomSheet({
               : footer
               ? 'calc(1rem + var(--sheet-kb-pad, 0px))'
               : expandable && !expanded
-                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))`
-                : 'calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--sheet-kb-pad, 0px))',
+                ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + var(--safe-bottom) + var(--sheet-kb-pad, 0px))`
+                : 'calc(1.5rem + var(--safe-bottom) + var(--sheet-kb-pad, 0px))',
           }}
           className={`no-scrollbar min-h-0 flex-1 px-4 pt-1 ${fill ? 'overflow-hidden' : 'overflow-y-auto'}`}
         >
@@ -687,7 +687,7 @@ export function BottomSheet({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
             }}
-            className="relative z-20 shrink-0 border-t border-white/[0.08] bg-[#222738] px-4 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
+            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[var(--safe-bottom)] after:bg-[#222738] bg-[#222738] px-4 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
           >
             {footer}
           </div>

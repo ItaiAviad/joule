@@ -9,7 +9,7 @@ export function BottomDock({ children }: { children: ReactNode }) {
   }, []);
 
   return createPortal(
-    <div className="animate-popover-in fixed right-0 bottom-0 left-0 z-[45] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="animate-popover-in fixed right-0 bottom-0 left-0 z-[45] px-3 pb-[calc(0.75rem+var(--safe-bottom))]">
       {children}
     </div>,
     document.getElementById('joule-portal-root') ?? document.body

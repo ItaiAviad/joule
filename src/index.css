@@ -22,6 +22,8 @@
   }
 
   html {
+    /* Height of the system bar below the page; the Android app sets its own number */
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
     font-size: 18px;
   }
 

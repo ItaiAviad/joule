@@ -42,7 +42,7 @@ export function Toast() {
       ref={rootRef}
       // A tap must not take the focus from a field, which would close the keyboard
       onMouseDown={(e) => e.preventDefault()}
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-[80] grid justify-items-center transition-transform duration-150 ease-out"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+var(--safe-bottom))] z-[80] grid justify-items-center transition-transform duration-150 ease-out"
       style={{ transform: lift(keyboardInset()) }}
     >
       {shown.map(({ id, message, action, leaving }) => (

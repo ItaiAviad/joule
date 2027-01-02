@@ -445,7 +445,7 @@ export function App() {
         <main
           ref={mainRef}
           // `overflow-clip`: a longer page waiting beside this one must not make this one scroll further
-          className="relative mx-auto w-full max-w-2xl flex-1 overflow-clip px-3.5 pt-3.5 pb-28"
+          className="relative mx-auto w-full max-w-2xl flex-1 overflow-clip px-3.5 pt-3.5 pb-[calc(7rem+var(--safe-bottom))]"
         >
           <div ref={trackRef} className="relative will-change-transform">
             {/* One element per page for the whole session: a page keeps its state wherever it lies */}
