@@ -26,11 +26,21 @@ Every food source implements `FoodProvider`:
 - **Weekly rate:** shown in the Weight card only when its standard error is below 0.3 kg.
 
 ## 5. Barcode Lookup Chain (`src/providers/registry.ts`)
-`lookupBarcodeUnified` returns a typed result (`found | incomplete | not_found | offline | invalid`) and resolves in order:
-1. **Local foods database** — custom foods > cached lookups / bundled seed, compared by normalized GTIN (`core/barcode.ts`), so UPC-A and EAN-13 forms of one code always match. Zero network.
-2. **Open Food Facts** — tolerant mapping of partial community entries (any-language names, kJ-only energy, per-serving-only values, salt without sodium). Entries with a name but no nutrition are `incomplete`, never a 0 kcal hit.
-3. **Israeli retail catalog** — the Android app calls it directly over native HTTP. Browsers cannot (no CORS), so the web app needs the optional Cloudflare Worker in `worker/`. Both use the parser in `src/core/ramiLevy.ts`.
-4. **USDA branded** — for non-Israeli codes.
+`lookupBarcodeUnified` returns a typed result (`found | incomplete | not_found | offline | invalid`):
+1. **Foods on the phone** — custom foods > cached lookups / bundled seed > the log, compared by normalized GTIN (`core/barcode.ts`), so UPC-A and EAN-13 forms of one code always match. No request; the user's own food always wins.
+2. **All suitable sources at once** (`providers/barcodeLookup.ts`), one request each:
+   - **Open Food Facts**, every code. Tolerant of partial entries (any-language names, kJ only, per serving only, salt without sodium). The search index answers when the product request is slow or blocked.
+   - **Israeli retail catalog**, every code. The Android app calls it over native HTTP. Browsers cannot (no CORS), so the web app needs the optional Cloudflare Worker in `worker/`. Both use the parser in `src/core/ramiLevy.ts`; a change there reaches the web app when the worker is deployed.
+   - **USDA branded**, only for codes of the US and Canada: it knows no others, and `DEMO_KEY` gives about 10 requests an hour. Its codes have 11 to 14 digits and the search compares texts, so all forms go in one query.
+3. **Repair of a wrong digit** (`core/barcodeRepair.ts`) when nobody knows the code.
+
+**Time** (`core/lookupRace.ts`): a credible answer waits at most 300 ms for the other fast sources and never for USDA; a doubtful or incomplete one waits up to 2 s for something better.
+
+**One product from several answers** (`core/combineProducts.ts`):
+- Each source is scored by its own numbers (`core/foodCredibility.ts`): energy against the macros, sums, parts larger than the whole. Score × trust in the source (Israeli label data 1, USDA 0.9, Open Food Facts 0.8) + agreement with the others picks the base.
+- Only sources that agree with the base fill its gaps, so dry and cooked pasta never mix.
+- `core/profileRepair.ts` changes a value only when exactly one usual mistake explains it: kJ as kcal, a lost decimal point, macros of one serving beside the energy of 100 g, sodium in the wrong unit. Otherwise the value stays and the result is `doubtful`, or an impossible detail is left out.
+- What is still missing is worked out only from the energy: one macro, zeros when no energy is left (oil), or the energy from three macros. Such a value is `doubtful` ("Check values") unless the energy confirms it. Nothing comes from similar products.
 
 Every remote hit is written to the local foods database (`cacheFood`), so a product costs at most one network round-trip per device. Definitive misses are remembered for a few minutes and concurrent lookups of one code share a single request chain. A miss opens the New Food form bound to that barcode, where the label scanner can pre-fill it.
 
