@@ -23,6 +23,7 @@ let offProducts: Record<string, ReturnType<typeof off>>;
 let retail: Record<string, number>;
 let names: Record<string, string>;
 let offStatus: number;
+let usda: { gtinUpc: string; [key: string]: unknown }[];
 const requests: string[] = [];
 
 beforeEach(() => {
@@ -30,11 +31,16 @@ beforeEach(() => {
   retail = {};
   names = {};
   offStatus = 200;
+  usda = [];
   requests.length = 0;
   vi.stubGlobal('fetch', async (input: string) => {
     const url = decodeURIComponent(input);
     requests.push(url);
-    if (url.includes('nal.usda.gov')) return Response.json({ foods: [] });
+    if (url.includes('nal.usda.gov')) {
+      // The search compares codes as texts
+      const forms = /gtinUpc:\(([^)]*)\)/.exec(url)![1]!.split(' OR ');
+      return Response.json({ foods: usda.filter((f) => forms.includes(f.gtinUpc)) });
+    }
     if (url.includes('search.openfoodfacts')) {
       const codes = /code:\(([^)]*)\)/.exec(url)![1]!.split(' OR ');
       return Response.json({ hits: codes.flatMap((c) => offProducts[c] ?? []) });
@@ -98,6 +104,24 @@ describe('barcode lookup', () => {
     expect(r).toMatchObject({ status: 'found', via: 'il-proxy', barcode: '7290000000039' });
     expect(r.food).toMatchObject({ name: 'Cottage cheese', nameHe: "קוטג' תנובה", per100g: { calories: 95 } });
     expect(r.doubtful).toBeUndefined();
+  });
+
+  it('finds an American product in USDA, whichever way the code is written', async () => {
+    const nutrients = [[1008, 536], [1003, 7.14], [1005, 53.6], [1004, 32.1], [1110, 40]];
+    usda = [
+      {
+        gtinUpc: '00084114903167', fdcId: 7, description: 'Jalapeno chips', servingSize: 28, servingSizeUnit: 'GRM',
+        foodNutrients: nutrients.map(([nutrientId, value]) => ({ nutrientId, value })),
+      },
+    ];
+    const r = await lookupBarcodeUnified('084114903167', EMPTY);
+    expect(r).toMatchObject({ status: 'found', via: 'usda', food: { id: 'usda:7', per100g: { calories: 536, vitaminD: 1 } } });
+    expect(r.food?.servings[0]).toMatchObject({ grams: 28, label: '1 serving (28g)' });
+  });
+
+  it('asks USDA for American codes only', async () => {
+    for (const code of ['7290000000091', '4008400402222', '80177173']) await lookupBarcodeUnified(code, EMPTY);
+    expect(requests.some((url) => url.includes('usda'))).toBe(false);
   });
 
   it('uses the search index when Open Food Facts limits the requests', async () => {

@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { barcodeKey, cleanBarcode } from '@/core/barcode';
+import { barcodeKey, cleanBarcode, expandUpcE } from '@/core/barcode';
 import { hasNutrition } from '@/core/foodDb';
 import { estimateCaloriesFromMacros } from '@/core/nutrition';
 import type { RetailProduct } from '@/core/retailProduct';
@@ -134,28 +134,48 @@ export const usdaProvider: FoodProvider = {
   },
 };
 
-/** Branded-food GTIN lookup: a second opinion for US and world barcodes. */
+/** "GRM" and "MLT" are the unit codes of trade data */
+const UNIT: Record<string, string> = { grm: 'g', mlt: 'ml' };
+
+/**
+ * Branded-food GTIN lookup for codes of the US and Canada. The records hold the code with 11 to 14
+ * digits and the search compares texts, so every written form is asked in the one request.
+ */
 export async function lookupUsdaProduct(barcode: string, signal?: AbortSignal): Promise<RetailProduct | null> {
-  const key = barcodeKey(barcode);
+  const code = cleanBarcode(barcode);
+  const key = barcodeKey(expandUpcE(code) ?? code);
+  const digits = key.replace(/^0+/, '');
+  const forms = [...new Set([digits, ...[12, 13, 14].map((length) => digits.padStart(length, '0'))])];
   const data = await fetchJson<{ foods?: UsdaFood[] }>(
     `${USDA_SEARCH_URL}?api_key=${usdaKey()}&query=${encodeURIComponent(
-      cleanBarcode(barcode)
+      `gtinUpc:(${forms.join(' OR ')})`
     )}&pageSize=5&dataType=Branded`,
     { signal, timeoutMs: APP_CONFIG.api.lookupTimeoutMs }
   );
   const hit = (data?.foods ?? []).find((f) => barcodeKey(f.gtinUpc) === key);
   const food = hit ? mapUsdaFood(hit) : null;
-  if (!food || !hasNutrition(food.per100g)) return null;
-  const serving = food.servings.find((s) => s.id === 'serving');
+  if (!hit || !food || !hasNutrition(food.per100g)) return null;
+  const n = hit.foodNutrients;
+  const unit = (hit.servingSizeUnit ?? 'g').toLowerCase();
+  const grams = food.servings.find((s) => s.id === 'serving')?.grams;
+  const vitaminDUnits = getNutrientOpt(n, [1110]);
   return {
-    barcode: cleanBarcode(barcode),
+    barcode: code,
     name: food.name,
     brand: food.brand,
-    // A missing fiber value is 0 in a food record; here it must stay open for other sources
-    per100g: { ...food.per100g, fiber: food.per100g.fiber || undefined },
-    servingGrams: serving?.grams,
-    servingLabel: serving?.label,
+    per100g: {
+      ...food.per100g,
+      // A missing value is 0 in a food record; here it must stay open for other sources
+      calories: getNutrientOpt(n, [1008, 2047, 2048]) || food.per100g.calories, // labels round 4 kcal to 0
+      protein: getNutrientOpt(n, [1003]),
+      carbs: getNutrientOpt(n, [1005, 1050]),
+      fat: getNutrientOpt(n, [1004, 1085]),
+      fiber: getNutrientOpt(n, [1079]),
+      vitaminD: food.per100g.vitaminD ?? (vitaminDUnits === undefined ? undefined : vitaminDUnits / 40),
+    },
+    servingGrams: grams,
+    servingLabel: grams ? `1 serving (${grams}${UNIT[unit] ?? unit})` : undefined,
     source: 'usda',
-    sourceId: String(hit?.fdcId ?? key),
+    sourceId: String(hit.fdcId ?? key),
   };
 }

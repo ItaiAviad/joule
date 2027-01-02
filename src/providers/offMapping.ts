@@ -92,6 +92,8 @@ export function offToProduct(p: OffProduct): RetailProduct | null {
     sugar: per100('sugars'),
     addedSugar: per100('added-sugars'),
     saturatedFat: per100('saturated-fat'),
+    monounsaturatedFat: per100('monounsaturated-fat'),
+    polyunsaturatedFat: per100('polyunsaturated-fat'),
     transFat: per100('trans-fat'),
     alcohol: scaled('alcohol', 0.789), // listed in % of volume
     cholesterol: scaled('cholesterol', 1000),
@@ -99,6 +101,13 @@ export function offToProduct(p: OffProduct): RetailProduct | null {
     potassium: scaled('potassium', 1000),
     calcium: scaled('calcium', 1000),
     iron: scaled('iron', 1000),
+    magnesium: scaled('magnesium', 1000),
+    zinc: scaled('zinc', 1000),
+    vitaminC: scaled('vitamin-c', 1000),
+    vitaminA: scaled('vitamin-a', 1e6),
+    vitaminD: scaled('vitamin-d', 1e6),
+    vitaminB12: scaled('vitamin-b12', 1e6),
+    folate: scaled('vitamin-b9', 1e6) ?? scaled('folates', 1e6),
     caffeine: scaled('caffeine', 1000),
   };
   const per100g = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
@@ -113,6 +122,7 @@ export function offToProduct(p: OffProduct): RetailProduct | null {
     nameHe: nameHe || undefined,
     brand,
     per100g,
+    polyols: per100('polyols'),
     servingGrams: usesServing ? servingQty : undefined,
     servingLabel: usesServing ? `1 serving (${servingText || `${servingQty}g`})` : undefined,
     source: 'off',

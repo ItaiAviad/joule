@@ -1,4 +1,4 @@
-import { barcodeKey, hasValidCheckDigit } from '@/core/barcode';
+import { barcodeKey, hasValidCheckDigit, isUpcCode } from '@/core/barcode';
 import { repairBarcode } from '@/core/barcodeRepair';
 import { combineProducts, type CombinedProduct } from '@/core/combineProducts';
 import { GRACE_MS, raceProducts, type RaceResult } from '@/core/lookupRace';
@@ -96,7 +96,8 @@ export async function lookupRemote(code: string, signal?: AbortSignal): Promise<
     const early = wrong ? findRepaired(repairs, controller.signal) : null;
 
     const tasks = askSources(code, controller.signal);
-    const slow = code.startsWith('729') ? [] : [lookupUsdaProduct(code, controller.signal)];
+    // It knows products of North America only, and a free key gives few requests
+    const slow = isUpcCode(code) ? [lookupUsdaProduct(code, controller.signal)] : [];
     const asked = raceProducts(tasks, slow);
     // A wrong code rarely exists: once its repair is found, it gets only a moment more
     const nobody: RaceResult = { best: null, failed: 0 };
