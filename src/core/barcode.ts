@@ -71,30 +71,6 @@ export function sameBarcode(a: string | undefined | null, b: string | undefined 
 }
 
 /**
- * Codes worth sending to a remote database, most likely first.
- * Covers the scanned form, the GTIN-13 form, the UPC-A form and UPC-E expansion.
- */
-export function barcodeVariants(raw: string): string[] {
-  const digits = cleanBarcode(raw);
-  if (!digits) return [];
-  const out: string[] = [];
-  const add = (c: string | null | undefined) => {
-    if (c && !out.includes(c)) out.push(c);
-  };
-  add(digits);
-  if (digits.length === 8) {
-    const upcA = expandUpcE(digits);
-    add(upcA);
-    if (upcA) add(`0${upcA}`);
-  } else {
-    const key = barcodeKey(digits);
-    add(key);
-    if (key.startsWith('0')) add(key.slice(1));
-  }
-  return out;
-}
-
-/**
  * Whether a camera read is trustworthy enough to act on immediately.
  * Retail codes carry a check digit, so a failed checksum is a misread.
  * Other lengths (Code 128 in-store labels) have nothing to verify.

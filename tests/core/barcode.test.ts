@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   barcodeKey,
-  barcodeVariants,
   cleanBarcode,
   expandUpcE,
   hasValidCheckDigit,
@@ -40,14 +39,6 @@ describe('barcode normalization', () => {
   it('expands zero-suppressed UPC-E to UPC-A', () => {
     expect(expandUpcE('04252614')).toBe('042100005264');
     expect(expandUpcE('96385074')).toBeNull();
-  });
-
-  it('lists query variants, scanned form first', () => {
-    expect(barcodeVariants('036000291452')).toEqual(['036000291452', '0036000291452']);
-    expect(barcodeVariants('0036000291452')).toEqual(['0036000291452', '036000291452']);
-    expect(barcodeVariants('7290004127329')).toEqual(['7290004127329']);
-    expect(barcodeVariants('04252614')).toEqual(['04252614', '042100005264', '0042100005264']);
-    expect(barcodeVariants('abc')).toEqual([]);
   });
 
   it('rejects camera misreads with a bad checksum', () => {

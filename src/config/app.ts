@@ -1,17 +1,11 @@
 import { version } from '../../package.json';
 export const APP_CONFIG = {
   name: 'Joule',
-  tagline: 'Precision nutrition & TDEE',
   version,
   privacyUrl: 'https://github.com/ItaiAviad/joule/blob/main/PRIVACY.md',
   exportSchemaVersion: 1,
 
   theme: {
-    bg: '#181C27',
-    surface: '#272D3F',
-    surfaceElevated: '#32394F',
-    border: 'rgba(255, 255, 255, 0.11)',
-    borderStrong: 'rgba(255, 255, 255, 0.2)',
     accents: {
       calories: '#5EA2FF',    // Clear blue; macros follow the MacroFactor-style red / green / yellow scheme
       protein: '#FF7D6E',     // Warm coral red
@@ -20,14 +14,7 @@ export const APP_CONFIG = {
       fiber: '#B27CFF',       // Vibrant orchid-violet
       expenditure: '#FB7299', // Rose: energy out, distinct from calories eaten
       weightTrend: '#9F8AE8', // The accent: the trend line is the app's own number
-      weightScale: '#94A3B8', // Crisp slate scale dots
     },
-  },
-
-  motion: {
-    sheetSpring: { type: 'spring' as const, stiffness: 620, damping: 42, mass: 0.55 },
-    rowSpring: { type: 'spring' as const, stiffness: 650, damping: 44, mass: 0.5 },
-    tabTransition: { duration: 0.08, ease: 'easeOut' as const },
   },
 
   defaults: {
@@ -38,10 +25,7 @@ export const APP_CONFIG = {
       fat: 70,
       fiber: 30,
     },
-    gramPresets: [25, 50, 100, 150, 200, 250],
-    servingPresets: [0.5, 1, 1.5, 2, 3],
     ewmaAlpha: 0.1,
-    kcalPerKgBodyweight: 7700,
     tefPercent: 0.1,
     /** Max cached remote foods kept locally (barcode-bound and logged foods never count against it) */
     cachedFoodsCap: 400,
@@ -65,13 +49,5 @@ export const APP_CONFIG = {
     /** Per-request network budget so a slow provider never stalls a scan or search */
     lookupTimeoutMs: 6000,
     searchTimeoutMs: 5000,
-  },
-
-  features: {
-    cloudSync: false,
-    accounts: false,
-    coachMode: false,
-    barcodeScanner: true,
-    markdownExport: true,
   },
 } as const;

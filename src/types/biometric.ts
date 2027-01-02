@@ -44,10 +44,6 @@ export interface UserProfile {
   useManualTdeeKcal?: boolean;
   /** Thermic Effect of Food percentage (default 0.10 = 10%) */
   tefPercent: number;
-  /** User's global fallback gram presets */
-  customGramPresets?: number[];
-  /** Per-food custom gram presets (foodId -> grams[]) */
-  foodGramPresets?: Record<string, number[]>;
   /** First day of week in calendar strip (0 = Sun .. 6 = Sat, default 0) */
   weekStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** Nutrients on the line under the macros on the Log, in order (default DEFAULT_LOG_PINS) */

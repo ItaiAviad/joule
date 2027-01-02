@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildMacroPreset,
   computeFormulaTdee,
   computeSmartTdee,
   computeWeightTrend,
@@ -49,14 +48,6 @@ describe('TDEE & weight trend engine', () => {
     expect(katch?.formulaUsed).toBe('katch');
     expect(katch?.leanBodyMassKg).toBe(68);
     expect(katch?.bmr).toBe(1839);
-  });
-
-  it('builds optional macro presets cleanly', () => {
-    const preset = buildMacroPreset({ tdeeKcal: 2600, weightKg: 80, calorieDelta: -500 });
-    expect(preset.calories).toBe(2100);
-    expect(preset.protein).toBe(160);
-    expect(preset.fat).toBe(63);
-    expect(preset.carbs).toBeGreaterThan(180);
   });
 
   it('computes Smart TDEE with steps/workouts and reverse-decomposes into BMR/NEAT/EAT/TEF', () => {

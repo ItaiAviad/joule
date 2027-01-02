@@ -17,10 +17,6 @@ export const MEASUREMENT_UNITS: MeasurementUnit[] = [
   { id: 'cup', label: 'cup', gramsPerUnit: 240, presets: [0.25, 0.5, 0.75, 1, 1.5, 2] },
 ];
 
-export const UNIT_BY_ID: Record<MeasurementUnitId, MeasurementUnit> = Object.fromEntries(
-  MEASUREMENT_UNITS.map((u) => [u.id, u])
-) as Record<MeasurementUnitId, MeasurementUnit>;
-
 /** Convert any supported unit amount to grams */
 export function toGrams(amount: number, gramsPerUnit: number): number {
   return Math.max(0, amount * gramsPerUnit);

@@ -10,7 +10,7 @@ import type {
   UserProfile,
   WeightEntry,
 } from '@/types/biometric';
-import type { DailyTargets, FoodLogEntry } from '@/types/nutrition';
+import type { FoodLogEntry } from '@/types/nutrition';
 
 const STEPS_BY_LEGACY_PRESET: Record<Exclude<ActivityPreset, 'custom'>, number> = {
   sedentary: 4000,
@@ -379,24 +379,4 @@ export function computeSmartTdee(
     breakdown: { ...formula, bmr, neat: tdee - tef - bmr - eat, eat, tef, total: tdee },
     adaptive,
   };
-}
-
-/**
- * Optional, non-intrusive 1-tap macro preset generator.
- */
-export function buildMacroPreset(params: {
-  tdeeKcal: number;
-  weightKg: number;
-  calorieDelta: number;
-  proteinPerKg?: number;
-  fatShare?: number;
-}): DailyTargets {
-  const calories = Math.max(1200, Math.round(params.tdeeKcal + params.calorieDelta));
-  const protein = Math.round(params.weightKg * (params.proteinPerKg ?? 2.0));
-  const fat = Math.round((calories * (params.fatShare ?? 0.27)) / 9);
-  const remainingKcal = Math.max(0, calories - protein * 4 - fat * 9);
-  const carbs = Math.round(remainingKcal / 4);
-  const fiber = Math.max(20, Math.round((calories / 1000) * 14));
-
-  return { calories, protein, carbs, fat, fiber };
 }

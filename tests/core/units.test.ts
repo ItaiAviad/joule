@@ -7,16 +7,18 @@ import {
   fromKg,
   toGrams,
   toKg,
-  UNIT_BY_ID,
+  MEASUREMENT_UNITS,
 } from '@/core/units';
+
+const gramsPer = (id: string) => MEASUREMENT_UNITS.find((u) => u.id === id)!.gramsPerUnit;
 
 describe('unit conversions', () => {
   it('converts oz, lb, tbsp, and cups accurately to and from grams', () => {
-    expect(Math.round(toGrams(4, UNIT_BY_ID.oz.gramsPerUnit))).toBe(113);
-    expect(fromGrams(100, UNIT_BY_ID.oz.gramsPerUnit)).toBeCloseTo(3.53, 2);
-    expect(toGrams(2, UNIT_BY_ID.tbsp.gramsPerUnit)).toBe(30);
-    expect(fromGrams(240, UNIT_BY_ID.cup.gramsPerUnit)).toBe(1);
-    expect(Math.round(toGrams(1, UNIT_BY_ID.lb.gramsPerUnit))).toBe(454);
+    expect(Math.round(toGrams(4, gramsPer('oz')))).toBe(113);
+    expect(fromGrams(100, gramsPer('oz'))).toBeCloseTo(3.53, 2);
+    expect(toGrams(2, gramsPer('tbsp'))).toBe(30);
+    expect(fromGrams(240, gramsPer('cup'))).toBe(1);
+    expect(Math.round(toGrams(1, gramsPer('lb')))).toBe(454);
   });
 
   it('converts body weight and height between metric and imperial accurately', () => {
