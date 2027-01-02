@@ -19,12 +19,14 @@ export function addDays(dateKey: string, delta: number): string {
   return toDateKey(d);
 }
 
-/** Number of calendar days between two YYYY-MM-DD keys (b - a) */
-export function diffDays(a: string, b: string): number {
-  const da = fromDateKey(a).getTime();
-  const db = fromDateKey(b).getTime();
-  return Math.round((db - da) / 86_400_000);
+/** Days since 1970. A local `Date` costs far more, and the food ranking asks for every logged food. */
+function dayNumber(dateKey: string): number {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return Date.UTC(y ?? 2026, (m ?? 1) - 1, d ?? 1) / 86_400_000;
 }
+
+/** Number of calendar days between two YYYY-MM-DD keys (b - a) */
+export const diffDays = (a: string, b: string): number => dayNumber(b) - dayNumber(a);
 
 /** Friendly short date label like "Today", "Yesterday", or "Tue, Dec 30" */
 export function formatDateLabel(dateKey: string, todayKey: string = toDateKey()): string {

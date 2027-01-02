@@ -63,27 +63,34 @@ export function rankPredictedFoods(
   const decayRate = Math.LN2 / Math.max(1, halfLifeDays);
   const scores = new Map<string, { score: number; lastEntry: FoodLogEntry }>();
 
-  const sorted = [...foodLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-  const closeness = (hour: number) => {
-    const distance = circularHourDistance(hour, targetHour);
-    return Math.exp(-(distance * distance) / (2 * HOUR_SIGMA * HOUR_SIGMA));
-  };
+  // Once per day, not once per food: after two years of logs this runs for ten thousand of them
   const targetWeekday = weekday(targetDate);
+  const ages = new Map<string, number>();
+  const ageOf = (date: string) => {
+    let age = ages.get(date);
+    if (age === undefined) ages.set(date, (age = Math.max(0, diffDays(date, todayKey))));
+    return age;
+  };
   const sameWeekday = new Map<string, boolean>();
   const onSameWeekday = (date: string) => {
     let same = sameWeekday.get(date);
     if (same === undefined) sameWeekday.set(date, (same = weekday(date) === targetWeekday));
     return same;
   };
+  const sorted = foodLogs
+    .filter((l) => l.source !== 'quick' && ageOf(l.date) <= maxAgeDays)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+
+  const closeness = (hour: number) => {
+    const distance = circularHourDistance(hour, targetHour);
+    return Math.exp(-(distance * distance) / (2 * HOUR_SIGMA * HOUR_SIGMA));
+  };
   const likeDays = new Set(
     useTimeOfDay
-      ? foodLogs
+      ? sorted
           .filter(
             (l) =>
-              l.source !== 'quick' &&
               l.date !== targetDate &&
-              diffDays(l.date, todayKey) <= maxAgeDays &&
               circularHourDistance(l.hour, targetHour) <= HOUR_SIGMA &&
               onSameWeekday(l.date)
           )
@@ -94,10 +101,7 @@ export function rankPredictedFoods(
   const sureness = likeDays < WEEKDAY_MIN ? 0 : Math.min(1, likeDays / WEEKDAY_SURE);
 
   for (const log of sorted) {
-    if (log.source === 'quick') continue;
-    const ageDays = Math.max(0, diffDays(log.date, todayKey));
-    if (ageDays > maxAgeDays) continue;
-
+    const ageDays = ageOf(log.date);
     // Exponential recency weight: today = 1.0, 7d ago = 0.5, 14d ago = 0.25...
     const recencyWeight = Math.exp(-decayRate * ageDays);
 
