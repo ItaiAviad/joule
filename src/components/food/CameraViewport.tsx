@@ -88,10 +88,12 @@ export function CameraViewport({
             live ? 'opacity-0 transition-opacity duration-200' : ''
           }`}
         >
-          {/* No motion behind a live picture */}
-          <div className={`camera-pulse flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10 ${
-              live ? '[animation-play-state:paused]' : ''
-            }`}>
+          {/* Moves only while the camera starts: a hidden animation would keep the phone busy all day */}
+          <div
+            className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10 ${
+              camera.status === 'starting' ? 'camera-pulse' : ''
+            }`}
+          >
             <Camera className="h-5 w-5" />
           </div>
           <span className="text-[0.74rem] font-medium tracking-wide text-zinc-400">{idleLabel}</span>
