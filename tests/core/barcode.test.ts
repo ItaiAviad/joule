@@ -6,6 +6,7 @@ import {
   expandUpcE,
   hasValidCheckDigit,
   isPlausibleScan,
+  isUpcCode,
   sameBarcode,
 } from '@/core/barcode';
 
@@ -21,6 +22,11 @@ describe('barcode normalization', () => {
     expect(hasValidCheckDigit('036000291452')).toBe(true); // UPC-A
     expect(hasValidCheckDigit('96385074')).toBe(true); // EAN-8
     expect(hasValidCheckDigit('12345')).toBe(false);
+  });
+
+  it('tells American codes from others, also an EAN-8', () => {
+    for (const code of ['036000291452', '0036000291452', '04252614']) expect(isUpcCode(code)).toBe(true);
+    for (const code of ['7290004127329', '4008400402222', '80177173', '']) expect(isUpcCode(code)).toBe(false);
   });
 
   it('treats UPC-A and its EAN-13 form as the same product', () => {

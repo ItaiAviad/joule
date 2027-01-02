@@ -1,6 +1,8 @@
 /** Puts the answers of several sources for one barcode together into the most credible product. */
 import type { NutrientProfile } from '../types/nutrition';
+import { isUpcCode } from './barcode';
 import { assessProfile, profilesAgree, type Assessment } from './foodCredibility';
+import { dropImpossible, type Profile, type ProfileHints } from './profileRepair';
 import type { RetailProduct } from './retailProduct';
 
 /**
@@ -33,6 +35,13 @@ interface Candidate extends Assessment {
   from: RetailProduct;
   rank: number;
 }
+
+const hintsOf = (p: RetailProduct): ProfileHints => ({
+  servingGrams: p.servingGrams,
+  polyols: p.polyols,
+  // The Israeli supermarkets show the local label of an American product
+  fiberInCarbs: isUpcCode(p.barcode) && (p.source === 'off' || p.source === 'usda'),
+});
 
 const HEBREW = /[\u0590-\u05FF]/;
 const LATIN = /[a-z]/i;
@@ -87,8 +96,8 @@ export function combineProducts(products: RetailProduct[]): CombinedProduct | nu
   // Two answers of one source are one opinion: the later one counts
   const bySource = new Map(products.map((p) => [p.source ?? p, p]));
   const candidates: Candidate[] = [...bySource.values()].map((from) => {
-    const a = assessProfile(from.per100g);
-    return { ...a, from, rank: a.score * weightOf(from) };
+    const a = assessProfile(from.per100g, hintsOf(from));
+    return { ...a, from, listed: dropImpossible(a.listed), rank: a.score * weightOf(from) };
   });
   const agreeing = (c: Candidate) =>
     candidates.filter((o) => o !== c && o.score >= 0.5 && profilesAgree(c.per100g, o.per100g));
@@ -100,19 +109,22 @@ export function combineProducts(products: RetailProduct[]): CombinedProduct | nu
   const base = ordered[0]!;
   const friends = agreeing(base).sort((a, b) => b.rank - a.rank);
 
-  const per100g: Partial<NutrientProfile> = { ...base.per100g };
+  const per100g: Profile = { ...base.listed };
   for (const friend of friends) {
-    for (const [key, value] of Object.entries(friend.per100g) as [keyof NutrientProfile, number | undefined][]) {
+    for (const [key, value] of Object.entries(friend.listed) as [keyof NutrientProfile, number | undefined][]) {
       if (per100g[key] === undefined && value !== undefined) per100g[key] = value;
     }
   }
-  per100g.sodium = checkedSodium(per100g.sodium, friends.map((f) => f.per100g.sodium));
+  per100g.sodium = checkedSodium(per100g.sodium, friends.map((f) => f.listed.sodium));
 
   const sources = [base, ...friends, ...ordered.filter((c) => c !== base && !friends.includes(c))].map((c) => c.from);
   const serving = sources.find((p) => p.servingGrams && p.servingGrams >= 3 && p.servingGrams <= 500);
   const names = pickNames(sources);
-  const final = assessProfile(per100g);
-  const credible = final.complete && (final.score >= CREDIBLE || (friends.length > 0 && final.score >= 0.7));
+  // What is still missing follows from the energy, if it does
+  const final = assessProfile(dropImpossible(per100g), hintsOf(base.from));
+  // A source alone stays as doubtful as it was before its repairs
+  const score = friends.length > 0 ? final.score : Math.min(final.score, base.score);
+  const credible = final.complete && (score >= CREDIBLE || (friends.length > 0 && score >= 0.6));
   return {
     product: {
       ...base.from,
@@ -122,7 +134,7 @@ export function combineProducts(products: RetailProduct[]): CombinedProduct | nu
       servingGrams: serving?.servingGrams,
       servingLabel: serving?.servingLabel,
     },
-    score: final.score,
+    score,
     credible,
     full: credible && weightOf(base.from) >= 0.9 && per100g.fiber !== undefined && per100g.sodium !== undefined,
   };
