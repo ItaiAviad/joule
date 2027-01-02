@@ -74,10 +74,12 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
         {smart ? (
           <>
             {/* Each part's share of the total; a tap on a part explains it */}
-            <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
               {TDEE_PARTS.filter(({ key }) => smart.breakdown[key] > 0).map(({ key, color }) => (
                 <div
                   key={key}
+                  // Borders are whole pixels of the screen, so every gap has the same width; a flex gap has not
+                  className="border-l-2 border-transparent bg-clip-padding first:border-l-0"
                   style={{
                     width: `${(smart.breakdown[key] / smart.breakdown.total) * 100}%`,
                     backgroundColor: color,
