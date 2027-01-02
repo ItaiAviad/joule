@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pin } from 'lucide-react';
 import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { NutrientSections } from '@/components/nutrients/NutrientSections';
+import { NUTRIENT_ROW, NutrientLine, NutrientSections } from '@/components/nutrients/NutrientSections';
 import { ShowAllButton } from '@/components/ui/ShowAllButton';
 import {
   TRACKABLE_NUTRIENTS,
@@ -65,26 +65,29 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
 
           <NutrientSections
             nutrients={rows}
-            renderRow={({ key, label, unit }) => {
+            renderRow={(nutrient) => {
+              const { key } = nutrient;
               const target = nutrientTarget(targets, key);
               return (
                 <button
                   key={key}
                   type="button"
                   {...press(key)}
-                  className="flex h-11 w-full items-center justify-between gap-3 px-4 text-left select-none active:bg-white/[0.04]"
+                  className={`${NUTRIENT_ROW} select-none active:bg-white/[0.04]`}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-300">
-                    <span className="truncate">{label}</span>
-                    {pinned.includes(key) && (
-                      <Pin aria-label="Pinned" className="animate-popover-in h-3 w-3 shrink-0 fill-current text-accent-soft" />
-                    )}
-                  </span>
-                  <span className="tabular shrink-0 text-xs font-semibold text-white">
+                  <NutrientLine
+                    nutrient={nutrient}
+                    badge={
+                      pinned.includes(key) && (
+                        <Pin aria-label="Pinned" className="animate-popover-in h-3 w-3 shrink-0 fill-current text-accent-soft" />
+                      )
+                    }
+                  >
                     {totalAmount(totals[key] ?? 0)}
-                    {target && <span className="font-normal text-zinc-500"> / {target.toLocaleString()}</span>}
-                    <span className="ml-0.5 font-normal text-zinc-500">{unit}</span>
-                  </span>
+                    {target && (
+                      <span className="font-normal whitespace-pre text-zinc-500"> / {target.toLocaleString()}</span>
+                    )}
+                  </NutrientLine>
                 </button>
               );
             }}

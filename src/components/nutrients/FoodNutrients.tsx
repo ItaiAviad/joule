@@ -1,6 +1,6 @@
 import { TRACKABLE_NUTRIENTS } from '@/core/nutrientsCatalog';
 import { preciseAmount } from '@/core/nutrition';
-import { NutrientSections } from './NutrientSections';
+import { NUTRIENT_ROW, NutrientLine, NutrientSections } from './NutrientSections';
 import type { NutrientProfile } from '@/types/nutrition';
 
 interface FoodNutrientsProps {
@@ -18,13 +18,9 @@ export function FoodNutrients({ nutrients, reported = nutrients }: FoodNutrients
   return (
     <NutrientSections
       nutrients={known}
-      renderRow={({ key, label, unit }) => (
-        <div key={key} className="flex items-center justify-between px-4 py-2 text-xs">
-          <span className="text-zinc-300">{label}</span>
-          <span className="tabular font-semibold text-white">
-            {preciseAmount(nutrients[key] ?? 0, unit)}
-            <span className="ml-0.5 font-normal text-zinc-500">{unit}</span>
-          </span>
+      renderRow={(nutrient) => (
+        <div key={nutrient.key} className={NUTRIENT_ROW}>
+          <NutrientLine nutrient={nutrient}>{preciseAmount(nutrients[nutrient.key] ?? 0, nutrient.unit)}</NutrientLine>
         </div>
       )}
     />
