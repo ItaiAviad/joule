@@ -1,7 +1,7 @@
 {
   "name": "joule",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Lightweight, offline-first, open-source calorie, macro & adaptive TDEE tracker",
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "check": "scripts/run.sh check",
     "apk": "scripts/run.sh apk",
+    "aab": "scripts/run.sh aab",
     "phone": "scripts/run.sh phone",
     "phone:debug": "scripts/run.sh debug",
     "pr": "scripts/run.sh pr"

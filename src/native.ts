@@ -8,6 +8,7 @@ interface JouleAndroid {
   /** Height of the system bar that lies over the bottom of the page, in CSS pixels */
   safeBottom?: () => number;
   /** Keeps the app in memory, so shortcuts open at once */
+  canFastStart?: () => boolean;
   fastStart?: () => boolean;
   setFastStart?: (on: boolean) => void;
   haptic?: (kind: string) => void;

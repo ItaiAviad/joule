@@ -6,9 +6,11 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
@@ -31,6 +33,16 @@ public class WarmService extends Service {
         return context.getSharedPreferences("joule", MODE_PRIVATE);
     }
 
+    /** The Google Play version comes without this service */
+    static boolean exists(Context context) {
+        try {
+            context.getPackageManager().getServiceInfo(new ComponentName(context, WarmService.class), 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
     static boolean enabled(Context context) {
         return prefs(context).getBoolean(PREF, true);
     }
@@ -42,6 +54,7 @@ public class WarmService extends Service {
 
     /** Starts or stops the service, as the setting says. */
     static void sync(Context context) {
+        if (!exists(context)) return;
         Intent intent = new Intent(context, WarmService.class);
         if (!enabled(context)) {
             context.stopService(intent);

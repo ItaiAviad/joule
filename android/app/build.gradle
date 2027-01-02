@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// Google Play wants a higher number for each upload
+def commits = providers.exec { commandLine 'git', 'rev-list', '--count', 'HEAD' }.standardOutput.asText.get().trim() as Integer
+def version = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+
+// The key for Google Play stays outside of the repository: `npm run aab` makes it
+def playKey = new Properties()
+def playKeyFile = file("${System.getProperty('user.home')}/.joule/play-upload.properties")
+if (playKeyFile.exists()) playKeyFile.withInputStream { playKey.load(it) }
+
 android {
     namespace "app.joule.tracker"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +16,8 @@ android {
         applicationId "app.joule.tracker"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode commits
+        versionName version
         // Every phone since 2017; the text reader would bring a copy for each other processor
         ndk { abiFilters 'arm64-v8a' }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -16,6 +25,16 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        play {
+            if (playKey.storeFile) {
+                storeFile file(playKey.storeFile)
+                storePassword playKey.password
+                keyAlias playKey.alias
+                keyPassword playKey.password
+            }
         }
     }
     buildTypes {
@@ -27,6 +46,12 @@ android {
             signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        // For Google Play, without Fast start: see src/play/AndroidManifest.xml
+        play {
+            initWith release
+            signingConfig signingConfigs.play
+            matchingFallbacks = ['release']
         }
     }
 }

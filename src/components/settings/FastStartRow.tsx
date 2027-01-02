@@ -9,7 +9,7 @@ import { SettingsRow } from './SettingsRow';
 export function FastStartRow() {
   const bridge = native();
   const [on, setOn] = useState(() => bridge?.fastStart?.() ?? false);
-  if (!bridge?.setFastStart) return null;
+  if (!bridge?.canFastStart?.()) return null;
   return (
     <SettingsRow
       icon={Zap}

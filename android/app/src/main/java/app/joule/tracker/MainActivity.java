@@ -126,6 +126,11 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public boolean canFastStart() {
+            return WarmService.exists(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public boolean fastStart() {
             return WarmService.enabled(MainActivity.this);
         }
