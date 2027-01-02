@@ -30,6 +30,9 @@ interface BottomSheetProps {
 const OPEN_MS = 200;
 const OPEN_TRANSITION = `transform ${OPEN_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
 const SNAP_TRANSITION = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
+const FOOTER_UP = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)';
+/** Android's own motion of a closing keyboard, so the footer rides down on it */
+const FOOTER_DOWN = 'transform 200ms cubic-bezier(0.4, 0, 1, 1)';
 const EXIT_MS = 210;
 const EXIT_TRANSITION = `transform ${EXIT_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`;
 
@@ -153,7 +156,12 @@ export function BottomSheet({
   useEffect(() => {
     if (!open) return;
     const frozen = () => !openRef.current || dismissedByDrag.current;
-    const liftFooter = (px: number) => footerRef.current?.style.setProperty('--sheet-kb', `${px}px`);
+    const liftFooter = (px: number) => {
+      const footerEl = footerRef.current;
+      if (!footerEl) return;
+      footerEl.style.transition = px > 0 ? FOOTER_UP : FOOTER_DOWN;
+      footerEl.style.setProperty('--sheet-kb', `${px}px`);
+    };
 
     const makeRoom = (px: number) => {
       const sheetEl = sheetRef.current;
@@ -679,11 +687,11 @@ export function BottomSheet({
                   : footerBelowKeyboard
                     ? undefined
                     : 'translate3d(0, calc(-1 * var(--sheet-kb, 0px)), 0)',
-              transition: 'transform 160ms cubic-bezier(0.2, 0, 0, 1)',
+              transition: FOOTER_UP,
               willChange: 'transform',
               backfaceVisibility: 'hidden',
             }}
-            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[var(--safe-bottom)] after:bg-canvas bg-canvas px-3.5 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
+            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[calc(var(--safe-bottom)+3rem)] after:bg-canvas bg-canvas px-3.5 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
           >
             {footer}
           </div>
