@@ -82,10 +82,12 @@ function scheduleShutdown() {
   }, IDLE_SHUTDOWN_MS);
 }
 
+/** The phone reads Latin text and numbers itself, so the Android app has no English model (`build.gradle`) */
+const languages = (): Lang[] => (native()?.readText ? ['heb'] : ['heb', 'eng']);
+
 /** Loads the readers ahead of the first picture. A failure shows up when a picture is read. */
 export function warmLabelReader(): void {
-  // The phone reads Latin text and numbers itself
-  for (const lang of native()?.readText ? (['heb'] as const) : (['heb', 'eng'] as const)) getWorker(lang).catch(() => undefined);
+  for (const lang of languages()) getWorker(lang).catch(() => undefined);
   native()?.warmReader?.();
   scheduleShutdown();
 }
@@ -221,15 +223,16 @@ export async function recognizeLabel(
   onProgress?: (pct: number) => void
 ): Promise<string> {
   if (idleTimer !== null) window.clearTimeout(idleTimer);
+  const langs = languages();
   const done: Record<Lang, number> = { heb: 0, eng: 0 };
   onRead = (lang, pct) => {
     done[lang] = pct;
-    onProgress?.((done.heb + done.eng) / 2);
+    onProgress?.((done.heb + done.eng) / langs.length);
   };
   try {
     const clean = prepareLabelImage(source, width, height);
-    const [heb, eng] = await Promise.all(
-      (['heb', 'eng'] as const).map(async (lang) => linesOf((await (await getWorker(lang)).recognize(asFile(clean), {}, { blocks: true })).data, clean))
+    const [heb, eng = heb] = await Promise.all(
+      langs.map(async (lang) => linesOf((await (await getWorker(lang)).recognize(asFile(clean), {}, { blocks: true })).data, clean))
     );
     return isHebrewLabel(heb!) ? mergeOcrPasses(heb!, eng!) : eng!.map((l) => l.text.trim()).join('\n');
   } catch (err) {

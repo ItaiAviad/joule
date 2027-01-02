@@ -20,11 +20,9 @@ android {
         versionName version
         // Every phone since 2017; the text reader would bring a copy for each other processor
         ndk { abiFilters 'arm64-v8a' }
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
-             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
-             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            // The usual list of Android, and what only the web version needs: the English label model, the offline worker
+            ignoreAssetsPattern '!eng.traineddata:!sw.js:!workbox-*:!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
@@ -44,8 +42,10 @@ android {
         }
         release {
             signingConfig signingConfigs.debug
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Leaves out the parts of the libraries that the app never calls
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         // For Google Play, without Fast start: see src/play/AndroidManifest.xml
         play {
@@ -70,9 +70,6 @@ dependencies {
     implementation project(':capacitor-android')
     // Reads numbers and Latin text in label pictures, on the phone; the model is inside the app
     implementation "com.google.mlkit:text-recognition:$mlkitTextVersion"
-    testImplementation "junit:junit:$junitVersion"
-    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }
 
