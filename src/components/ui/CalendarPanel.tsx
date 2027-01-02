@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { fromDateKey, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
+import { QuickButton } from './QuickButton';
 
 interface CalendarPanelProps {
   value: string; // YYYY-MM-DD (or '' when unset)
@@ -92,10 +93,8 @@ export function CalendarPanel({
       <div className="mb-2.5 flex h-7 items-center justify-between gap-1">
         {/* The year first: its width never changes, so neither button moves when the month does */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
+          <QuickButton
+            onPress={() => {
               setPickerView((v) => (v === 'years' ? 'days' : 'years'));
             }}
             className={`tabular rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
@@ -105,11 +104,9 @@ export function CalendarPanel({
             }`}
           >
             {viewMonth.year}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
+          </QuickButton>
+          <QuickButton
+            onPress={() => {
               setPickerView((v) => (v === 'months' ? 'days' : 'months'));
             }}
             className={`rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
@@ -119,19 +116,17 @@ export function CalendarPanel({
             }`}
           >
             {MONTH_FULL[viewMonth.month]}
-          </button>
+          </QuickButton>
         </div>
         {!allowYearPicker && activeKey !== today && (
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
+          <QuickButton
+            onPress={() => {
               onSelect(today);
             }}
             className="rounded-lg bg-accent/20 px-2.5 py-1 text-[0.7rem] font-semibold text-accent-pale hover:bg-accent/30 active:scale-95"
           >
             Today
-          </button>
+          </QuickButton>
         )}
       </div>
 
@@ -140,11 +135,9 @@ export function CalendarPanel({
           {MONTH_NAMES.map((mName, idx) => {
             const active = idx === viewMonth.month;
             return (
-              <button
+              <QuickButton
                 key={mName}
-                type="button"
-                onClick={() => {
-                  haptics.tap();
+                onPress={() => {
                   setViewMonth((prev) => ({ ...prev, month: idx }));
                   setPickerView('days');
                 }}
@@ -155,7 +148,7 @@ export function CalendarPanel({
                 }`}
               >
                 {mName}
-              </button>
+              </QuickButton>
             );
           })}
         </div>

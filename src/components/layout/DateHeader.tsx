@@ -6,7 +6,9 @@ import { pageScroller } from '@/hooks/pageScroller';
 import { haptics } from '@/core/haptics';
 import { useStorePick } from '@/store/useAppStore';
 import { CalendarPanel } from '@/components/ui/CalendarPanel';
+import { QuickButton } from '@/components/ui/QuickButton';
 import type { NavTabId } from '@/types/navigation';
+import { WeekDay } from './WeekDay';
 
 export interface HeaderAction {
   icon: LucideIcon;
@@ -76,6 +78,7 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
   const weekSwipe = useRef<{ x: number; y: number; horizontal: boolean } | null>(null);
   const [weekDragX, setWeekDragX] = useState(0);
   const suppressDayClick = useRef(false);
+  const dayBefore = useRef(selectedDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const calendarPopoverRef = useRef<HTMLDivElement | null>(null);
 
@@ -154,12 +157,8 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
               <JouleMark />
             </span>
             {showCalendar ? (
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setCalendarOpen((v) => !v);
-                }}
+              <QuickButton
+                onPress={() => setCalendarOpen((v) => !v)}
                 aria-expanded={calendarOpen}
                 aria-label="Jump to date"
                 className={`shrink-0 rounded-xl px-2 py-2 -ml-1.5 text-[0.95rem] leading-none font-semibold text-white transition-colors active:scale-[0.98] ${
@@ -175,7 +174,7 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                     </span>
                   )}
                 </span>
-              </button>
+              </QuickButton>
             ) : (
               <span className="-ml-1.5 px-2 text-[0.95rem] leading-none font-semibold whitespace-nowrap text-white">
                 <span className={`block ${TITLE_WIDTH}`}>{TAB_TITLES[activeTab] ?? ''}</span>
@@ -185,13 +184,9 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
             {actions.length > 0 && (
               <div className="glass-btn flex h-9 shrink-0 items-center overflow-hidden rounded-xl">
                 {actions.map(({ icon: Icon, label, active, onPress }) => (
-                  <button
+                  <QuickButton
                     key={label}
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
-                      onPress();
-                    }}
+                    onPress={onPress}
                     aria-label={label}
                     aria-pressed={active}
                     title={label}
@@ -200,7 +195,7 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                  </button>
+                  </QuickButton>
                 ))}
               </div>
             )}
@@ -208,23 +203,18 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
 
           <div className="flex shrink-0 items-center gap-1.5">
             {showCalendar && (
-              <button
-                type="button"
+              <QuickButton
                 tabIndex={isToday ? -1 : 0}
                 aria-hidden={isToday}
                 aria-label="Jump to today"
                 title="Jump to today"
-                onClick={() => {
-                  if (isToday) return;
-                  haptics.tap();
-                  setSelectedDate(today);
-                }}
+                onPress={() => setSelectedDate(today)}
                 className={`glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-accent-soft active:scale-95 hover:text-white ${
                   isToday ? 'pointer-events-none opacity-0' : 'opacity-100'
                 }`}
               >
                 <RotateCcw className="h-4 w-4" />
-              </button>
+              </QuickButton>
             )}
           </div>
         </div>
@@ -307,52 +297,27 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                 }}
                 className="grid grid-cols-7 items-center"
               >
-                {weekDays.map((d, i) => {
-                  const selected = d.key === selectedDate;
-                  const isCurrentDay = d.key === today;
-                  const marked = markedDates.has(d.key);
-
-                  return (
-                    <button
-                      key={i} // the place keeps the focus when the week changes
-                      type="button"
-                      tabIndex={showCalendar ? 0 : -1}
-                      onClick={() => {
-                        if (suppressDayClick.current) {
-                          suppressDayClick.current = false;
-                          return;
-                        }
-                        haptics.tap();
-                        setSelectedDate(d.key);
-                      }}
-                      className="flex flex-col items-center gap-1 py-1 transition duration-100 active:scale-95"
-                    >
-                      <span
-                        className={`text-[0.7rem] leading-none font-medium ${
-                          selected ? 'text-white' : isCurrentDay ? 'text-accent-soft' : 'text-zinc-500'
-                        }`}
-                      >
-                        {d.letter}
-                      </span>
-                      <span
-                        className={`tabular flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
-                          selected
-                            ? 'glass-accent-violet text-white'
-                            : isCurrentDay
-                              ? 'glass-tile-violet text-accent-pale'
-                              : 'text-zinc-300 hover:bg-white/[0.07]'
-                        }`}
-                      >
-                        {d.dayNum}
-                      </span>
-                      <span
-                        className={`h-1 w-1 rounded-full ${
-                          marked ? 'bg-accent-soft' : 'bg-transparent'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
+                {weekDays.map((d, i) => (
+                  <WeekDay
+                    key={i} // the place keeps the focus when the week changes
+                    letter={d.letter}
+                    dayNum={d.dayNum}
+                    selected={d.key === selectedDate}
+                    today={d.key === today}
+                    marked={markedDates.has(d.key)}
+                    tabIndex={showCalendar ? 0 : -1}
+                    onPick={() => {
+                      if (suppressDayClick.current) {
+                        suppressDayClick.current = false;
+                        return;
+                      }
+                      haptics.tap();
+                      dayBefore.current = selectedDate;
+                      setSelectedDate(d.key);
+                    }}
+                    onLeave={() => setSelectedDate(dayBefore.current)}
+                  />
+                ))}
               </div>
             </div>
           </div>

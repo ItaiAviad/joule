@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { QuickButton } from './QuickButton';
 
 interface IconButtonProps {
   icon: ReactNode;
@@ -8,6 +9,8 @@ interface IconButtonProps {
   /** Set for on/off buttons, such as preferences: violet when on */
   active?: boolean;
   tone?: 'neutral' | 'violet' | 'rose';
+  /** Answers before the finger lifts: only where nothing scrolls. Runs the haptics itself */
+  quick?: boolean;
   onClick: () => void;
 }
 
@@ -19,19 +22,15 @@ const TONE = {
 };
 
 /** Icon-only glass button. The caller sets the icon size and runs its own haptics. */
-export function IconButton({ icon, label, size = 'sm', active, tone = 'neutral', onClick }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      className={`flex shrink-0 items-center justify-center rounded-xl active:scale-95 ${SIZE[size]} ${
-        active ? 'glass-pill-violet text-accent-light' : TONE[tone]
-      }`}
-    >
-      {icon}
-    </button>
-  );
+export function IconButton({ icon, label, size = 'sm', active, tone = 'neutral', quick = false, onClick }: IconButtonProps) {
+  const look = {
+    'aria-label': label,
+    'aria-pressed': active,
+    title: label,
+    className: `flex shrink-0 items-center justify-center rounded-xl active:scale-95 ${SIZE[size]} ${
+      active ? 'glass-pill-violet text-accent-light' : TONE[tone]
+    }`,
+    children: icon,
+  };
+  return quick ? <QuickButton onPress={onClick} {...look} /> : <button type="button" onClick={onClick} {...look} />;
 }

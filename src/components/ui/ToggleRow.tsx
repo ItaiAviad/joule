@@ -1,4 +1,5 @@
 import { haptics } from '@/core/haptics';
+import { usePressNow } from '@/hooks/usePressNow';
 
 interface ToggleRowProps {
   label: string;
@@ -27,15 +28,19 @@ export function Switch({ checked }: { checked: boolean }) {
 
 /** Full-width preference row with an accessible switch. */
 export function ToggleRow({ label, hint, checked, onChange }: ToggleRowProps) {
+  const press = usePressNow(
+    () => {
+      haptics.tap();
+      onChange(!checked);
+    },
+    () => onChange(!checked)
+  );
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      onClick={() => {
-        haptics.tap();
-        onChange(!checked);
-      }}
+      {...press}
       className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left active:bg-white/[0.03]"
     >
       <span className="min-w-0">

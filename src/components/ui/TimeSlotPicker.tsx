@@ -5,6 +5,7 @@ import { haptics } from '@/core/haptics';
 import { DatePickerRow } from './DatePickerRow';
 import { NumberInput } from './NumberInput';
 import { Popover } from './Popover';
+import { QuickButton } from './QuickButton';
 
 interface TimeSlotPickerProps {
   hour: number;
@@ -69,14 +70,12 @@ export function TimeSlotPicker({
               {onChangeMinute ? formatTime(hour, displayMinute) : formatHour(hour)}
             </span>
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+              <QuickButton
                 disabled={isAtNow}
                 tabIndex={isAtNow ? -1 : 0}
                 aria-hidden={isAtNow}
-                onClick={() => {
+                onPress={() => {
                   if (isAtNow) return;
-                  haptics.tap();
                   onChange(now.hour);
                   onChangeMinute?.(now.minute);
                   setOpen(false);
@@ -86,7 +85,7 @@ export function TimeSlotPicker({
                 }`}
               >
                 Now
-              </button>
+              </QuickButton>
               {onChangeMinute && (
                 <NumberInput
                   whole
@@ -104,11 +103,9 @@ export function TimeSlotPicker({
             {HOURS.map((h) => {
               const active = h === hour;
               return (
-                <button
+                <QuickButton
                   key={h}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
+                  onPress={() => {
                     onChange(h);
                     if (!onChangeMinute) setOpen(false);
                   }}
@@ -119,7 +116,7 @@ export function TimeSlotPicker({
                   }`}
                 >
                   {String(h).padStart(2, '0')}
-                </button>
+                </QuickButton>
               );
             })}
           </div>
@@ -129,11 +126,9 @@ export function TimeSlotPicker({
               {MINUTE_STEPS.map((m) => {
                 const active = displayMinute === m;
                 return (
-                  <button
+                  <QuickButton
                     key={m}
-                    type="button"
-                    onClick={() => {
-                      haptics.tap();
+                    onPress={() => {
                       onChangeMinute(m);
                       setOpen(false);
                     }}
@@ -144,7 +139,7 @@ export function TimeSlotPicker({
                     }`}
                   >
                     :{String(m).padStart(2, '0')}
-                  </button>
+                  </QuickButton>
                 );
               })}
             </div>

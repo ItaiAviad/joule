@@ -6,6 +6,7 @@ import { compressImageToDataUrl, photoDataUrl } from '@/core/images';
 import { haptics } from '@/core/haptics';
 import { captureFrame, useCamera } from '@/hooks/useCamera';
 import { showToast } from '@/store/useToast';
+import { QuickButton } from '@/components/ui/QuickButton';
 
 interface PhotoCameraSheetProps {
   open: boolean;
@@ -39,10 +40,8 @@ export function PhotoCameraSheet({ open, onClose, onPhoto }: PhotoCameraSheetPro
             void compressImageToDataUrl(file).then(onPhoto, () => showToast('Photo not valid'))
           }
           extra={
-            <button
-              type="button"
-              onClick={() => {
-                haptics.tap();
+            <QuickButton
+              onPress={() => {
                 setFacing((f) => (f === 'user' ? 'environment' : 'user'));
               }}
               aria-label="Switch camera"
@@ -50,7 +49,7 @@ export function PhotoCameraSheet({ open, onClose, onPhoto }: PhotoCameraSheetPro
               className="glass-btn flex h-12 w-12 items-center justify-center rounded-2xl text-zinc-200 active:scale-95"
             >
               <SwitchCamera className="h-5 w-5" />
-            </button>
+            </QuickButton>
           }
         />
       }

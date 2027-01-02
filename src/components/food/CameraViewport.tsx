@@ -154,10 +154,8 @@ export function CameraViewport({
                   label={camera.torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
                   size="md"
                   active={camera.torchOn}
-                  onClick={() => {
-                    haptics.tap();
-                    camera.toggleTorch();
-                  }}
+                  quick
+                  onClick={() => camera.toggleTorch()}
                 />
               </div>
             )}

@@ -14,6 +14,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"`. `max` stops a digit too many: set it so that the number fits, far above real use |
 | Count that changes on tap, with text beside it | `ui/SteadyNumber`: the width of its maximum, so nothing moves from 9 to 10 |
 | Key numbers, calculation | `ui/StatTile`, `ui/Formula` |
+| When a button acts | **While the finger is down:** a choice that can be taken back (`hooks/usePressNow`; in `Segmented`, `ToggleRow`, `log/HourHeader`, the week strip; `hooks/useSelection` for foods), and any button where nothing scrolls (`ui/QuickButton`, `quick` of `IconButton`: header, camera, pickers, selection bar). **On the release:** save, delete, copy, Undo, and all that opens something from a page, list or form that scrolls |
 | Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold; a `data-hold-glow` inside comes up to the violet of the main buttons until the hold is done: no light edge, no glow and no gap around it. Every hold vibrates at that moment. A hold or swipe that opens something calls `endPress()` of `ui/tapRescue`, or the rest of the touch takes the focus |
 | Target of a nutrient | `nutrients/TargetField`, in the nutrient's popup only |
 | Row on the More page | `settings/SettingsRow` |

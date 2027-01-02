@@ -24,6 +24,7 @@ export function installTapRescue(): void {
   let waiting = 0;
   let lastScroll = 0;
   let rescuedAt = -Infinity;
+  let forget = 0;
 
   const on = <K extends keyof DocumentEventMap>(type: K, run: (e: DocumentEventMap[K]) => void) =>
     document.addEventListener(type, run, { capture: true, passive: !/^(click|mousedown|contextmenu)$/.test(type) });
@@ -41,6 +42,7 @@ export function installTapRescue(): void {
   on('pointerdown', (e) => {
     press = null;
     answered = false;
+    window.clearTimeout(forget);
     const button = e.target instanceof Element ? e.target.closest<HTMLElement>('button, [role="button"]') : null;
     const at = performance.now();
     if (e.pointerType !== 'touch' || !e.isPrimary || !button || at - lastScroll < SCROLL_REST_MS) return;
@@ -50,7 +52,7 @@ export function installTapRescue(): void {
   on('pointerup', (e) => {
     const p = press;
     press = null;
-    if (answered) return void window.setTimeout(() => (answered = false), 400);
+    if (answered) return void (forget = window.setTimeout(() => (answered = false), 400));
     if (!p || p.id !== e.pointerId || performance.now() - p.at > MAX_PRESS_MS) return;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > MAX_TRAVEL) return;
     window.clearTimeout(waiting);
