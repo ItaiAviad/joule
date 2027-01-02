@@ -54,7 +54,7 @@ describe('foods the user eats', () => {
   const day = (n: number) => addDays(toDateKey(), -n);
   const log = (food: FoodItem, daysAgo: number) =>
     buildLogEntry(food, resolveQuickPortion(food), { date: day(daysAgo), hour: 8, minute: 0 });
-  const opts = { targetHour: 8, useTimeOfDay: true };
+  const opts = { targetHour: 8 };
   const mayo = remote('Mayonnaise with olive oil');
   const ctx = { ...EMPTY, cachedFoods: [mayo] };
   const exact = remote('Olive Oil', { source: 'usda', brand: 'USDA' });

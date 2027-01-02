@@ -1,13 +1,17 @@
 import { diffDays, fromDateKey, toDateKey } from './dates';
+import type { FoodOrder, UserProfile } from '@/types/biometric';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
+
+export const foodOrderOf = (profile: Pick<UserProfile, 'foodOrder' | 'timeOfDayPrediction'>): FoodOrder =>
+  profile.foodOrder ?? (profile.timeOfDayPrediction === false ? 'recent' : 'frequent');
 
 export interface PredictionOptions {
   /** Target logging hour (0..23) for time-of-day affinity */
   targetHour: number;
   /** Day that is logged, YYYY-MM-DD (defaults to today), for its day of the week */
   targetDate?: string;
-  /** Whether to boost foods typically eaten near targetHour and on that day of the week (default true) */
-  useTimeOfDay?: boolean;
+  /** `recent`: only the time of the last log counts (default `frequent`) */
+  order?: FoodOrder;
   /** Exponential recency decay half-life in days (default 7) */
   halfLifeDays?: number;
   /** Hard cutoff: logs older than this many days are ignored (default 180) */
@@ -42,7 +46,7 @@ const WEEKDAY_WEIGHT = 5;
 const OTHER_DAYS_LESS = 0.75;
 
 /**
- * Rank foods by recency-weighted frequency with optional time-of-day affinity.
+ * Rank foods by recency-weighted frequency at that time of day, or the last logged first.
  * Recent days carry exponentially more weight; entries older than maxAgeDays are cut off.
  * Foods of the same day of the week at that hour get more weight when enough such days are logged;
  * until then only the hour counts.
@@ -53,7 +57,7 @@ export function rankPredictedFoods(
 ): PredictedFoodRank[] {
   const {
     targetHour,
-    useTimeOfDay = true,
+    order = 'frequent',
     halfLifeDays = 7,
     maxAgeDays = 180,
     todayKey = toDateKey(),
@@ -81,21 +85,23 @@ export function rankPredictedFoods(
     .filter((l) => l.source !== 'quick' && ageOf(l.date) <= maxAgeDays)
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 
+  if (order === 'recent') {
+    const last = new Map<string, FoodLogEntry>();
+    for (const log of sorted) if (!last.has(log.foodId)) last.set(log.foodId, log);
+    return [...last].map(([foodId, lastEntry], i) => ({ foodId, score: -i, lastEntry }));
+  }
+
   const closeness = (hour: number) => {
     const distance = circularHourDistance(hour, targetHour);
     return Math.exp(-(distance * distance) / (2 * HOUR_SIGMA * HOUR_SIGMA));
   };
   const likeDays = new Set(
-    useTimeOfDay
-      ? sorted
-          .filter(
-            (l) =>
-              l.date !== targetDate &&
-              circularHourDistance(l.hour, targetHour) <= HOUR_SIGMA &&
-              onSameWeekday(l.date)
-          )
-          .map((l) => l.date)
-      : []
+    sorted
+      .filter(
+        (l) =>
+          l.date !== targetDate && circularHourDistance(l.hour, targetHour) <= HOUR_SIGMA && onSameWeekday(l.date)
+      )
+      .map((l) => l.date)
   ).size;
   /** 0 to 1: how well this day of the week is known */
   const sureness = likeDays < WEEKDAY_MIN ? 0 : Math.min(1, likeDays / WEEKDAY_SURE);
@@ -105,16 +111,13 @@ export function rankPredictedFoods(
     // Exponential recency weight: today = 1.0, 7d ago = 0.5, 14d ago = 0.25...
     const recencyWeight = Math.exp(-decayRate * ageDays);
 
-    let contribution = recencyWeight;
-    if (useTimeOfDay) {
-      const near = closeness(log.hour);
-      contribution *= 0.5 + 3 * near;
-      if (sureness > 0) {
-        if (onSameWeekday(log.date)) {
-          contribution += WEEKDAY_WEIGHT * sureness * near * Math.exp((-Math.LN2 * ageDays) / WEEKDAY_HALF_LIFE);
-        } else {
-          contribution *= 1 - OTHER_DAYS_LESS * sureness;
-        }
+    const near = closeness(log.hour);
+    let contribution = recencyWeight * (0.5 + 3 * near);
+    if (sureness > 0) {
+      if (onSameWeekday(log.date)) {
+        contribution += WEEKDAY_WEIGHT * sureness * near * Math.exp((-Math.LN2 * ageDays) / WEEKDAY_HALF_LIFE);
+      } else {
+        contribution *= 1 - OTHER_DAYS_LESS * sureness;
       }
     }
 
@@ -147,7 +150,7 @@ const MAX_USUAL_DAYS = 180;
  * Foods the user still eats, with their `rankPredictedFoods` score. A food eaten once counts for
  * 45 days. Each more day it was eaten keeps it 15 days longer, so a habit survives a break.
  */
-export function usualFoods(foodLogs: FoodLogEntry[], opts: PredictionOptions): Map<string, number> {
+export function usualFoods(foodLogs: FoodLogEntry[], opts: Omit<PredictionOptions, 'order'>): Map<string, number> {
   const todayKey = opts.todayKey ?? toDateKey();
   const days = new Map<string, Set<string>>();
   for (const log of foodLogs) {

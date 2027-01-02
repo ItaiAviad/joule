@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Segmented } from '@/components/ui/Segmented';
 import {
   BookOpen,
@@ -23,6 +22,7 @@ import {
   rankSearchResults,
   searchRemoteFoods,
 } from '@/providers/registry';
+import { foodOrderOf } from '@/core/foodPrediction';
 import { currentTimeSlot } from '@/core/dates';
 import { APP_CONFIG } from '@/config/app';
 import { closeKeyboard } from '@/native';
@@ -30,7 +30,7 @@ import { haptics } from '@/core/haptics';
 import { lastPortionsByFood } from '@/core/portions';
 import { useStorePick } from '@/store/useAppStore';
 import { FoodRow } from './FoodRow';
-import { FoodTabs } from './FoodTabs';
+import { FOOD_ORDERS, FoodTabs } from './FoodTabs';
 import type { FoodItem, LastPortion } from '@/types/nutrition';
 
 interface FoodSearchSheetProps {
@@ -117,7 +117,7 @@ export function FoodSearchSheet({
     setShowPrefs(false);
   }, [resetKey]);
 
-  const timeOfDayPrediction = profile.timeOfDayPrediction !== false;
+  const order = foodOrderOf(profile);
   const frequentLimit = profile.frequentLimit ?? APP_CONFIG.defaults.frequentLimit;
   const targetHour = defaultHour ?? currentTimeSlot().hour;
 
@@ -128,8 +128,8 @@ export function FoodSearchSheet({
 
   // The hour and day that the food goes to, which is not always now
   const moment = useMemo(
-    () => ({ targetHour, targetDate: selectedDate, useTimeOfDay: timeOfDayPrediction }),
-    [targetHour, selectedDate, timeOfDayPrediction]
+    () => ({ targetHour, targetDate: selectedDate, order }),
+    [targetHour, selectedDate, order]
   );
   const ownFoods = useMemo(() => getOwnFoods(localCtx, rankingLogs, moment), [localCtx, rankingLogs, moment]);
   const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
@@ -333,24 +333,30 @@ export function FoodSearchSheet({
           </button>
         </div>
 
-        {/* When search is empty: two swipeable tabs, Frequent and My Foods */}
+        {/* When search is empty: two swipeable tabs, Frequent or Recent and My Foods */}
         {query.trim() === '' ? (
           <FoodTabs
             resetKey={resetKey}
+            order={order}
             mineCount={ownCount}
             onHold={() => setShowPrefs((v) => !v)}
             panel={
               showPrefs && (
                 <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
-                  <ToggleRow
-                    label="Rank by hour and day"
-                    checked={timeOfDayPrediction}
-                    onChange={(v) => void updateProfile({ timeOfDayPrediction: v })}
-                  />
+                  <div className="flex items-center justify-between gap-3 py-2 pr-3 pl-3.5">
+                    <span className="text-[0.84rem] font-medium text-white">Order</span>
+                    <Segmented
+                      label="Order of foods"
+                      size="sm"
+                      options={FOOD_ORDERS}
+                      value={order}
+                      onChange={(next) => void updateProfile({ foodOrder: next })}
+                    />
+                  </div>
                   <div className="flex items-center justify-between gap-3 py-2 pr-3 pl-3.5">
                     <span className="text-[0.84rem] font-medium text-white">Items shown</span>
                     <Segmented
-                      label="Frequent foods shown"
+                      label="Foods shown"
                       size="sm"
                       options={APP_CONFIG.defaults.frequentLimitOptions.map((n) => ({ id: n, label: String(n) }))}
                       value={frequentLimit}

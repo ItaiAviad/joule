@@ -12,6 +12,9 @@ export type ActivityPreset =
   | 'very_active'
   | 'custom';
 
+/** What the user eats at this hour and day of the week first, or what was logged last */
+export type FoodOrder = 'frequent' | 'recent';
+
 export interface UserProfile {
   sex?: BiologicalSex;
   /** Date of birth (YYYY-MM-DD); used to compute live age */
@@ -72,7 +75,9 @@ export interface UserProfile {
   weightUnit?: BodyWeightUnitId;
   /** Global measurement system (default 'metric') */
   unitSystem?: UnitSystem;
-  /** Weight frequent foods by time-of-day affinity (default true) */
+  /** Order of the foods in Add food and on the Recipes page, see `foodOrderOf` */
+  foodOrder?: FoodOrder;
+  /** Before `foodOrder`: off meant that the hour and day do not count */
   timeOfDayPrediction?: boolean;
   /** Configurable center + button gestures */
   plusActions?: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byUse, rankPredictedFoods } from '@/core/foodPrediction';
+import { byUse, foodOrderOf, rankPredictedFoods } from '@/core/foodPrediction';
 import { fuzzyScore } from '@/core/fuzzySearch';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
@@ -51,14 +51,13 @@ describe('smart food prediction & fuzzy search', () => {
     const ranked = rankPredictedFoods(logs, {
       maxAgeDays: 45,
       targetHour: 8,
-      useTimeOfDay: false,
       todayKey: '2026-12-30',
     });
 
     expect(ranked.map((r) => r.foodId)).toEqual(['yogurt', 'rice']);
   });
 
-  it('boosts foods matching the target time of day when enabled', () => {
+  it('boosts foods matching the target time of day ', () => {
     const logs: FoodLogEntry[] = [
       makeLog({ id: 'b1', foodId: 'oats', date: '2026-12-29', hour: 8 }),
       makeLog({ id: 'd1', foodId: 'chicken', date: '2026-12-29', hour: 20 }),
@@ -66,17 +65,33 @@ describe('smart food prediction & fuzzy search', () => {
 
     const morning = rankPredictedFoods(logs, {
       targetHour: 8,
-      useTimeOfDay: true,
       todayKey: '2026-12-30',
     });
     expect(morning[0]?.foodId).toBe('oats');
 
     const evening = rankPredictedFoods(logs, {
       targetHour: 20,
-      useTimeOfDay: true,
       todayKey: '2026-12-30',
     });
     expect(evening[0]?.foodId).toBe('chicken');
+  });
+
+  it('recent: the last logged food first, each food once, whatever the hour or how often', () => {
+    const at = (foodId: string, date: string, hour: number) =>
+      makeLog({ foodId, date, hour, createdAt: `${date}T${String(hour).padStart(2, '0')}:00:00Z` });
+    const logs = [
+      at('oats', '2026-12-27', 8), at('oats', '2026-12-28', 8), at('oats', '2026-12-29', 8),
+      at('chicken', '2026-12-29', 20), at('apple', '2026-12-26', 8),
+    ];
+    const ranks = rankPredictedFoods(logs, { targetHour: 8, todayKey: '2026-12-30', order: 'recent' });
+    expect(ranks.map((r) => r.foodId)).toEqual(['chicken', 'oats', 'apple']);
+    expect(ranks[1]!.lastEntry.date).toBe('2026-12-29');
+  });
+
+  it('the old switch for hour and day, when off, means recent', () => {
+    expect(foodOrderOf({})).toBe('frequent');
+    expect(foodOrderOf({ timeOfDayPrediction: false })).toBe('recent');
+    expect(foodOrderOf({ timeOfDayPrediction: false, foodOrder: 'frequent' })).toBe('frequent');
   });
 
   describe('day of the week', () => {
@@ -86,14 +101,13 @@ describe('smart food prediction & fuzzy search', () => {
       .filter((n) => (n - 4) % 7 !== 0)
       .map((n) => makeLog({ foodId: 'oats', date: day(n), createdAt: `${day(n)}T08:00:00Z` }));
     const friday = (n: number) => makeLog({ foodId: 'pancakes', date: day(n), createdAt: `${day(n)}T08:00:00Z` });
-    const top = (logs: FoodLogEntry[], targetDate: string, targetHour = 8, useTimeOfDay = true) =>
-      rankPredictedFoods(logs, { targetHour, targetDate, todayKey: '2027-01-01', useTimeOfDay })[0]?.foodId;
+    const top = (logs: FoodLogEntry[], targetDate: string, targetHour = 8) =>
+      rankPredictedFoods(logs, { targetHour, targetDate, todayKey: '2027-01-01' })[0]?.foodId;
 
     it('puts first what is usual on that day and hour', () => {
       const logs = [...daily, ...[4, 11, 18, 25].map(friday)];
       expect(top(logs, '2027-01-01')).toBe('pancakes');
       expect(top(logs, '2026-12-31')).toBe('oats');
-      expect(top(logs, '2027-01-01', 8, false)).toBe('oats');
     });
 
     it('uses only the hour while that day has few logs', () => {

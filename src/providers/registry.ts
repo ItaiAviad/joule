@@ -10,6 +10,7 @@ import { repairBarcode } from '@/core/barcodeRepair';
 import { dedupeFoods } from '@/core/foodDb';
 import { byUse, rankPredictedFoods, usualFoods, type PredictedFoodRank } from '@/core/foodPrediction';
 import { fuzzyScore } from '@/core/fuzzySearch';
+import type { FoodOrder } from '@/types/biometric';
 import type { FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 
 export interface LocalSearchContext {
@@ -371,17 +372,18 @@ function foodFromEntry(entry: FoodLogEntry): FoodItem {
 export interface RankingMoment {
   targetHour: number;
   targetDate?: string;
-  useTimeOfDay: boolean;
+  /** Default `frequent`; the search always uses that */
+  order?: FoodOrder;
 }
 
-/** The order of Frequent, for `byUse`. */
+/** The order of the first list in Add food, for `byUse`. */
 export const rankLoggedFoods = (
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
   opts: RankingMoment
 ): PredictedFoodRank[] => rankPredictedFoods(withCurrentIds(foodLogs, ctx), opts);
 
-/** Foods from the log ranked by frequency, recency and time of day (see `rankPredictedFoods`). */
+/** Foods from the log, the usual or the last ones first (see `rankPredictedFoods`). */
 export function getFrequentFoods(
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
@@ -390,7 +392,7 @@ export function getFrequentFoods(
   return rankLoggedFoods(foodLogs, ctx, {
     targetHour: opts?.targetHour ?? new Date().getHours(),
     targetDate: opts?.targetDate,
-    useTimeOfDay: opts?.useTimeOfDay ?? true,
+    order: opts?.order,
   })
     .slice(0, opts?.frequentLimit ?? APP_CONFIG.defaults.frequentLimit)
     .map((r) => foodOfEntry(r.lastEntry, ctx));
@@ -400,10 +402,10 @@ export function getFrequentFoods(
 export const getUsualFoods = (
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
-  opts: RankingMoment
-): Map<string, number> => usualFoods(withCurrentIds(foodLogs, ctx), opts);
+  { targetHour, targetDate }: RankingMoment
+): Map<string, number> => usualFoods(withCurrentIds(foodLogs, ctx), { targetHour, targetDate });
 
-/** The user's recipes and custom foods, each in the order of Frequent (see `byUse`). */
+/** The user's recipes and custom foods, each in the same order (see `byUse`). */
 export function getOwnFoods(
   ctx: LocalSearchContext,
   foodLogs: FoodLogEntry[],

@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { BookOpen, Utensils } from 'lucide-react';
 import { currentTimeSlot } from '@/core/dates';
-import { byUse } from '@/core/foodPrediction';
+import { byUse, foodOrderOf } from '@/core/foodPrediction';
 import { recipeToFoodItem } from '@/core/nutrition';
 import { lastPortionsByFood } from '@/core/portions';
 import { haptics } from '@/core/haptics';
@@ -65,10 +65,10 @@ export function RecipesView({ active }: RecipesViewProps) {
   const { foodLogs, lastPortions: remembered } = useSettledStore(['foodLogs', 'lastPortions']);
   const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
   const targetHour = currentTimeSlot().hour;
-  const useTimeOfDay = profile.timeOfDayPrediction !== false;
+  const order = foodOrderOf(profile);
   const ranks = useMemo(
-    () => rankLoggedFoods(rankingLogs, { recipes, customFoods, cachedFoods }, { targetHour, targetDate: selectedDate, useTimeOfDay }),
-    [recipes, customFoods, cachedFoods, rankingLogs, targetHour, selectedDate, useTimeOfDay]
+    () => rankLoggedFoods(rankingLogs, { recipes, customFoods, cachedFoods }, { targetHour, targetDate: selectedDate, order }),
+    [recipes, customFoods, cachedFoods, rankingLogs, targetHour, selectedDate, order]
   );
   const recipeFoods = useMemo(() => byUse(recipes.map(recipeToFoodItem), ranks), [recipes, ranks]);
   const foods = useMemo(() => byUse(customFoods, ranks), [customFoods, ranks]);

@@ -1,9 +1,17 @@
 import type { ReactNode } from 'react';
 import { Reveal } from '@/components/ui/Reveal';
 import { Segmented } from '@/components/ui/Segmented';
+import type { FoodOrder } from '@/types/biometric';
 import { PANE_GAP, usePaneSwipe } from '@/hooks/usePaneSwipe';
 
+export const FOOD_ORDERS: { id: FoodOrder; label: string }[] = [
+  { id: 'frequent', label: 'Frequent' },
+  { id: 'recent', label: 'Recent' },
+];
+
 interface FoodTabsProps {
+  /** Names the first list */
+  order: FoodOrder;
   frequent: ReactNode;
   mine: ReactNode;
   mineCount: number;
@@ -11,18 +19,18 @@ interface FoodTabsProps {
   onHold: () => void;
   /** Content between the tabs and the list, such as open preferences */
   panel?: ReactNode;
-  /** Changing it returns to the Frequent tab */
+  /** Changing it returns to the first tab */
   resetKey?: number;
 }
 
 /**
- * Frequent / My Foods, side by side and swiped like the pages. Both lists stay mounted and the
+ * Frequent (or Recent) / My Foods, side by side and swiped like the pages. Both lists stay mounted and the
  * active tab lives here, so a switch never re-renders a food row.
  */
-export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }: FoodTabsProps) {
+export function FoodTabs({ order, frequent, mine, mineCount, onHold, panel, resetKey }: FoodTabsProps) {
   const { rootRef, trackRef, pane, target, slideTo } = usePaneSwipe(resetKey);
   const tabs = [
-    { id: 0 as const, label: 'Frequent', count: 0, body: frequent, place: { left: -PANE_GAP, transform: 'translateX(-100%)' } },
+    { id: 0 as const, label: FOOD_ORDERS.find((o) => o.id === order)!.label, count: 0, body: frequent, place: { left: -PANE_GAP, transform: 'translateX(-100%)' } },
     { id: 1 as const, label: 'My Foods', count: mineCount, body: mine, place: { left: `calc(100% + ${PANE_GAP}px)` } },
   ];
 

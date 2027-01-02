@@ -34,7 +34,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Read a label from the live picture | `hooks/useLabelReader` |
 | Typing nutrients (food form, quick add) | `MacroFields` in `ui/MacroPreview`, then `nutrients/NutrientFields`, with the values of `core/nutrientForm.ts`. Above them: the amount, then date and hour |
 | List of nutrients (food popup, day, food form) | `nutrients/NutrientSections`: one card, always open, only what is reported. Every row is a `NUTRIENT_ROW` with a `NutrientLine`, so height and font are the same to read and to type. `ui/ShowAllButton` only in the day's sheet, where targets are set |
-| Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
+| Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now). The user picks Frequent (always by hour and day) or Recent (last logged first) with `foodOrder`; the tab has that name, the search always uses Frequent |
 | Two panes of a sheet, swiped like the pages | `hooks/usePaneSwipe` (rows keep the side they have an action on); the gesture is `hooks/sideDrag`, as for the pages |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
 | kcal and macros of one portion, or to type them (food form, quick add) | `MacroPreview`, `MacroFields` in `ui/MacroPreview`: the same four tiles |
