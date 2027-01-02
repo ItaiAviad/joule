@@ -4,9 +4,9 @@ import { endPress } from '@/components/ui/tapRescue';
 import { popOut, sinkIn, sinkOut } from './holdMotion';
 
 const HOLD_MS = 420;
-const SLOP_PX = 8;
+export const SLOP_PX = 8;
 /** A scroll or swipe has moved by then */
-const REST_MS = 70;
+export const REST_MS = 70;
 
 /**
  * Props for an element that does one thing on a tap and another when held. `partsOf` names what moves

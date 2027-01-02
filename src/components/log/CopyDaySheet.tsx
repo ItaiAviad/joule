@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { addDays, formatCompactDateLabel, formatDay, toDateKey } from '@/core/dates';
-import { groupByHour, logsOfDay, sumLogEntries, toggleSelected } from '@/core/nutrition';
+import { groupByHour, logsOfDay, sumLogEntries } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { copyLogs } from '@/store/logActions';
-import { useStorePick } from '@/store/useAppStore';
+import { useAppStore } from '@/store/useAppStore';
 import type { FoodLogEntry } from '@/types/nutrition';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -12,11 +12,13 @@ import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { Segmented } from '@/components/ui/Segmented';
 import { SteadyNumber } from '@/components/ui/SteadyNumber';
 import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
+import { usePressNow } from '@/hooks/usePressNow';
+import { useSelection } from '@/hooks/useSelection';
+import { useSettledStore } from '@/hooks/useSettledStore';
 import { HourHeader } from './HourHeader';
 import { LogRow } from './LogRow';
 
 const DAYS_SHOWN = 2;
-const NONE: ReadonlySet<string> = new Set();
 
 interface CopyDaySheetProps {
   open: boolean;
@@ -24,7 +26,9 @@ interface CopyDaySheetProps {
 }
 
 export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
-  const { foodLogs, selectedDate: targetDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
+  // Ready before the first open. While hidden it follows a moment later, so it never slows a change of the day
+  const settled = useSettledStore(['foodLogs', 'selectedDate', 'profile']);
+  const { foodLogs, selectedDate: targetDate, profile } = open ? useAppStore.getState() : settled;
   const today = toDateKey();
 
   const loggedDateSet = useMemo(() => new Set(foodLogs.map((l) => l.date)), [foodLogs]);
@@ -40,23 +44,27 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
   // Most of the time only a few foods are copied, so each day starts with none. A day keeps its choice
   // while the sheet is open.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NONE);
+  const { selectedIds, toggle, takeBack, clear } = useSelection();
   const sourceDate = pickedDate ?? nearest;
   useOnSheetClosed(open, () => {
     setPickedDate(null);
-    setSelectedIds(NONE);
+    clear();
   });
 
   const sourceEntries = useMemo(() => logsOfDay(foodLogs, sourceDate), [foodLogs, sourceDate]);
   const byHour = useMemo(() => [...groupByHour(sourceEntries)], [sourceEntries]);
-  const toggle = (entries: FoodLogEntry[]) => setSelectedIds((prev) => toggleSelected(prev, entries));
   const pressRow = useCallback((entry: FoodLogEntry) => {
     haptics.tap();
-    setSelectedIds((prev) => toggleSelected(prev, [entry]));
-  }, []);
+    toggle([entry]);
+  }, [toggle]);
 
   const selectedEntries = useMemo(() => sourceEntries.filter((e) => selectedIds.has(e.id)), [sourceEntries, selectedIds]);
   const allSelected = sourceEntries.length > 0 && selectedEntries.length === sourceEntries.length;
+
+  const pressAll = usePressNow(() => {
+    haptics.tap();
+    toggle(sourceEntries);
+  }, takeBack);
 
   const handleCopy = () => {
     if (selectedEntries.length === 0) return;
@@ -70,6 +78,7 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
       open={open}
       onClose={onClose}
       size="full"
+      keepMounted
       footer={
         // Always in sight, so the choice and its calories are clear while the list scrolls
         <div className="space-y-2.5">
@@ -90,10 +99,7 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
             </span>
             <button
               type="button"
-              onClick={() => {
-                haptics.tap();
-                toggle(sourceEntries);
-              }}
+              {...pressAll}
               disabled={sourceEntries.length === 0}
               aria-pressed={allSelected}
               className={`h-8 rounded-xl px-3.5 text-xs font-semibold transition-colors active:scale-95 disabled:opacity-40 ${
@@ -129,8 +135,9 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
           </div>
         ) : (
           <div className="space-y-4 pt-1">
-            {byHour.map(([hour, entries]) => (
-              <div key={hour}>
+            {/* Keys by place: another day changes the texts of these rows instead of building new ones, which flash */}
+            {byHour.map(([hour, entries], place) => (
+              <div key={place}>
                 <HourHeader
                   hour={hour}
                   entries={entries}
@@ -138,15 +145,17 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
                   selected={entries.every((e) => selectedIds.has(e.id))}
                   showTotals={profile.showHourTotals !== false}
                   onPress={() => toggle(entries)}
+                  onLeave={takeBack}
                 />
                 <div className="space-y-2 pt-2">
-                  {entries.map((entry) => (
+                  {entries.map((entry, row) => (
                     <LogRow
-                      key={entry.id}
+                      key={row}
                       entry={entry}
                       showTime={Boolean(profile.showExactLogTime)}
                       selected={selectedIds.has(entry.id)}
                       onPress={pressRow}
+                      onLeave={takeBack}
                     />
                   ))}
                 </div>

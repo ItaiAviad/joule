@@ -4,6 +4,7 @@ import { entryDetail } from '@/core/foodDb';
 import { portionShort } from '@/core/portions';
 import { FoodLine } from '@/components/food/FoodLine';
 import { SwipeRow } from '@/components/ui/SwipeRow';
+import { usePressNow } from '@/hooks/usePressNow';
 import type { FoodLogEntry } from '@/types/nutrition';
 
 interface LogRowProps {
@@ -16,6 +17,8 @@ interface LogRowProps {
   lifted?: boolean;
   /** Must be stable: rows re-render only when their own data changes */
   onPress: (entry: FoodLogEntry) => void;
+  /** With it a tap selects before the finger lifts; this takes it back when a scroll follows */
+  onLeave?: () => void;
   onHoldStart?: (entry: FoodLogEntry, e: React.PointerEvent) => void;
   onDelete?: (entry: FoodLogEntry) => void;
   onCopy?: (entry: FoodLogEntry) => void;
@@ -29,17 +32,22 @@ export const LogRow = memo(function LogRow({
   selected,
   lifted = false,
   onPress,
+  onLeave,
   onHoldStart,
   onDelete,
   onCopy,
 }: LogRowProps) {
+  const press = usePressNow(() => onPress(entry), () => onLeave?.(), Boolean(onLeave));
   return (
     <SwipeRow disabled={!swipe} onDelete={() => onDelete?.(entry)} onCopy={() => onCopy?.(entry)}>
       <button
         type="button"
         aria-pressed={selected ?? undefined}
-        onPointerDown={(e) => onHoldStart?.(entry, e)}
-        onClick={() => onPress(entry)}
+        {...press}
+        onPointerDown={(e) => {
+          press.onPointerDown(e);
+          onHoldStart?.(entry, e);
+        }}
         className={`glass-tile relative block w-full rounded-2xl px-3 py-2.5 text-left select-none ${
           lifted ? 'opacity-35' : ''
         }`}

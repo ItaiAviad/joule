@@ -39,9 +39,9 @@ export function FoodLine({ name, tone = 'text-white', detail, before, selected =
           )}
         </span>
         {selected !== null && (
+          // No motion: a whole day of them at once makes the phone redraw the list
           <span
-            key={String(selected)}
-            className={`animate-popover-in flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full ${
+            className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full ${
               selected ? 'glass-accent-violet text-white' : 'ring-1 ring-white/25 ring-inset'
             }`}
           >

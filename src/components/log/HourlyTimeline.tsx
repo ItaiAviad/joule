@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { currentTimeSlot, formatHour, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
-import { groupByHour, logsOfDay, sumLogEntries, toggleSelected } from '@/core/nutrition';
+import { groupByHour, logsOfDay, sumLogEntries } from '@/core/nutrition';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useHoldDrag } from '@/hooks/useHoldDrag';
+import { useSelection } from '@/hooks/useSelection';
 import { copyLogs, deleteLogs, moveLogs } from '@/store/logActions';
 import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
@@ -30,7 +31,6 @@ interface HourlyTimelineProps {
 }
 
 const ALL_HOURS = Array.from({ length: 24 }, (_, i) => i);
-const NONE: ReadonlySet<string> = new Set();
 
 export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateRecipe }: HourlyTimelineProps) {
   const { foodLogs, selectedDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
@@ -38,17 +38,14 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
   const [selectedNutrient, setSelectedNutrient] = useState<keyof NutrientProfile | null>(null);
   const [editingEntry, setEditingEntry] = useState<FoodLogEntry | null>(null);
   const [copying, setCopying] = useState<FoodLogEntry[] | null>(null);
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NONE);
+  const { selectedIds, toggle, takeBack, clear: clearSelection } = useSelection();
 
   const dayLogs = useMemo(() => logsOfDay(foodLogs, selectedDate), [foodLogs, selectedDate]);
   const selected = useMemo(() => dayLogs.filter((e) => selectedIds.has(e.id)), [dayLogs, selectedIds]);
   const selecting = selected.length > 0;
-  const clearSelection = () => setSelectedIds(NONE);
 
   useBackHandler(selecting, clearSelection);
   useEffect(clearSelection, [selectedDate, active]);
-
-  const toggle = (entries: FoodLogEntry[]) => setSelectedIds((prev) => toggleSelected(prev, entries));
 
   /** Holding a selected food takes the whole selection along */
   const groupOf = (entry: FoodLogEntry) => (selectedIds.has(entry.id) ? selected : [entry]);
@@ -76,14 +73,14 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
   const heldGroup = held ? groupOf(held) : [];
 
   // Rows are memoized, so they get handlers that never change and read the newest state here
-  const latest = useRef({ selecting, toggle, justHeld });
-  latest.current = { selecting, toggle, justHeld };
+  const latest = useRef({ selecting, justHeld });
+  latest.current = { selecting, justHeld };
   const onPress = useCallback((entry: FoodLogEntry) => {
     if (latest.current.justHeld()) return;
     haptics.tap();
-    if (latest.current.selecting) latest.current.toggle([entry]);
+    if (latest.current.selecting) toggle([entry]);
     else setEditingEntry(entry);
-  }, []);
+  }, [toggle]);
   const onDelete = useCallback((entry: FoodLogEntry) => deleteLogs([entry]), []);
   const onCopy = useCallback((entry: FoodLogEntry) => copyLogs([entry], entry.date), []);
 
@@ -145,6 +142,7 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
                       target={isTarget}
                       showTotals={showHourTotals}
                       onPress={() => (selecting ? toggle(entries) : onAddAtHour(h))}
+                      onLeave={takeBack}
                     />
                   )}
 
