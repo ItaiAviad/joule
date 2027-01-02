@@ -5,20 +5,20 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Need | Use |
 |---|---|
 | Any modal, form or picker | `ui/BottomSheet` (`footer` for the submit button; handles keyboard, back button, stacking) |
-| Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding) |
+| Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding; `onHold` for more: preferences in Add food, a new item on the Recipes page) |
 | Save a sheet | `ui/SubmitButton` in the sheet `footer` (icon-only check; `children` only when the text carries a number) |
-| Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`lg` beside a `Segmented`, `active` for on/off) |
+| Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`active` for on/off) |
 | List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow` (transforms only; never animate height) |
 | Heading above a group | `section-label` class |
 | Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"` |
-| Card that opens, key numbers, calculation | `ui/Collapsible`, `ui/StatTile`, `ui/Formula` |
-| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold. A hold or swipe that opens something calls `endPress()` of `ui/tapRescue`, or the rest of the touch takes the focus |
+| Key numbers, calculation | `ui/StatTile`, `ui/Formula` |
+| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold; a `data-hold-glow` inside lights up until the hold is done. Every hold vibrates at that moment. A hold or swipe that opens something calls `endPress()` of `ui/tapRescue`, or the rest of the touch takes the focus |
 | Target of a nutrient | `nutrients/TargetField`, in the nutrient's popup only |
 | Row on the More page | `settings/SettingsRow` |
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |
 | Delete / copy / edit in a sheet | `ui/FooterIconButton` beside the submit button (destructive left, others right), never in the header |
 | Amount + unit, portion text | `food/PortionField` with `portionUnits` / `portionText` in `core/portions.ts` (keeps the last unit) |
-| Any food in any list (log, search, recipes, copy) | `food/FoodLine` in a `glass-tile rounded-2xl px-3 py-2.5`, as wide as the page or sheet. Name on the whole first line, brand behind it only where a food is chosen; `food/FoodRow` adds the taps and swipes |
+| Any food in any list (log, search, recipes, copy) | `food/FoodLine` in a `glass-tile rounded-2xl px-3 py-2.5`, as wide as the page or sheet. Name on the whole first line, brand behind it in gray when there is room (`foodDetail`, `entryDetail`); `food/FoodRow` adds the taps and swipes. The portion is `portionShort`: "cup" or "180g", never both |
 | kcal P C F columns (rows, hour totals), loose letters | `MacroColumns`, `MacroLetters` in `ui/MacroLine`: whole numbers only |
 | Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
@@ -30,18 +30,19 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Focus a field when a sheet opens | `hooks/useFocusOnOpen` |
 | Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |
 | Read a label from the live picture | `hooks/useLabelReader` |
-| List of nutrients (food popup, day) | `nutrients/NutrientSections`: one card, always open, only what is reported. `ui/ShowAllButton` only in the day's sheet, where targets are set |
+| List of nutrients (food popup, day, food form) | `nutrients/NutrientSections`: one card, always open, only what is reported. `ui/ShowAllButton` only in the day's sheet, where targets are set |
 | Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
 | Two panes of a sheet, swiped like the pages | `hooks/usePaneSwipe` (rows keep the side they have an action on); the gesture is `hooks/sideDrag`, as for the pages |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
 | kcal and macros of one portion | `ui/MacroPreview` |
 | Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
 
+- **Same place, same look:** the user finds things by habit. A control keeps its place, size and color on every page and sheet; pages and sheets share one ground (`bg-canvas`) and one side margin (`px-3.5`).
 - **Surfaces:** `surface-card`, `surface-elevated`, `glass-tile[-coral/sky/emerald/amber/violet]`. **Controls:** `glass-btn`, `glass-btn-rose` (destructive), `glass-input`, `glass-accent-violet` (primary), `glass-pill-violet` (selected). All in `src/index.css`.
 - **Day totals:** calories and macros use `ui/MacroTiles`, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.
 - **Color:** calories blue, protein coral, carbs green, fat yellow, fiber orchid. Macro and accent colors come from `APP_CONFIG.theme.accents`; the deep violet of `glass-accent-violet` / `bg-accent` is the only interactive accent. Over-target values keep their own color (full bar, "+8" label); never turn them red.
 - **Type:** Inter (Latin) + Heebo (Hebrew), bundled in `src/fonts.css`; never load fonts from a CDN. Letter spacing follows font size through one rule in `src/index.css`, and `uppercase` labels get wider spacing from it: never add `tracking-tight`. Repeated numeric rows use fixed-width cells so columns align.
-- **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; decimals only where they say something: macros and kcal in rows are whole; `displayAmount` (chips, tiles), `totalAmount` (nutrients of a day) and `preciseAmount` (one food, to compare with its package) hold the rules.
+- **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; decimals only where they say something: macros and kcal in rows are whole; `displayAmount` (nutrient chips), `totalAmount` (nutrients of a day) and `preciseAmount` (one food, to compare with its package) hold the rules.
 - **Accent classes:** `accent`, `accent-soft`, `accent-pale`, `accent-light` (e.g. `text-accent-soft`) are set once in `@theme` in `src/index.css`; never write their hex in a class.
 - **Sheet titles:** only for content (a food name), never to repeat the button that opened the sheet. Title and subtitle share one line when they fit; long names wrap, never cut.
 - **Screen bottom:** the page lies behind the system bar. Use `var(--safe-bottom)`, never `env()`, and let the background reach the edge.
