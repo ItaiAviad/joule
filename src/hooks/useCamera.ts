@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Capacitor } from '@capacitor/core';
 import { SHEET_EXIT_MS } from '@/core/motion';
 import { capabilitiesOf, openCamera } from './openCamera';
-import { steadyExposure } from './steadyExposure';
+import { steadyExposure, type SteadyExposure } from './steadyExposure';
 import { native } from '@/native';
 
 export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
@@ -88,8 +88,7 @@ export function useCamera({
   const [torchOn, setTorchOn] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const trackRef = useRef<MediaStreamTrack | null>(null);
-  const torchRef = useRef(torchOn);
-  torchRef.current = torchOn;
+  const steadyRef = useRef<SteadyExposure | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
   // Android stops the camera when the screen locks or the app goes to the background
@@ -115,7 +114,6 @@ export function useCamera({
     let retriesLeft = 3;
     let watchdog = 0;
     let torchCheck = 0;
-    let stopSteady = () => {};
     let retryTimer = 0;
     let wakeLock: { release: () => Promise<void> } | null = null;
 
@@ -134,6 +132,10 @@ export function useCamera({
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
+        const track = stream.getVideoTracks()[0] ?? null;
+        // Photos and labels need the picture quality more than the speed
+        const steady = track && quality === 'fast' ? steadyExposure(track) : null;
+        steadyRef.current = steady;
         video.srcObject = stream;
         await video.play();
         // Show the picture only from its first new frame, never a leftover one
@@ -142,17 +144,15 @@ export function useCamera({
           if (callback) video.requestVideoFrameCallback(() => done());
           window.setTimeout(done, callback ? 800 : 0);
         });
+        await steady?.follow(video);
         if (!alive) return;
 
-        const track = stream.getVideoTracks()[0] ?? null;
         trackRef.current = track;
         setTorchOn(false);
         setTorchSupported(Boolean(capabilitiesOf(track).torch));
         video.style.visibility = '';
         setStatus('live');
         native()?.mark?.(`camera live ${video.videoWidth}`);
-        // Photos and labels need the picture quality more than the speed
-        if (track && quality === 'fast') stopSteady = steadyExposure(video, track, () => torchRef.current);
         // The picture is on screen; focus and flashlight follow without holding it back
         if (
           capabilitiesOf(track).focusMode?.includes('continuous') &&
@@ -222,7 +222,8 @@ export function useCamera({
       alive = false;
       window.clearTimeout(retryTimer);
       window.clearTimeout(torchCheck);
-      stopSteady();
+      steadyRef.current?.stop();
+      steadyRef.current = null;
       window.clearInterval(watchdog);
       void wakeLock?.release();
       trackRef.current = null;
@@ -256,6 +257,10 @@ export function useCamera({
   const toggleTorch = useCallback(() => {
     setTorchOn((on) => {
       const next = !on;
+      if (steadyRef.current) {
+        steadyRef.current.setTorch(next);
+        return next;
+      }
       void trackRef.current
         ?.applyConstraints({ advanced: [{ torch: next } as ExtConstraintSet] } as MediaTrackConstraints)
         .catch(() => undefined);

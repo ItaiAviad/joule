@@ -80,9 +80,9 @@ export function CameraViewport({
         </div>
       )}
 
-      {/* Warm-up placeholder */}
+      {/* Warm-up placeholder; a camera that opens at once never shows it */}
       {!live && !failed && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5">
+        <div className="camera-wait pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5">
           <div className="camera-pulse flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-accent-pale ring-1 ring-white/10">
             <Camera className="h-5 w-5" />
           </div>

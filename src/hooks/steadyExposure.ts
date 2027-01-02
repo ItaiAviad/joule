@@ -1,90 +1,128 @@
 import { capabilitiesOf } from './openCamera';
+import { nextGain, splitGain, TARGET_LIGHT } from '@/core/exposure';
 
 type Exposure = MediaTrackConstraintSet & {
-  exposureMode?: 'continuous' | 'manual';
-  /** In units of 0.1 ms */
+  exposureMode?: 'manual';
   exposureTime?: number;
   iso?: number;
   torch?: boolean;
 };
 
-const CHECK_MS = 500;
-/** One thirtieth of a second */
-const FRAME = 330;
-const BRIGHTEN = 'brightness(1.8)';
-/** Average light of the picture, 0 to 255 */
-const DARK = 105;
-const LIGHT = 115;
-/** Each change holds the picture for a moment, so a room at the limit must not switch again and again */
-const MAX_SWITCHES = 2;
-/** A hot or busy phone is slow too; only a dark and slow picture needs this */
-const SLOW_FPS = 21;
+export interface SteadyExposure {
+  /** Follows the light from now on. Ends when the picture is good enough to show. */
+  follow: (video: HTMLVideoElement) => Promise<void>;
+  setTorch: (on: boolean) => void;
+  stop: () => void;
+}
+
+const STORE = 'joule:cameraGain';
+/** A new exposure shows in the picture after this time */
+const SETTLE_MS = 260;
+const CHECK_MS = 600;
+const SIDE = 12;
+
+/** The light of the last scan, without and with the flashlight: the next one starts from it */
+const remembered = { off: Number(localStorage.getItem(STORE)) || 120_000, on: 40_000 };
 
 /**
- * In a dim room a phone exposes each picture so long that only about 10 of them fit in a second:
- * the preview lags and bars blur. This limits the exposure to one frame and takes a higher
- * sensitivity instead, and lets go when there is light. Returns its own stop function.
+ * The phone's own exposure gives each picture so much time in a room that only 10 to 25 of them fit
+ * in a second, and it searches again after each start and each change of the flashlight. This sets
+ * the exposure itself: never longer than one picture, so the preview has one speed from its first
+ * moment. Call it before the video plays. Null where the phone does not allow it.
  */
-export function steadyExposure(video: HTMLVideoElement, track: MediaStreamTrack, torchOn: () => boolean): () => void {
+export function steadyExposure(track: MediaStreamTrack): SteadyExposure | null {
   const caps = capabilitiesOf(track);
-  const maxIso = caps.iso?.max;
-  if (!caps.exposureMode?.includes('manual') || !maxIso || (caps.exposureTime?.max ?? 0) < FRAME) return () => undefined;
+  const iso = caps.iso;
+  const time = caps.exposureTime;
+  if (!caps.exposureMode?.includes('manual') || !iso?.max || !time || time.max < 300) return null;
 
+  const limits = { isoMin: Math.max(1, iso.min), isoMax: iso.max, timeMin: time.min };
+  let torch = false;
+  let gain = remembered.off;
+  let running = true;
+  let failed = false;
+  let timer = 0;
+  let video: HTMLVideoElement | null = null;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 12;
+  canvas.width = canvas.height = SIDE;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const brightness = () => {
-    if (!ctx) return 255;
-    ctx.drawImage(video, 0, 0, 12, 12);
-    const { data } = ctx.getImageData(0, 0, 12, 12);
-    let sum = 0;
-    for (let i = 1; i < data.length; i += 4) sum += data[i]!;
-    return sum / 144;
+
+  const apply = () => {
+    const set: Exposure = { exposureMode: 'manual', ...splitGain(gain, limits), torch };
+    return track.applyConstraints({ advanced: [set] }).catch(() => {
+      failed = true;
+    });
   };
-  const apply = (set: Exposure) => void track.applyConstraints({ advanced: [set] }).catch(() => undefined);
 
-  let manual = false;
-  let slow = 0;
-  let wait = 0;
-  let switches = 0;
-  let checks = 0;
-  let frames = video.getVideoPlaybackQuality().totalVideoFrames;
-  let at = performance.now();
+  /** Average light of the picture, 0 to 255. The browser makes the small copy away from this thread. */
+  const light = async (): Promise<number | null> => {
+    if (!video?.videoWidth || !ctx) return null;
+    try {
+      const small = await createImageBitmap(video, { resizeWidth: SIDE, resizeHeight: SIDE });
+      ctx.drawImage(small, 0, 0);
+      small.close();
+      const { data } = ctx.getImageData(0, 0, SIDE, SIDE);
+      let sum = 0;
+      for (let i = 1; i < data.length; i += 4) sum += data[i]!;
+      return sum / (SIDE * SIDE);
+    } catch {
+      return null;
+    }
+  };
 
-  const timer = window.setInterval(() => {
-    const now = performance.now();
-    const total = video.getVideoPlaybackQuality().totalVideoFrames;
-    const fps = ((total - frames) * 1000) / (now - at);
-    frames = total;
-    at = now;
-    if (manual) {
-      // To read the light costs a little, so not at each check
-      if (!torchOn() && (++checks % 3 !== 0 || brightness() < LIGHT)) return;
-      manual = false;
-      wait = 6;
-      video.style.filter = '';
-      apply({ exposureMode: 'continuous', torch: torchOn() });
-      return;
-    }
-    if (wait > 0) {
-      wait -= 1;
-      return;
-    }
-    slow = fps > 0 && fps < SLOW_FPS && !torchOn() ? slow + 1 : 0;
-    if (slow < 2 || switches >= MAX_SWITCHES) return;
-    slow = 0;
-    if (brightness() > DARK) {
-      wait = 6;
-      return;
-    }
-    switches += 1;
-    manual = true;
-    video.style.filter = BRIGHTEN;
-    apply({ exposureMode: 'manual', exposureTime: FRAME, iso: maxIso });
-  }, CHECK_MS);
+  /** True when the exposure changed */
+  const correct = async (): Promise<boolean> => {
+    const had = gain;
+    const now = await light();
+    // The flashlight changed in the meantime: this picture says nothing
+    if (now === null || !running || had !== gain) return true;
+    const next = nextGain(gain, now, limits);
+    // More light than the camera can give: the screen adds the rest
+    const lift = next.short ? Math.min(1.8, Math.round((TARGET_LIGHT / Math.max(1, now)) * 5) / 5) : 1;
+    const filter = lift > 1 ? `brightness(${lift})` : '';
+    if (video && video.style.filter !== filter) video.style.filter = filter;
+    if (next.gain === gain) return false;
+    gain = next.gain;
+    remembered[torch ? 'on' : 'off'] = gain;
+    await apply();
+    return true;
+  };
 
-  return () => {
-    window.clearInterval(timer);
-    video.style.filter = '';
+  const loop = async () => {
+    if (!running || failed) return;
+    const changed = await correct();
+    if (running) timer = window.setTimeout(() => void loop(), changed ? SETTLE_MS : CHECK_MS);
+  };
+
+  void apply();
+
+  return {
+    follow: async (element) => {
+      video = element;
+      // The light is another than at the last scan: one correction before the picture shows
+      const first = await light();
+      if (first !== null && (first < 40 || first > 210) && (await correct())) {
+        await new Promise((done) => window.setTimeout(done, SETTLE_MS));
+      }
+      if (running) timer = window.setTimeout(() => void loop(), SETTLE_MS);
+    },
+    setTorch: (on) => {
+      torch = on;
+      gain = remembered[on ? 'on' : 'off'];
+      window.clearTimeout(timer);
+      // If the flashlight is all that this phone refuses, the exposure still has its way
+      void apply();
+      timer = window.setTimeout(() => void loop(), SETTLE_MS);
+    },
+    stop: () => {
+      running = false;
+      window.clearTimeout(timer);
+      if (video) video.style.filter = '';
+      try {
+        localStorage.setItem(STORE, String(Math.round(remembered.off)));
+      } catch {
+        // No storage: the next scan starts from the middle
+      }
+    },
   };
 }
