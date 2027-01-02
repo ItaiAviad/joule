@@ -1,7 +1,9 @@
+import { version } from '../../package.json';
 export const APP_CONFIG = {
   name: 'Joule',
   tagline: 'Precision nutrition & TDEE',
-  version: '0.2.0',
+  version,
+  privacyUrl: 'https://github.com/ItaiAviad/joule/blob/main/PRIVACY.md',
   exportSchemaVersion: 1,
 
   theme: {

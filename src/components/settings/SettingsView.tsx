@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, BookOpen, Clock, Database, Navigation } from 'lucide-react';
+import { Activity, BookOpen, Clock, Database, Navigation, ShieldCheck } from 'lucide-react';
 import { APP_CONFIG } from '@/config/app';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { pageScroller } from '@/hooks/pageScroller';
@@ -74,6 +74,13 @@ export function SettingsView({ active, resetKey, onNavigateTab, onEditNav }: Set
           }}
         />
         <FastStartRow />
+        <SettingsRow
+          icon={ShieldCheck}
+          color={accents.protein}
+          title="Privacy and sources"
+          subtitle="No account · No tracking"
+          onClick={() => window.open(APP_CONFIG.privacyUrl, '_blank')}
+        />
       </div>
 
       <p className="pb-2 text-center text-[0.7rem] text-zinc-600">
