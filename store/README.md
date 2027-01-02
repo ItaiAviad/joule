@@ -1,5 +1,7 @@
 # Publish Joule on Google Play
 
+**On hold since 2 January 2027.** Nothing was uploaded. Everything here stays ready for later; check Google's rules again first.
+
 Everything that needs no sign-in is ready. The steps below are for the owner, or for an agent in the owner's browser. The owner types passwords, payment and identity data.
 
 ## Files
