@@ -9,7 +9,7 @@ import {
   nutrientTarget,
   type TrackableNutrientKey,
 } from '@/core/nutrientsCatalog';
-import { preciseAmount, sumLogEntries } from '@/core/nutrition';
+import { totalAmount, sumLogEntries } from '@/core/nutrition';
 import { useLongPress } from '@/hooks/useLongPress';
 import { usePinnedNutrients } from '@/hooks/usePinnedNutrients';
 import { useDayTargets, useStorePick } from '@/store/useAppStore';
@@ -81,7 +81,7 @@ export function NutrientsSheet({ open, onClose }: NutrientsSheetProps) {
                     )}
                   </span>
                   <span className="tabular shrink-0 text-xs font-semibold text-white">
-                    {preciseAmount(totals[key] ?? 0)}
+                    {totalAmount(totals[key] ?? 0)}
                     {target && <span className="font-normal text-zinc-500"> / {target.toLocaleString()}</span>}
                     <span className="ml-0.5 font-normal text-zinc-500">{unit}</span>
                   </span>

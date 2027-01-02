@@ -8,8 +8,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding) |
 | Save a sheet | `ui/SubmitButton` in the sheet `footer` (icon-only check; `children` only when the text carries a number) |
 | Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`lg` beside a `Segmented`, `active` for on/off) |
-| List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow`, in an `AnimatedCard` when the card ends with the list (transforms only; never animate height) |
-| "kcal P C F" line under a food name | `ui/MacroLine` |
+| List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow` (transforms only; never animate height) |
 | Heading above a group | `section-label` class |
 | Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"` |
 | Card that opens, key numbers, calculation | `ui/Collapsible`, `ui/StatTile`, `ui/Formula` |
@@ -19,8 +18,8 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |
 | Delete / copy / edit in a sheet | `ui/FooterIconButton` beside the submit button (destructive left, others right), never in the header |
 | Amount + unit, portion text | `food/PortionField` with `portionUnits` / `portionText` in `core/portions.ts` (keeps the last unit) |
-| Aligned kcal P C F columns | `MacroColumns` in `ui/MacroLine` |
-| Food or recipe row in any list, recipe form | `food/FoodRow`, `recipes/RecipeEditorSheet` |
+| Any food in any list (log, search, recipes, copy) | `food/FoodLine` in a `glass-tile rounded-2xl px-3 py-2.5`, as wide as the page or sheet. Name on the whole first line, brand behind it only where a food is chosen; `food/FoodRow` adds the taps and swipes |
+| kcal P C F columns (rows, hour totals), loose letters | `MacroColumns`, `MacroLetters` in `ui/MacroLine`: whole numbers only |
 | Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
 | Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow`, `ui/TimeSlotPicker` |
@@ -42,7 +41,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 - **Day totals:** calories and macros use `ui/MacroTiles`, always with their glossy color tints, and a tap opens `NutrientBreakdownSheet`. Expanders use one `ChevronDown` that rotates. Lists delete by swipe, not with a bin on each row.
 - **Color:** calories blue, protein coral, carbs green, fat yellow, fiber orchid. Macro and accent colors come from `APP_CONFIG.theme.accents`; the deep violet of `glass-accent-violet` / `bg-accent` is the only interactive accent. Over-target values keep their own color (full bar, "+8" label); never turn them red.
 - **Type:** Inter (Latin) + Heebo (Hebrew), bundled in `src/fonts.css`; never load fonts from a CDN. Letter spacing follows font size through one rule in `src/index.css`, and `uppercase` labels get wider spacing from it: never add `tracking-tight`. Repeated numeric rows use fixed-width cells so columns align.
-- **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; logged amounts go through `displayAmount` (whole numbers, one decimal below 1).
+- **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; decimals only where they say something: macros and kcal in rows are whole; `displayAmount` (chips, tiles), `totalAmount` (nutrients of a day) and `preciseAmount` (one food, to compare with its package) hold the rules.
 - **Accent classes:** `accent`, `accent-soft`, `accent-pale`, `accent-light` (e.g. `text-accent-soft`) are set once in `@theme` in `src/index.css`; never write their hex in a class.
 - **Sheet titles:** only for content (a food name), never to repeat the button that opened the sheet. Title and subtitle share one line when they fit; long names wrap, never cut.
 - **Screen bottom:** the page lies behind the system bar. Use `var(--safe-bottom)`, never `env()`, and let the background reach the edge.

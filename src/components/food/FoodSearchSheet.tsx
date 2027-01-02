@@ -266,7 +266,7 @@ export function FoodSearchSheet({
             pressedAt.current = field ? e.currentTarget.scrollLeft : 0;
           }}
           // Reaches both edges of the sheet, with room for the shadows, so nothing is cut in a box
-          className="no-scrollbar -mx-4 -mt-3 mb-0.5 flex snap-x snap-proximity scroll-px-4 items-center gap-2 overflow-x-auto px-4 py-3 touch-pan-x"
+          className="no-scrollbar -mx-3.5 -mt-3 mb-0.5 flex snap-x snap-proximity scroll-px-3.5 items-center gap-2 overflow-x-auto px-3.5 py-3 touch-pan-x"
         >
           <div className="relative w-[calc(100%-86px)] shrink-0 snap-start">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />

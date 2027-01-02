@@ -59,7 +59,7 @@ describe('portions', () => {
     ['פרוסה / 1 slice * 30g', 30, 'פרוסה · 30g'],
     ['1 × / 1 slice · 30g', 30, 'slice · 30g'],
     ['- 1 cup, 240 ml', 240, 'cup · 240ml'],
-    ['bar', 45.5, 'bar · 45.5g'],
+    ['bar', 45.5, 'bar · 46g'],
     ['150g', 150, '150g'],
     ['1 tsp', 5, '1 tsp · 5g'],
     ['Quick', 0, 'Quick'],

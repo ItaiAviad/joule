@@ -9,7 +9,7 @@ import { ToggleRow } from '@/components/ui/ToggleRow';
 import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
 import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import type { BreakdownPrefs } from '@/types/biometric';
-import { preciseAmount } from '@/core/nutrition';
+import { totalAmount } from '@/core/nutrition';
 import { formatHour } from '@/core/dates';
 import { macroCalories } from '@/core/targets';
 import { haptics } from '@/core/haptics';
@@ -78,7 +78,7 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
         {key && info && (
           <div className="space-y-4 pb-2">
             <div className={`${nutrientTint(key)} grid grid-cols-2 divide-x divide-white/[0.07] rounded-2xl`}>
-              <StatTile label={info.label} value={preciseAmount(total)} unit={info.unit} />
+              <StatTile label={info.label} value={totalAmount(total)} unit={info.unit} />
               <TargetField key={`${key}-${selectedDate}`} nutrient={key} total={total} />
             </div>
 
@@ -170,7 +170,7 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                           )}
                         </span>
                         <span className="tabular shrink-0 text-[0.82rem] font-semibold text-white">
-                          {preciseAmount(value)}
+                          {totalAmount(value)}
                           <span className="ml-0.5 text-[0.68rem] font-normal text-zinc-400">{info.unit}</span>
                         </span>
                         {prefs.share && (

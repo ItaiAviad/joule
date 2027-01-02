@@ -57,7 +57,7 @@ export function WeightCard({ entries, trend, weeklyRateKg, selectedDate, unit, o
           <>
             <span className="shrink-0">
               Scale {formatWeightValue(point.scaleKg, unit)} ({point.deltaFromTrend >= 0 ? '+' : ''}
-              {formatWeightValue(point.deltaFromTrend, unit, 2)})
+              {formatWeightValue(point.deltaFromTrend, unit)})
               {entry?.bodyFatPercent !== undefined && ` · ${entry.bodyFatPercent}% fat`}
             </span>
             {(markedPoint || !isDayEntry) && (

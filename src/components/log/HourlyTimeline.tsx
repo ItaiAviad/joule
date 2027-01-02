@@ -4,12 +4,12 @@ import { Check, Plus } from 'lucide-react';
 import { currentTimeSlot, formatHour, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
-import { displayAmount, sumLogEntries } from '@/core/nutrition';
+import { sumLogEntries } from '@/core/nutrition';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useHoldDrag } from '@/hooks/useHoldDrag';
 import { copyLogs, deleteLogs, moveLogs } from '@/store/logActions';
 import { useDayTargets, useStorePick } from '@/store/useAppStore';
-import { AnimatedCard, AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
 import { MacroColumns } from '@/components/ui/MacroLine';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
 import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
@@ -139,92 +139,89 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
 
       {/* Hours of the day */}
       <div ref={listRef}>
-        <AnimatedCard key={selectedDate} surface="surface-well">
-          <AnimatedRows className="divide-y divide-white/[0.14]" instant={held !== null}>
-            {hours.map((h) => {
-              const entries = byHour.get(h) ?? [];
-              const isTarget = held !== null && overSlot === h;
-              const temporary = !usualHours.includes(h);
+        {/* No card around it: the foods are as wide here as in every other list */}
+        <AnimatedRows key={selectedDate} instant={held !== null}>
+          {hours.map((h) => {
+            const entries = byHour.get(h) ?? [];
+            const isTarget = held !== null && overSlot === h;
+            const temporary = !usualHours.includes(h);
 
-              return (
-                <AnimatedRow key={h}>
-                  <div
-                    data-hour-slot={h}
-                    className={`px-4 transition-colors duration-100 ${
-                      temporary ? 'py-2.5' : entries.length > 0 ? 'pt-5 pb-6' : 'py-5'
-                    } ${
-                      isTarget ? 'bg-accent/22' : ''
-                    }`}
-                  >
-                    {temporary ? (
-                      <span
-                        className={`tabular block text-[0.8rem] font-semibold ${isTarget ? 'text-accent-pale' : 'text-zinc-400'}`}
-                      >
-                        {formatHour(h)}
-                      </span>
-                    ) : (
-                      // The whole line is one button, so either thumb reaches it
-                      <button
-                        type="button"
-                        aria-label={selecting ? `Select ${formatHour(h)}` : `Add food at ${formatHour(h)}`}
-                        // In selection mode an hour selects all of its foods
-                        disabled={selecting && entries.length === 0}
-                        onClick={() => {
-                          // Opening Add food or the scanner feels like the + button
-                          haptics.pick();
-                          if (selecting) toggle(entries);
-                          else onAddAtHour(h);
-                        }}
-                        className="group relative flex w-full items-center justify-between before:absolute before:-inset-x-4 before:-inset-y-2"
-                      >
-                        <span className="glass-btn flex h-8 items-center gap-1.5 rounded-xl pr-2 pl-2.5 group-active:scale-95">
-                          <span
-                            className={`tabular text-[0.8rem] font-semibold ${
-                              isTarget ? 'text-accent-pale' : entries.length > 0 ? 'text-white' : 'text-zinc-400'
-                            }`}
-                          >
-                            {formatHour(h)}
-                          </span>
-                          {selecting ? (
-                            <Check className="h-3.5 w-3.5 stroke-[2.4] text-zinc-400" />
-                          ) : (
-                            <Plus className="h-3.5 w-3.5 stroke-[2.4] text-accent-soft" />
-                          )}
+            return (
+              <AnimatedRow key={h}>
+                <div
+                  data-hour-slot={h}
+                  className={`-mx-2 rounded-2xl px-2 transition-colors duration-100 ${
+                    temporary ? 'py-2.5' : entries.length > 0 ? 'pt-2 pb-5' : 'py-2'
+                  } ${isTarget ? 'bg-accent/22' : ''}`}
+                >
+                  {temporary ? (
+                    <span
+                      className={`tabular block text-[0.8rem] font-semibold ${isTarget ? 'text-accent-pale' : 'text-zinc-400'}`}
+                    >
+                      {formatHour(h)}
+                    </span>
+                  ) : (
+                    // The whole line is one button, so either thumb reaches it
+                    <button
+                      type="button"
+                      aria-label={selecting ? `Select ${formatHour(h)}` : `Add food at ${formatHour(h)}`}
+                      // In selection mode an hour selects all of its foods
+                      disabled={selecting && entries.length === 0}
+                      onClick={() => {
+                        // Opening Add food or the scanner feels like the + button
+                        haptics.pick();
+                        if (selecting) toggle(entries);
+                        else onAddAtHour(h);
+                      }}
+                      className="group relative flex w-full items-center justify-between before:absolute before:-inset-x-2 before:-inset-y-2"
+                    >
+                      <span className="glass-btn flex h-8 items-center gap-1.5 rounded-xl pr-2 pl-2.5 group-active:scale-95">
+                        <span
+                          className={`tabular text-[0.8rem] font-semibold ${
+                            isTarget ? 'text-accent-pale' : entries.length > 0 ? 'text-white' : 'text-zinc-400'
+                          }`}
+                        >
+                          {formatHour(h)}
                         </span>
-                        {showHourTotals && entries.length > 0 && (
-                          // The same right edge as the foods below, which puts all numbers in one column
-                          <span className="pr-3">
-                            <MacroColumns nutrients={sumLogEntries(entries)} format={displayAmount} />
-                          </span>
+                        {selecting ? (
+                          <Check className="h-3.5 w-3.5 stroke-[2.4] text-zinc-400" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 stroke-[2.4] text-accent-soft" />
                         )}
-                      </button>
-                    )}
+                      </span>
+                      {showHourTotals && entries.length > 0 && (
+                        // The same right edge as the foods below, which puts all numbers in one column
+                        <span className="pr-3">
+                          <MacroColumns nutrients={sumLogEntries(entries)} />
+                        </span>
+                      )}
+                    </button>
+                  )}
 
-                    <div className={entries.length > 0 ? 'mt-2 -mb-2' : ''}>
-                      <AnimatedRows instant={held !== null}>
-                        {entries.map((entry) => (
-                          <AnimatedRow key={entry.id} className="pb-2">
-                            <LogRow
-                              entry={entry}
-                              showTime={Boolean(profile.showExactLogTime)}
-                              swipe={swipe}
-                              selected={selecting ? selectedIds.has(entry.id) : null}
-                              lifted={heldGroup.includes(entry)}
-                              onPress={onPress}
-                              onHoldStart={onHoldStart}
-                              onDelete={onDelete}
-                              onCopy={onCopy}
-                            />
-                          </AnimatedRow>
-                        ))}
-                      </AnimatedRows>
-                    </div>
+                  <div className={entries.length > 0 ? 'mt-2 -mb-2' : ''}>
+                    <AnimatedRows instant={held !== null}>
+                      {entries.map((entry) => (
+                        <AnimatedRow key={entry.id} className="pb-2">
+                          <LogRow
+                            entry={entry}
+                            showTime={Boolean(profile.showExactLogTime)}
+                            swipe={swipe}
+                            selected={selecting ? selectedIds.has(entry.id) : null}
+                            lifted={heldGroup.includes(entry)}
+                            onPress={onPress}
+                            onHoldStart={onHoldStart}
+                            onDelete={onDelete}
+                            onCopy={onCopy}
+                          />
+                        </AnimatedRow>
+                      ))}
+                    </AnimatedRows>
                   </div>
-                </AnimatedRow>
-              );
-            })}
-          </AnimatedRows>
-        </AnimatedCard>
+                </div>
+              </AnimatedRow>
+            );
+          })}
+        </AnimatedRows>
       </div>
 
       {dragging && (

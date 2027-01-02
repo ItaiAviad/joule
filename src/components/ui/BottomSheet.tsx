@@ -637,7 +637,7 @@ export function BottomSheet({
           {headerRight && !title && <div className="absolute top-3 right-4">{headerRight}</div>}
 
           {title && (
-            <div className="flex items-center justify-between gap-2 px-4 pt-0.5 pb-3">
+            <div className="flex items-center justify-between gap-2 px-3.5 pt-0.5 pb-3">
               {/* Title and subtitle share one line when they fit. Long names wrap: never cut them off */}
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <h2 dir="auto" className="max-w-full text-[0.95rem] leading-snug font-semibold text-pretty break-words text-white">
@@ -668,7 +668,7 @@ export function BottomSheet({
                 ? `calc(${Math.round((1 - baseHeightRatio) * 100)}dvh + 1.5rem + var(--safe-bottom) + var(--sheet-kb-pad, 0px))`
                 : 'calc(1.5rem + var(--safe-bottom) + var(--sheet-kb-pad, 0px))',
           }}
-          className={`no-scrollbar min-h-0 flex-1 px-4 pt-1 ${fill ? 'overflow-hidden' : 'overflow-y-auto'}`}
+          className={`no-scrollbar min-h-0 flex-1 px-3.5 pt-1 ${fill ? 'overflow-hidden' : 'overflow-y-auto'}`}
         >
           {children}
         </div>
@@ -687,7 +687,7 @@ export function BottomSheet({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
             }}
-            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[var(--safe-bottom)] after:bg-[#222738] bg-[#222738] px-4 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
+            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[var(--safe-bottom)] after:bg-[#222738] bg-[#222738] px-3.5 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
           >
             {footer}
           </div>

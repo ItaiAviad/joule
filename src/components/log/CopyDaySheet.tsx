@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
-import { displayAmount, sumLogEntries } from '@/core/nutrition';
-import { portionText } from '@/core/portions';
+import { sumLogEntries } from '@/core/nutrition';
+import { portionShort } from '@/core/portions';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { copyLogs } from '@/store/logActions';
 import { useStorePick } from '@/store/useAppStore';
-import { MacroLine } from '@/components/ui/MacroLine';
+import { FoodLine } from '@/components/food/FoodLine';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
@@ -161,36 +161,23 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
                     key={entry.id}
                     type="button"
                     onClick={() => toggleItem(entry.id)}
-                    className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors active:scale-[0.99] ${
+                    className={`block w-full rounded-2xl px-3 py-2.5 text-left transition-colors active:scale-[0.99] ${
                       checked
                         ? 'bg-accent/18 text-white'
                         : 'bg-white/[0.03] text-zinc-400 opacity-60 hover:opacity-85'
                     }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="tabular shrink-0 text-[0.7rem] font-semibold text-zinc-400">
-                            {formatHour(entry.hour)}
-                          </span>
-                          <span dir="auto" className="truncate text-[0.84rem] font-medium text-white">
-                            {entry.foodName}
-                          </span>
-                        </div>
-                        <span className="tabular shrink-0 text-[0.76rem] text-zinc-400">
-                          {portionText(entry.servingLabel, entry.grams)}
+                    <FoodLine
+                      name={entry.foodName}
+                      before={
+                        <span className="tabular shrink-0 text-[0.76rem] font-medium text-zinc-500">
+                          {formatHour(entry.hour)}
                         </span>
-                      </div>
-                      <MacroLine nutrients={entry.nutrients} format={displayAmount} />
-                    </div>
-
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors ${
-                        checked ? 'glass-accent-violet text-white' : 'bg-white/[0.08] text-transparent'
-                      }`}
-                    >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
+                      }
+                      selected={checked}
+                      portion={portionShort(entry.servingLabel, entry.grams)}
+                      nutrients={entry.nutrients}
+                    />
                   </button>
                 );
               })}

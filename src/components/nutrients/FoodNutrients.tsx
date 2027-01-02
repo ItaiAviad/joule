@@ -22,7 +22,7 @@ export function FoodNutrients({ nutrients, reported = nutrients }: FoodNutrients
         <div key={key} className="flex items-center justify-between px-4 py-2 text-xs">
           <span className="text-zinc-300">{label}</span>
           <span className="tabular font-semibold text-white">
-            {preciseAmount(nutrients[key] ?? 0)}
+            {preciseAmount(nutrients[key] ?? 0, unit)}
             <span className="ml-0.5 font-normal text-zinc-500">{unit}</span>
           </span>
         </div>

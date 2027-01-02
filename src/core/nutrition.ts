@@ -57,9 +57,13 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-/** Amount in a list of details: one decimal below 100 */
-export const preciseAmount = (value: number): string =>
-  value >= 100 ? Math.round(value).toLocaleString() : String(Number(value.toFixed(1)));
+/** Amount of one food, to compare with its package: that has a decimal for grams, and for few milligrams */
+export const preciseAmount = (value: number, unit: string): string =>
+  value >= (unit === 'g' ? 99.95 : 9.95) ? Math.round(value).toLocaleString() : String(round1(value));
+
+/** Amount of a day: a decimal says something only in a small number, such as 2.4 mcg of B12 */
+export const totalAmount = (value: number): string =>
+  value >= 9.95 ? Math.round(value).toLocaleString() : String(round1(value));
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 /** A whole number that always fits its tile: "12,345", then "123.5K" */

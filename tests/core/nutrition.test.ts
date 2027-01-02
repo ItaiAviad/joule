@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayAmount,
+import { displayAmount, preciseAmount, totalAmount,
   computeRecipeNutrition,
   estimateCaloriesFromMacros,
   scaleNutrients,
@@ -62,6 +62,16 @@ describe('nutrition math', () => {
     expect(total.calories).toBe(550);
     expect(total.protein).toBe(50);
     expect(estimateCaloriesFromMacros(30, 40, 10)).toBe(370);
+  });
+});
+
+describe('decimals', () => {
+  it('has them in a day only for small numbers', () => {
+    expect([2.44, 9.96, 55.8, 1234.5].map(totalAmount)).toEqual(['2.4', '10', '56', '1,235']);
+  });
+  it('compares one food with its package', () => {
+    expect([12.52, 99.96].map((n) => preciseAmount(n, 'g'))).toEqual(['12.5', '100']);
+    expect([75.3, 2.14].map((n) => preciseAmount(n, 'mg'))).toEqual(['75', '2.1']);
   });
 });
 

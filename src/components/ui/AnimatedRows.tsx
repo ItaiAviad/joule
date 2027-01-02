@@ -13,7 +13,6 @@ interface Box {
 interface Snapshot {
   width: number;
   rows: Map<HTMLElement, Box>;
-  surfaceHeight: number;
   instant: boolean;
 }
 
@@ -43,7 +42,7 @@ function fadeOut(row: HTMLElement, box: Box, list: HTMLElement): void {
  * A list whose rows glide when one is added or removed. The new layout is applied at once and
  * the rows then travel from their old places with transforms only, so no frame needs layout.
  * Children are `AnimatedRow`s with stable keys. Give the list a new `key` when it shows
- * different data, such as another day. Inside a card that ends with the list, use `AnimatedCard`.
+ * different data, such as another day.
  */
 export function AnimatedRows({
   children,
@@ -65,9 +64,6 @@ export function AnimatedRows({
     const list = listRef.current;
     if (!list) return;
     const outermost = !list.parentElement?.closest('[data-rows]');
-    const surface = outermost
-      ? list.closest('[data-card]')?.querySelector<HTMLElement>(':scope > [data-card-surface]')
-      : null;
 
     const listTop = list.getBoundingClientRect().top;
     const rows = new Map<HTMLElement, Box>();
@@ -78,9 +74,7 @@ export function AnimatedRows({
         rows.set(el, { top: top - listTop - (glidingMatrix(el)?.m42 ?? 0), left: el.offsetLeft, width });
       }
     }
-    const surfaceScale = (surface && glidingMatrix(surface)?.m22) ?? 1;
-    const surfaceHeight = (surface?.getBoundingClientRect().height ?? 0) / surfaceScale;
-    const next: Snapshot = { width: list.offsetWidth, rows, surfaceHeight, instant };
+    const next: Snapshot = { width: list.offsetWidth, rows, instant };
     const prev = last.current;
     last.current = next;
     if (!prev || instant || prev.instant || next.width === 0 || prev.width !== next.width) return;
@@ -116,10 +110,6 @@ export function AnimatedRows({
       if (pageShift) holdStill(el, pageShift);
     }
 
-    if (surface && prev.surfaceHeight > 0 && prev.surfaceHeight !== next.surfaceHeight) {
-      glideFrom(surface, `scaleY(${(prev.surfaceHeight * surfaceScale) / next.surfaceHeight})`);
-    }
-
     // Once for the whole page, after the lists inside this one measured with the old motion
     if (outermost && pageShift) {
       for (const el of moving) glideFrom(el, `translate3d(0, ${pageShift}px, 0)`);
@@ -138,24 +128,6 @@ export function AnimatedRow({ children, className }: { children: ReactNode; clas
   return (
     <div data-row className={className}>
       {children}
-    </div>
-  );
-}
-
-/** Card that ends with an `AnimatedRows` list: its background follows the rows as they glide. */
-export function AnimatedCard({
-  children,
-  className = '',
-  surface = 'surface-card',
-}: {
-  children: ReactNode;
-  className?: string;
-  surface?: string;
-}) {
-  return (
-    <div data-card className="relative">
-      <div data-card-surface className={`${surface} absolute inset-0 origin-top rounded-2xl`} />
-      <div className={`relative ${className}`}>{children}</div>
     </div>
   );
 }

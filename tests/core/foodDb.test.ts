@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  foodDetail,
   buildFoodsDatabase,
   dedupeFoods,
   findByBarcode,
@@ -102,5 +103,16 @@ describe('food database lifecycle', () => {
     expect(parseFoodsDatabase(parsed).map((f) => f.id)).toEqual(['a']);
     expect(parseFoodsDatabase({ kind: 'joule-foods', foods: [{ id: 'broken' }, null] })).toEqual([]);
     expect(isFoodsDatabaseFile({ foodLogs: [] })).toBe(false);
+  });
+});
+
+describe('the text behind a food name', () => {
+  it.each([
+    [{ name: 'Olive oil', brand: 'Yad Mordechai, Strauss' }, 'Yad Mordechai'],
+    [{ name: "קוטג' תנובה 5%", brand: 'תנובה', nameHe: undefined }, undefined],
+    [{ name: 'Cottage cheese', nameHe: "קוטג'" }, "קוטג'"],
+    [{ name: 'Nutella', brand: 'nutella' }, undefined],
+  ])('%j', (food, text) => {
+    expect(foodDetail({ source: 'off', ...food })).toBe(text);
   });
 });

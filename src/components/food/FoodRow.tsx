@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Zap } from 'lucide-react';
-import { APP_CONFIG } from '@/config/app';
-import { foodSubtitles } from '@/core/foodDb';
+import { foodDetail } from '@/core/foodDb';
 import { haptics } from '@/core/haptics';
 import { scaleNutrients } from '@/core/nutrition';
-import { resolveQuickPortion } from '@/core/portions';
+import { portionShort, resolveQuickPortion } from '@/core/portions';
+import { FoodLine } from './FoodLine';
 import { SwipeRow } from '@/components/ui/SwipeRow';
 import type { FoodItem, LastPortion } from '@/types/nutrition';
 
@@ -18,11 +18,10 @@ interface FoodRowProps {
   onQuickLog?: (food: FoodItem, portion: LastPortion) => void;
   /** Swipe left, then tap, to delete */
   onDelete?: (food: FoodItem) => void;
-  /** Short text after the portion, such as the number of ingredients */
+  /** Short text after the name, such as the number of ingredients */
   note?: string;
 }
 
-const { accents } = APP_CONFIG.theme;
 /** The user's own foods have a colored name; the same colors mark the groups in My Foods */
 const NAME_COLOR: Partial<Record<FoodItem['source'], string>> = {
   recipe: 'text-accent-pale',
@@ -43,40 +42,16 @@ function FoodRowContent({ food, last, onSelect, onQuickLog, onDelete, note }: Fo
         haptics.tap();
         onSelect(food);
       }}
-      className="glass-tile flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left active:brightness-110"
+      className="glass-tile block w-full rounded-2xl px-3 py-2.5 text-left active:brightness-110"
     >
-      <div className="min-w-0 flex-1">
-        <div dir="auto" className={`truncate text-sm font-medium ${NAME_COLOR[food.source] ?? 'text-white'}`}>
-          {food.name}
-        </div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-zinc-500">
-          <span dir="auto" className={`tabular shrink-0 ${shown ? 'text-zinc-300' : ''}`}>
-            {shown ? shown.label : '100g'}
-          </span>
-          {(food.isRecipe ? (note ? [note] : []) : foodSubtitles(food)).map((text) => (
-            <span key={text} className="truncate">
-              · <bdi>{text}</bdi>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="shrink-0 text-right">
-        <div className="tabular text-sm font-semibold text-white">
-          {n.calories}
-          <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
-        </div>
-        <div className="tabular flex items-center justify-end gap-1.5 text-[0.7rem] text-zinc-400">
-          {(['protein', 'carbs', 'fat'] as const).map((key) => (
-            <span key={key}>
-              <span className="font-medium" style={{ color: `${accents[key]}cc` }}>
-                {key[0]!.toUpperCase()}
-              </span>
-              {n[key]}
-            </span>
-          ))}
-        </div>
-      </div>
+      <FoodLine
+        name={food.name}
+        tone={NAME_COLOR[food.source]}
+        detail={food.isRecipe ? note : foodDetail(food)}
+        portion={shown ? portionShort(shown.label, shown.grams) : '100g'}
+        faint={!shown}
+        nutrients={n}
+      />
     </button>
   );
 

@@ -31,6 +31,13 @@ export function foodSubtitles(food: Pick<FoodItem, 'isCustom' | 'source' | 'name
   return [own ? undefined : food.nameHe, food.brand].filter((t): t is string => Boolean(t?.trim()));
 }
 
+/** The one text behind a food's name in a list: the brand, unless the name already says it; else its other name. */
+export function foodDetail(food: Parameters<typeof foodSubtitles>[0] & Pick<FoodItem, 'name'>): string | undefined {
+  const name = food.name.toLowerCase();
+  const brand = food.brand?.split(',')[0]!.trim();
+  return [brand, ...foodSubtitles({ ...food, brand: undefined })].find((t) => t && !name.includes(t.toLowerCase()));
+}
+
 /** True when a profile carries at least one real energy/macro value. */
 export function hasNutrition(p: NutrientProfile | undefined): boolean {
   if (!p) return false;

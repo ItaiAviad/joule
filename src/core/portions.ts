@@ -43,6 +43,8 @@ function readServing(label: string): { count: number; name: string; unit: 'g' | 
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+/** Half a gram says something in a pinch of salt, not in a slice of bread */
+const shownGrams = (n: number) => (n < 10 ? round1(n) : Math.round(n));
 
 /**
  * The short text of a portion, with the weight of all of it: "150g", "2 tbsp · 30g",
@@ -50,20 +52,20 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  */
 export function portionText(label: string, grams: number): string {
   if (!(grams > 0) || STANDARD_LABEL.test(label.trim())) {
-    return grams > 0 && !/\d\s*(g|ml)$/i.test(label.trim()) ? `${label} · ${round1(grams)}g` : label;
+    return grams > 0 && !/\d\s*(g|ml)$/i.test(label.trim()) ? `${label} · ${shownGrams(grams)}g` : label;
   }
   const { count, name, unit } = readServing(label);
   const times = count === 1 ? '' : `${count} × `;
-  return name ? `${times}${name} · ${round1(grams)}${unit}` : `${times}${round1(grams / count)}${unit}`;
+  return name ? `${times}${name} · ${shownGrams(grams)}${unit}` : `${times}${shownGrams(grams / count)}${unit}`;
 }
 
-/** The longest portion text that fits beside the numbers of a log row */
-const SHORT = 11;
+/** The longest portion text that fits beside the numbers of a food row, also on a small phone */
+const SHORT = 14;
 /** Like `portionText` for a narrow place: the full text, else its amount, else its weight. Never cut. */
 export function portionShort(label: string, grams: number): string {
   const full = portionText(label, grams);
   const parts = full.split(' · ');
-  return [full, parts[0]!, parts.at(-1)!].find((t) => t.length <= SHORT) ?? `${round1(grams)}g`;
+  return [full, parts[0]!, parts.at(-1)!].find((t) => t.length <= SHORT) ?? `${shownGrams(grams)}g`;
 }
 
 /** One choice in the amount + unit field */
@@ -87,7 +89,7 @@ export const unitName = (unit: PortionUnit): string => unit.label.replace(/ · [
 
 const servingUnitLabel = (label: string, grams: number): string => {
   const { name, unit } = readServing(label);
-  return `${name || 'serving'} · ${round1(grams)}${unit}`;
+  return `${name || 'serving'} · ${shownGrams(grams)}${unit}`;
 };
 
 /** Every unit a food can be measured in: grams, its own servings, then the other standard units. */

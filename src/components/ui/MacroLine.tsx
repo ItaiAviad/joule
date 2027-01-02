@@ -1,18 +1,11 @@
-import type { ReactNode } from 'react';
 import { APP_CONFIG } from '@/config/app';
 import { fitNumber } from '@/core/nutrition';
 
-interface Macros {
+export interface Macros {
   calories: number;
   protein: number;
   carbs: number;
   fat: number;
-}
-
-interface MacroLineProps {
-  nutrients: Macros;
-  /** How to print protein, carbs and fat; the plain number by default */
-  format?: (value: number) => ReactNode;
 }
 
 const { accents } = APP_CONFIG.theme;
@@ -22,28 +15,24 @@ const MACROS = [
   { key: 'fat', letter: 'F', color: accents.fat },
 ] as const;
 
-/** "210 kcal  P 12  C 20  F 8" under a food name in a list */
-export function MacroLine({ nutrients, format = (v) => v }: MacroLineProps) {
+/** "P 12  C 20  F 8", as wide as the numbers */
+export function MacroLetters({ nutrients }: { nutrients: Macros }) {
   return (
-    <div className="tabular mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.76rem]">
-      <span className="font-semibold text-zinc-200">
-        {nutrients.calories}
-        <span className="ml-0.5 text-[0.7rem] font-normal text-zinc-500">kcal</span>
-      </span>
+    <span className="tabular flex items-center gap-2 text-[0.74rem] text-zinc-300">
       {MACROS.map(({ key, letter, color }) => (
-        <span key={key} className="text-zinc-300">
+        <span key={key}>
           <span style={{ color: `${color}b3` }} className="mr-0.5 font-medium">
             {letter}
           </span>
-          {format(nutrients[key])}
+          {Math.round(nutrients[key])}
         </span>
       ))}
-    </div>
+    </span>
   );
 }
 
-/** The same line in fixed-width cells: rows under each other line up, whatever their values. */
-export function MacroColumns({ nutrients, format = (v) => v }: MacroLineProps) {
+/** kcal P C F in fixed-width cells: rows under each other line up, whatever their values. Whole numbers only. */
+export function MacroColumns({ nutrients }: { nutrients: Macros }) {
   return (
     <span className="tabular flex items-center gap-1.5 text-left text-[0.74rem] text-zinc-300">
       <span className="w-[4rem] text-right font-semibold whitespace-nowrap text-zinc-200">
@@ -55,7 +44,7 @@ export function MacroColumns({ nutrients, format = (v) => v }: MacroLineProps) {
           <span style={{ color: `${color}b3` }} className="inline-block w-[0.7rem] font-medium">
             {letter}
           </span>
-          {format(nutrients[key])}
+          {Math.round(nutrients[key])}
         </span>
       ))}
     </span>
