@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget in one row. Text sizes are in dp, so that a large system font does not cut them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_left"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="1,240"
+                android:textColor="#FFFFFF"
+                android:textSize="28dp" />
+
+            <TextView
+                android:id="@+id/widget_left_unit"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_kcal_left"
+                android:textColor="#D4D4D8"
+                android:textSize="13dp" />
+
+            <TextView
+                android:id="@+id/widget_eaten"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="930 / 2,170"
+                android:textColor="#A1A1AA"
+                android:textSize="12dp" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/widget_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="8dp"
+            android:max="1000"
+            android:progress="430"
+            android:progressDrawable="@drawable/widget_bar"
+            android:progressTint="#5EA2FF" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_weigh_in"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_button"
+        android:contentDescription="@string/shortcut_weigh_in">
+
+        <ImageView
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_shortcut_weigh_in_fg" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_barcode"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_button"
+        android:contentDescription="@string/shortcut_barcode">
+
+        <ImageView
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_shortcut_barcode_fg" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_add_food"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_button_violet"
+        android:contentDescription="@string/shortcut_add_food">
+
+        <ImageView
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_shortcut_add_food_fg" />
+    </FrameLayout>
+</LinearLayout>

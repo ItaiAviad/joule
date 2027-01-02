@@ -7,4 +7,11 @@
     <string name="shortcut_add_food">Add food</string>
     <string name="shortcut_barcode">Barcode</string>
     <string name="shortcut_weigh_in">Weigh-in</string>
+    <string name="widget_description">Calories and macros of today, and the shortcuts</string>
+    <string name="widget_kcal_left">kcal left</string>
+    <string name="widget_left">%1$sleft</string>
+    <string name="widget_over">%1$sover</string>
+    <string name="widget_protein">P</string>
+    <string name="widget_carbs">C</string>
+    <string name="widget_fat">F</string>
 </resources>

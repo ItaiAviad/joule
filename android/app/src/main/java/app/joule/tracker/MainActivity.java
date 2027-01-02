@@ -155,6 +155,11 @@ public class MainActivity extends BridgeActivity {
             }
         }
 
+        @JavascriptInterface
+        public void setWidget(String day) {
+            DayWidget.save(getApplicationContext(), day);
+        }
+
         /** Opens a saved file; if no app can show it, opens the Downloads list. */
         @JavascriptInterface
         public void openFile(String address, String mime) {

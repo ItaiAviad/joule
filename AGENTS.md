@@ -21,7 +21,7 @@ Offline calorie, macro and weight tracker. React 19, TypeScript, Vite, Tailwind 
 - `src/config/app.ts` names, colors, motion, defaults. `src/index.css` design tokens and classes. `src/types/` domain types.
 - `src/core/` pure math without React or DOM, tested in `tests/core/`: `nutrition`, `nutrientsCatalog`, `targets`, `portions`, `tdee`, `dates`, `units`, `foodDb`, `foodPrediction`, `fuzzySearch`; `barcode*` and `scanGate` (codes), `combineProducts`, `foodCredibility`, `profileRepair` (one product from several sources), `label*` (nutrition labels).
 - `src/providers/` food sources. `registry.ts` search and ranking, `barcodeLookup.ts` lookup of a code, `net.ts` time limits.
-- `src/store/useAppStore.ts` state, tested in `tests/store/`. `logActions.ts`, `recordActions.ts` changes with Undo. `quietWork.ts` what runs when the app leaves the screen: `autoBackup.ts`, check of old foods (`core/foodRefresh`). `src/storage/` database, export and import.
+- `src/store/useAppStore.ts` state, tested in `tests/store/`. `logActions.ts`, `recordActions.ts` changes with Undo. `quietWork.ts` what runs when the app leaves the screen: `autoBackup.ts`, check of old foods (`core/foodRefresh`). `widget.ts` numbers for `DayWidget.java`. `src/storage/` database, export and import.
 - `src/hooks/` gestures, camera, barcode and label readers. `src/ocr/` label reading on the device.
 - `src/components/` by page: `log/`, `food/` (add food, scanners, portion), `recipes/`, `body/`, `nutrients/`, `settings/` (More page), `layout/` (date header, dock), `ui/` (shared parts).
 - `android/app/src/main/java/app/joule/tracker/` Android app. `worker/` optional proxy for the web version.
