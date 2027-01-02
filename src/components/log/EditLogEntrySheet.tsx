@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
-import { foodSubtitles } from '@/core/foodDb';
+import { entryDetail } from '@/core/foodDb';
 import { EMPTY_VALUES, profileOf, typedEnergy, valuesOf, type NutrientKey } from '@/core/nutrientForm';
 import { scaleNutrients } from '@/core/nutrition';
 import { entryPer100g, entryPortion, makePortion, portionUnits, resolveQuickPortion, type PortionUnit } from '@/core/portions';
@@ -122,7 +122,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       size="tall"
       keepMounted
       title={activeEntry.foodName}
-      subtitle={foodSubtitles({ ...activeEntry, nameHe: activeEntry.foodNameHe }).join(' · ')}
+      subtitle={entryDetail(activeEntry)}
       footer={
         <div className="flex gap-2.5">
           <FooterIconButton icon={<Trash2 />} label="Delete entry" tone="rose" onClick={handleDelete} />

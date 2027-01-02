@@ -4,6 +4,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { ScanBarcode, ScanText, Trash2 } from 'lucide-react';
 import { MacroFields } from '@/components/ui/MacroPreview';
 import { NumberField } from '@/components/ui/NumberField';
+import { TextField } from '@/components/ui/TextField';
 import { NutrientFields } from '@/components/nutrients/NutrientFields';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
@@ -189,8 +190,6 @@ export function CustomFoodSheet({
     });
   };
 
-  const inputCls =
-    'glass-input h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
   const canSubmit = Boolean(name.trim()) && (basis === 'per100g' || Number(servingGrams) > 0);
   const boundFromMiss = !initialFood && Boolean(initialBarcode);
 
@@ -248,43 +247,11 @@ export function CustomFoodSheet({
         </button>
 
         {/* Identity */}
-        <input
-          dir="auto"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Food name"
-          className={inputCls}
-        />
-        <div className="relative">
-          <input
-            dir="auto"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-            placeholder="Brand"
-            className={`${inputCls} pr-16`}
-          />
-          {!brand && (
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-              optional
-            </span>
-          )}
-        </div>
+        <TextField placeholder="Food name" value={name} onChange={setName} />
+        <TextField placeholder="Brand" value={brand} onChange={setBrand} optional />
         <div className="space-y-1.5">
           <div className="flex gap-2">
-            <div className="relative flex-1">
-              <input
-                inputMode="numeric"
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                placeholder="Barcode"
-                className={`${inputCls} tabular pr-16`}
-              />
-              {!barcode && (
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-                  optional
-                </span>
-              )}
-            </div>
+            <TextField placeholder="Barcode" inputMode="numeric" value={barcode} onChange={setBarcode} optional />
             <button
               type="button"
               onClick={() => {
@@ -307,13 +274,7 @@ export function CustomFoodSheet({
 
         {/* Serving definition */}
         <div className="grid grid-cols-2 gap-2">
-          <input
-            dir="auto"
-            value={servingLabel}
-            onChange={(e) => setServingLabel(e.target.value)}
-            placeholder="Serving name"
-            className={inputCls}
-          />
+          <TextField placeholder="Serving name" value={servingLabel} onChange={setServingLabel} />
           <NumberField label="Serving" unit="g" max={9999} value={servingGrams} onChange={setServingGrams} />
         </div>
 

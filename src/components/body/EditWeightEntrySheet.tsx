@@ -4,6 +4,7 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
+import { TextField } from '@/components/ui/TextField';
 import { NumberField } from '@/components/ui/NumberField';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { selectInputSilently } from '@/components/ui/inputSelect';
@@ -131,8 +132,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     });
   };
 
-  const inputCls =
-    'glass-input tabular h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
 
   return (
     <>
@@ -217,20 +216,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           <NumberField label="Body fat" unit="%" max={60} value={bf} onChange={setBf} />
         </div>
 
-        <div className="relative">
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Note"
-            className={`${inputCls} pr-16`}
-          />
-          {!note && (
-            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-              optional
-            </span>
-          )}
-        </div>
+        <TextField placeholder="Note" value={note} onChange={setNote} optional />
       </form>
     </BottomSheet>
     <PhotoCameraSheet

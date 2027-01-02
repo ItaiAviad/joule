@@ -1,4 +1,4 @@
-import { foodSubtitles } from '@/core/foodDb';
+import { entryDetail } from '@/core/foodDb';
 import { sumLogEntries } from '@/core/nutrition';
 import { portionText } from '@/core/portions';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
@@ -7,7 +7,8 @@ import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 export interface FoodGroup {
   id: string;
   name: string;
-  subtitles: string[];
+  /** Brand, as in every list */
+  detail?: string;
   entries: FoodLogEntry[];
   /** "slice · 30g", or the weight of all of it together */
   portion: string;
@@ -28,7 +29,7 @@ export function groupFoods(logs: FoodLogEntry[], combine = true): FoodGroup[] {
     return {
       id,
       name: first.foodName,
-      subtitles: foodSubtitles({ ...first, nameHe: first.foodNameHe }),
+      detail: entryDetail(first),
       entries,
       portion:
         entries.length === 1

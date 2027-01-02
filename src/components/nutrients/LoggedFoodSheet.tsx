@@ -18,7 +18,7 @@ export function LoggedFoodSheet({ food, onClose }: { food: FoodGroup | null; onC
       onClose={onClose}
       size="tall"
       title={shown?.name}
-      subtitle={[...(shown?.subtitles ?? []), count > 1 && `${count}×`, shown?.portion].filter(Boolean).join(' · ')}
+      subtitle={[shown?.detail, count > 1 && `${count}×`, shown?.portion].filter(Boolean).join(' · ')}
     >
       {shown && (
         <div className="space-y-3.5">

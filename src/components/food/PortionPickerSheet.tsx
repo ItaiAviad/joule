@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { scaleNutrients } from '@/core/nutrition';
-import { foodSubtitles } from '@/core/foodDb';
+import { foodDetail } from '@/core/foodDb';
 import { currentTimeSlot } from '@/core/dates';
 import { afterSheetExit } from '@/core/motion';
 import { lastPortionsByFood, makePortion, portionUnits, resolveQuickPortion } from '@/core/portions';
@@ -99,7 +99,7 @@ export function PortionPickerSheet({
       size="tall"
       keepMounted
       title={activeFood.name}
-      subtitle={foodSubtitles(activeFood).join(' · ')}
+      subtitle={foodDetail(activeFood)}
       footer={
         <div className="flex gap-2.5">
           {onDeleteIngredient && (

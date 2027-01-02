@@ -25,22 +25,18 @@ export function foodKey(item: Pick<FoodItem, 'id' | 'barcode'>): string {
   return bc ? `bc:${bc}` : `id:${item.id}`;
 }
 
-/** Other names shown beside a food. The user named their own foods, so those show only the brand. */
-export function foodSubtitles(food: Pick<FoodItem, 'isCustom' | 'source' | 'nameHe' | 'brand'>): string[] {
-  const own = food.isCustom || food.source === 'custom';
-  return [own ? undefined : food.nameHe, food.brand].filter((t): t is string => Boolean(t?.trim()));
-}
-
-/** The one text behind a food's name in a list: the brand, unless the name already says it; else its other name. */
-export function foodDetail(food: Parameters<typeof foodSubtitles>[0] & Pick<FoodItem, 'name'>): string | undefined {
-  const name = food.name.toLowerCase();
-  const brand = food.source === 'recipe' ? undefined : food.brand?.split(',')[0]!.trim();
-  return [brand, ...foodSubtitles({ ...food, brand: undefined })].find((t) => t && !name.includes(t.toLowerCase()));
+/**
+ * The gray text beside a food's name, in every list and popup: always the brand, unless the name already
+ * says it. The name in another language (`nameHe`) is for the search only: beside the name nobody knows what it is.
+ */
+export function foodDetail({ name, brand, source }: Pick<FoodItem, 'name' | 'brand' | 'source'>): string | undefined {
+  const shown = source === 'recipe' ? undefined : brand?.split(',')[0]!.trim();
+  return shown && !name.toLowerCase().includes(shown.toLowerCase()) ? shown : undefined;
 }
 
 /** The same for a logged food */
-export const entryDetail = (e: Pick<FoodLogEntry, 'foodName' | 'foodNameHe' | 'brand' | 'source'>) =>
-  foodDetail({ name: e.foodName, nameHe: e.foodNameHe, brand: e.brand, source: e.source });
+export const entryDetail = (e: Pick<FoodLogEntry, 'foodName' | 'brand' | 'source'>) =>
+  foodDetail({ name: e.foodName, brand: e.brand, source: e.source });
 
 /** True when a profile carries at least one real energy/macro value. */
 export function hasNutrition(p: NutrientProfile | undefined): boolean {

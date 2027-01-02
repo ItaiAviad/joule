@@ -10,6 +10,7 @@ import { showToast } from '@/store/useToast';
 import { saveRecipe } from '@/store/recordActions';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
+import { TextField } from '@/components/ui/TextField';
 import { NumberField } from '@/components/ui/NumberField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
@@ -200,14 +201,7 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
         }
       >
         <form noValidate id={formId} onSubmit={handleSave} className="space-y-3.5 pb-2">
-          <input
-            required
-            dir="auto"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Recipe name"
-            className="glass-input h-11 w-full rounded-xl px-3.5 text-sm font-medium text-white placeholder:font-normal placeholder:text-zinc-500"
-          />
+          <TextField required placeholder="Recipe name" value={name} onChange={setName} />
 
           <div className="grid grid-cols-2 gap-2.5">
             <NumberField label="Servings" max={999} value={servingsCount} onChange={setServingsCount} />
@@ -284,7 +278,6 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
                               name={ing.foodName}
                               detail={foodDetail({
                                 name: ing.foodName,
-                                nameHe: ing.foodNameHe,
                                 // Older ingredients did not keep it
                                 brand: ing.brand ?? knownFood(ing.foodId)?.brand,
                                 source: ing.foodId.startsWith('recipe:') ? 'recipe' : 'local',

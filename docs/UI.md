@@ -10,6 +10,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`active` for on/off) |
 | List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow` (transforms only; never animate height) |
 | Heading above a group | `section-label` class |
+| Any text field | `ui/TextField` (`optional` for the hint; Hebrew starts at the right edge) |
 | Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"`. `max` stops a digit too many: set it so that the number fits, far above real use |
 | Key numbers, calculation | `ui/StatTile`, `ui/Formula` |
 | Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold; a `data-hold-glow` inside comes up to the violet of the main buttons until the hold is done: no light edge, no glow and no gap around it. Every hold vibrates at that moment. A hold or swipe that opens something calls `endPress()` of `ui/tapRescue`, or the rest of the touch takes the focus |
@@ -18,7 +19,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |
 | Delete / copy / edit in a sheet | `ui/FooterIconButton` beside the submit button (destructive left, others right), never in the header |
 | Amount + unit, portion text | `food/PortionField` with `portionUnits` / `portionText` in `core/portions.ts` (keeps the last unit) |
-| Any food in any list (log, search, recipes, copy) | `food/FoodLine` in a `glass-tile rounded-2xl px-3 py-2.5`, as wide as the page or sheet. Name on the whole first line, brand behind it in gray when there is room (`foodDetail`, `entryDetail`); `food/FoodRow` adds the taps and swipes. The portion is `portionShort`: "cup" or "180g", never both |
+| Any food in any list (log, search, recipes, copy) | `food/FoodLine` in a `glass-tile rounded-2xl px-3 py-2.5`, as wide as the page or sheet. Name on the whole first line, behind it in gray the brand and nothing else, in lists and popups (`foodDetail`, `entryDetail`; `nameHe` is for the search only); `food/FoodRow` adds the taps and swipes. The portion is `portionShort`: "cup" or "180g", never both |
 | kcal P C F columns (rows, hour totals), loose letters | `MacroColumns`, `MacroLetters` in `ui/MacroLine`: whole numbers only |
 | Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
@@ -31,7 +32,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |
 | Read a label from the live picture | `hooks/useLabelReader` |
 | Typing nutrients (food form, quick add) | `MacroFields` in `ui/MacroPreview`, then `nutrients/NutrientFields`, with the values of `core/nutrientForm.ts`. Above them: the amount, then date and hour |
-| List of nutrients (food popup, day, food form) | `nutrients/NutrientSections`: one card, always open, only what is reported. `ui/ShowAllButton` only in the day's sheet, where targets are set |
+| List of nutrients (food popup, day, food form) | `nutrients/NutrientSections`: one card, always open, only what is reported. Every row is a `NUTRIENT_ROW` with a `NutrientLine`, so height and font are the same to read and to type. `ui/ShowAllButton` only in the day's sheet, where targets are set |
 | Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
 | Two panes of a sheet, swiped like the pages | `hooks/usePaneSwipe` (rows keep the side they have an action on); the gesture is `hooks/sideDrag`, as for the pages |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |

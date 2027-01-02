@@ -110,7 +110,7 @@ describe('the text behind a food name', () => {
   it.each([
     [{ name: 'Olive oil', brand: 'Yad Mordechai, Strauss' }, 'Yad Mordechai'],
     [{ name: "קוטג' תנובה 5%", brand: 'תנובה', nameHe: undefined }, undefined],
-    [{ name: 'Cottage cheese', nameHe: "קוטג'" }, "קוטג'"],
+    [{ name: 'Cottage Cheese 3% (Tnuva)', nameHe: "קוטג' 3% תנובה", brand: 'Tnuva' }, undefined],
     [{ name: 'Nutella', brand: 'nutella' }, undefined],
     [{ name: 'Chicken bowl', brand: 'Recipe', source: 'recipe' as const }, undefined],
   ])('%j', (food, text) => {

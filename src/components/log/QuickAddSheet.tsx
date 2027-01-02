@@ -4,6 +4,7 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import { MacroFields } from '@/components/ui/MacroPreview';
 import { NutrientFields } from '@/components/nutrients/NutrientFields';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { TextField } from '@/components/ui/TextField';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { EMPTY_VALUES, profileOf, typedEnergy, type NutrientKey } from '@/core/nutrientForm';
 import { currentTimeSlot } from '@/core/dates';
@@ -70,8 +71,6 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
     });
   };
 
-  const inputCls =
-    'glass-input h-12 w-full rounded-xl px-3.5 text-sm text-white placeholder:text-zinc-500';
 
   return (
     <BottomSheet
@@ -87,20 +86,7 @@ export function QuickAddSheet({ open, defaultHour, onClose, onLogged }: QuickAdd
       }
     >
       <form noValidate id={formId} onSubmit={handleSubmit} className="space-y-3.5">
-        <div className="relative">
-          <input
-            dir="auto"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="e.g. Restaurant lunch"
-            className={`${inputCls} pr-16`}
-          />
-          {!label && (
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-              optional
-            </span>
-          )}
-        </div>
+        <TextField placeholder="e.g. Restaurant lunch" value={label} onChange={setLabel} optional />
 
         <TimeSlotPicker
           date={logDate}
