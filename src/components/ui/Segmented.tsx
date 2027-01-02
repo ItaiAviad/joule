@@ -72,11 +72,8 @@ export function Segmented<T extends string | number>({
             }`}
           >
             {onHold && (
-              <span
-                data-hold-glow
-                aria-hidden
-                className="absolute inset-0 -z-10 rounded-xl bg-accent-soft/40 opacity-0 shadow-[0_0_20px_rgba(159,138,232,0.5),inset_0_0_0_1.5px_rgba(212,204,255,0.55)]"
-              />
+              // The violet of the main buttons, no lighter
+              <span data-hold-glow aria-hidden className="glass-accent-violet absolute inset-0 -z-10 rounded-xl opacity-0" />
             )}
             {text}
             {Boolean(count) && (

@@ -17,7 +17,7 @@ const play = (el: Element, frames: Keyframe[], options: KeyframeAnimationOptions
   return next;
 };
 
-/** An element with a `data-hold-glow` inside also lights up while it is held, and sinks deeper */
+/** An element with a `data-hold-glow` inside also shows that color while it is held, and sinks deeper */
 const glowOf = (el: Element) => el.querySelector('[data-hold-glow]');
 
 /** The element sinks under the finger for as long as the hold needs. A wide one moves less. */
