@@ -43,7 +43,7 @@ An update keeps your data. `npm run apk` only builds the APK.
 
 ## Develop
 
-`npm run check` runs the type check, the tests and the build. [AGENTS.md](AGENTS.md) is the map of the code and its UI rules, and [ARCHITECTURE.md](ARCHITECTURE.md) explains the calculations and the food lookup.
+`npm run check` runs the type check, the tests and the build. [AGENTS.md](AGENTS.md) is the map of the code, [docs/UI.md](docs/UI.md) has the UI rules, and [ARCHITECTURE.md](ARCHITECTURE.md) explains the calculations and the food lookup.
 
 ## License
 
