@@ -51,4 +51,4 @@ Everything runs on the device. Results only fill the form, for review.
 - ML Kit's usage statistics are removed in `AndroidManifest.xml`.
 
 ## 8. Barcode Reading (`src/hooks/useBarcodeReader.ts`)
-The phone's own decoder reads clear codes at once. After half a second without a read, `barcodeFit` helps in a worker: it compares the picture with every possible EAN-13 / UPC-A code, blurred like the picture, and adds up several pictures, so that dark, blurred and shiny codes are read. It answers only when the best code fits far better than the second best. `barcodeDecode` (zxing) serves browsers without a decoder.
+The phone's own decoder reads clear codes at once. After half a second without a read, `barcodeFit` (with `barcodeShapes`, `barcodePlaces`, `barcodeLevels`) helps in a worker: it compares the picture with every possible EAN-13 / UPC-A code, blurred like the picture, and adds up several pictures, so that dark, blurred and shiny codes are read. It answers only when the best code fits far better than the second best. `barcodeDecode` (zxing) serves browsers without a decoder.
