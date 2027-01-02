@@ -1,23 +1,16 @@
-# Architecture — Joule
+# Architecture
 
-Joule is designed around four clean boundaries so v1 stays fast, offline-first, and tiny, while future expansions (cloud sync, accounts, new food APIs, Capacitor APK) require zero rewrites.
+How the parts work, as far as the code does not say it. [AGENTS.md](AGENTS.md) is the map. Read one section: `grep -n '^## ' ARCHITECTURE.md`.
 
-## 1. Centralized Configuration (`src/config/app.ts`)
-All branding (`Joule`), macro accent colors, default targets, portion presets, EWMA constants, and feature flags live in `src/config/app.ts`.
+## 1. Storage (`src/storage/`)
+Components and the store never talk to IndexedDB. They use `StorageAdapter` (`adapter.ts`); `indexeddb.ts` implements it with Dexie.
 
-## 2. Storage Boundary (`src/storage/adapter.ts`)
-UI and state never talk directly to IndexedDB. They operate through `StorageAdapter`:
-- **v1:** `IndexedDBStorageAdapter` (Dexie) for instant local persistence.
-- **Future:** Drop in a `SyncStorageAdapter` (e.g., Supabase, CouchDB, or Git-backed sync) implementing the same interface.
+## 2. Food search (`src/providers/registry.ts`)
+- **On the phone, at once** (`localProvider`): own foods, recipes, earlier lookups, bundled foods.
+- **Online, all at once, each with its own time limit:** Open Food Facts, USDA, BINAT of the Israeli Ministry of Health. Each answer shows when it arrives.
+- **Order:** foods that the user eats, then the best match. Own and generic foods win over branded ones, and Hebrew queries lean to Israeli sources.
 
-## 3. Pluggable Food Providers (`src/providers/types.ts`)
-Every food source implements `FoodProvider`:
-- `localProvider`: Custom foods, saved recipes, and locally cached/recent foods (instant, offline).
-- `binatProvider`: Curated offline Israeli/staple seed + live Israel Ministry of Health BINAT (`data.gov.il`) datastore query.
-- `openFoodFactsProvider`: Open Food Facts Israel (`il.openfoodfacts.org`, `729...` barcodes) with global fallback.
-- `FoodProviderRegistry` fans out queries, deduplicates by barcode/ID, and caches results locally.
-
-## 4. Transparent TDEE & Weight Engine (`src/core/tdee.ts`)
+## 3. Weight trend and expenditure (`src/core/tdee.ts`)
 - **Weight Trend:** Exponential Weighted Moving Average (EWMA, default $\alpha = 0.1$) smoothing daily scale fluctuations into a clean trend line.
 - **Formula TDEE:** Explicit breakdown of `BMR` (Mifflin-St Jeor, or Katch-McArdle when BF% is set) + `NEAT` + `EAT` + `TEF`.
 - **EAT:** weight × (MET − 1) × hours. BMR already holds 1 MET for those hours. `WORKOUT_INTENSITIES` holds the choices.
@@ -30,7 +23,7 @@ Every food source implements `FoodProvider`:
 - **Proof:** `tests/core/simulatedPerson.ts` is a body with more effects than the model knows (glycogen, salt, gut, weekends, slower burning in a diet) and a log with human mistakes. `tests/core/energyBalance.test.ts` holds the allowed errors; change `MODEL` only with it.
 - **Weekly rate:** shown in the Weight card only when its standard error is below 0.3 kg.
 
-## 5. Barcode Lookup Chain (`src/providers/registry.ts`)
+## 4. Barcode Lookup Chain (`src/providers/registry.ts`)
 `lookupBarcodeUnified` returns a typed result (`found | incomplete | not_found | offline | invalid`):
 1. **Foods on the phone** — custom foods > cached lookups / bundled seed > the log, compared by normalized GTIN (`core/barcode.ts`), so UPC-A and EAN-13 forms of one code always match. No request; the user's own food always wins.
 2. **All suitable sources at once** (`providers/barcodeLookup.ts`), one request each:
@@ -49,7 +42,7 @@ Every food source implements `FoodProvider`:
 
 Every remote hit is written to the local foods database (`cacheFood`), so a product costs at most one network round-trip per device. Definitive misses are remembered for a few minutes and concurrent lookups of one code share a single request chain. A miss opens the New Food form bound to that barcode, where the label scanner can pre-fill it.
 
-## 6. Foods Database Lifecycle (`src/core/foodDb.ts`)
+## 5. Foods Database Lifecycle (`src/core/foodDb.ts`)
 - **Identity:** normalized barcode when present, else id. One barcode maps to exactly one food.
 - **Layers:** custom foods (user-owned) > recipes > cached lookups vs bundled seed. Between a cached copy and a seed record the user-edited or fresher one wins, so corrected seed data in a new build is never shadowed by a stale cache and user edits are never overwritten.
 - **Editing any food** (cached, barcode-bound, seed) saves a custom copy with the *same id*: existing logs, recipes and remembered portions keep pointing at it, and it shadows the original. Deleting the copy restores the original.
@@ -57,13 +50,14 @@ Every remote hit is written to the local foods database (`cacheFood`), so a prod
 - **Cache:** capped (`defaults.cachedFoodsCap`); barcode-bound, edited and logged foods are never evicted, and evictions are deleted from IndexedDB too.
 - **Foods-only export/import:** Settings exports `collectedFoods.json` (custom + cached foods merged over the already-bundled ones, sorted for clean diffs). Commit it to `src/data/` to ship those foods in the next build; importing the same file merges foods without touching logs.
 
-## 7. Offline Nutrition Label Scan (`src/ocr/readLabel.ts`, `src/core/label*.ts`)
+## 6. Offline Nutrition Label Scan (`src/ocr/readLabel.ts`, `src/core/label*.ts`)
 Everything runs on the device. Results only fill the form, for review.
 - **Android:** ML Kit (`PhoneReader.java`, Latin model inside the app, about 150 ms) gives words with their places. `labelRows` puts them back into rows of a turned or curved pack. A Latin label is parsed at once. ML Kit does not know Hebrew, so a Hebrew label takes more steps: `labelTable` finds the columns of amounts, a straightened close-up goes to ML Kit again and its names to Tesseract (`heb`), and `labelOrder` gives each amount its nutrient from the names, the usual order of Israeli labels and the 4/4/9 energy.
 - **Live picture:** `hooks/useLabelReader` repeats this while the user aims, `labelVotes` joins the looks, and the scan ends when two looks agree on values that fit the energy.
+- The Android app leaves out the English Tesseract model (`ignoreAssetsPattern` in `build.gradle`), because ML Kit reads that.
 - **Browser:** Tesseract (WASM, 7 MB in `public/ocr/`, loaded on first use, not in the PWA precache) reads Hebrew and English, `labelMerge` joins both.
 - `labelParser` turns the text into values, basis and serving size; `labelChecks` repairs misread digits only where another value proves it (energy, daily value, ratio of the columns).
 - ML Kit's usage statistics are removed in `AndroidManifest.xml`.
 
-## 8. Barcode Reading (`src/hooks/useBarcodeReader.ts`)
+## 7. Barcode Reading (`src/hooks/useBarcodeReader.ts`)
 The phone's own decoder reads clear codes at once. After half a second without a read, `barcodeFit` (with `barcodeShapes`, `barcodePlaces`, `barcodeLevels`) helps in a worker: it compares the picture with every possible EAN-13 / UPC-A code, blurred like the picture, and adds up several pictures, so that dark, blurred and shiny codes are read. It answers only when the best code fits far better than the second best. `barcodeDecode` (zxing) serves browsers without a decoder.
