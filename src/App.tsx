@@ -4,7 +4,7 @@ import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { startShortcut } from '@/boot';
 import { native } from '@/native';
 import { handleBackStack } from '@/core/backStack';
-import { currentTimeSlot } from '@/core/dates';
+import { currentTimeSlot, toDateKey } from '@/core/dates';
 import { afterSheetExit } from '@/core/motion';
 import { entriesToIngredients, lastPortionsByFood, resolveQuickPortion } from '@/core/portions';
 import { foodOfEntry } from '@/providers/registry';
@@ -220,6 +220,8 @@ export function App() {
       __jouleShortcut?: (action: string) => void;
     };
     const runShortcut = (action: string) => {
+      // As at a fresh start: a shortcut means now, whatever day was open last
+      useAppStore.getState().setSelectedDate(toDateKey());
       if (action === 'add-food') {
         setBarcodeOpen(false);
         setQuickWeighInOpen(false);
@@ -363,6 +365,8 @@ export function App() {
     showToast('Searching…');
     try {
       const { lookupBarcodeUnified } = await import('@/providers/registry');
+      // Right after the start the user's own foods can still be loading
+      await useAppStore.getState().hydrate().catch(() => undefined);
       const result = await lookupBarcodeUnified(code, useAppStore.getState());
       hideToast();
       if (result.status === 'found' && result.food) {

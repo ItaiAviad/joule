@@ -6,6 +6,7 @@ import { barcodeKey, cleanBarcode } from '@/core/barcode';
 import { foodKey, selectCacheEvictions } from '@/core/foodDb';
 import { archiveTargets, setTargetsOn, targetsOn } from '@/core/targets';
 import { APP_CONFIG } from '@/config/app';
+import { showToast } from './useToast';
 import type { DailyTargets, FoodItem, FoodLogEntry, LastPortion, PastTargets, Recipe } from '@/types/nutrition';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
 import type { JouleExportPayload } from '@/types/export';
@@ -107,7 +108,7 @@ function flushBootCache(): void {
   bootCacheTimer = 0;
   const state = useAppStore.getState();
   try {
-    // Keep cache compact for instant JSON.parse on cold start (last 14 days of logs + 30 weigh-ins)
+    // Keep cache compact for instant JSON.parse on cold start (last 14 days of logs, newest 30 weigh-ins)
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 14);
     const cutoffKey = toDateKey(cutoff);
@@ -115,8 +116,9 @@ function flushBootCache(): void {
       profile: state.profile,
       targets: state.targets,
       pastTargets: state.pastTargets,
-      foodLogs: state.foodLogs.filter((l) => l.date >= cutoffKey).slice(0, 300),
-      weightEntries: state.weightEntries.slice(0, 30),
+      foodLogs: state.foodLogs.filter((l) => l.date >= cutoffKey),
+      // The database gives them oldest first
+      weightEntries: [...state.weightEntries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30),
     };
     localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(payload));
   } catch {
@@ -124,10 +126,21 @@ function flushBootCache(): void {
   }
 }
 
+let lastSeenDay = toDateKey();
+
+/** The app stays open for days: on a new day it shows that day, or food would go to the day before. */
+export function followToday(): void {
+  const today = toDateKey();
+  if (today === lastSeenDay) return;
+  lastSeenDay = today;
+  useAppStore.setState({ selectedDate: today });
+}
+
 if (typeof document !== 'undefined') {
-  // The app can be killed in the background: save now if a write is waiting
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && bootCacheTimer) {
+    if (document.visibilityState !== 'hidden') return followToday();
+    // The app can be killed in the background: save now if a write is waiting
+    if (bootCacheTimer) {
       window.clearTimeout(bootCacheTimer);
       flushBootCache();
     }
@@ -137,6 +150,23 @@ if (typeof document !== 'undefined') {
 const initialBootCache = readBootCache();
 
 let hydratePromise: Promise<void> | null = null;
+
+/**
+ * Every change to the data goes through here. Before the saved data is loaded it waits, because that
+ * data would replace it. When the database refuses it, the user hears about it.
+ */
+const change =
+  <A extends unknown[]>(run: (...args: A) => Promise<void>) =>
+  async (...args: A): Promise<void> => {
+    try {
+      const { hydrated, hydrate } = useAppStore.getState();
+      if (!hydrated) await hydrate();
+      await run(...args);
+    } catch (err) {
+      console.error(err);
+      showToast('Not saved');
+    }
+  };
 
 export const useAppStore = create<AppState>((set, get) => ({
   hydrated: false,
@@ -156,11 +186,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   async hydrate() {
     if (get().hydrated) return;
     if (!hydratePromise) {
-      hydratePromise = getStorageAdapter()
-        .then((adapter) => adapter.loadAll())
+      const load = () => getStorageAdapter().then((adapter) => adapter.loadAll());
+      hydratePromise = load()
+        // Right after a restart the database can still be locked for a moment
+        .catch(() => new Promise((r) => setTimeout(r, 400)).then(load))
         .then((snap) => {
           set({ ...snap, hydrated: true, bootCached: true });
           writeBootCache();
+        })
+        .catch((err: unknown) => {
+          hydratePromise = null; // the next change tries again
+          throw err;
         });
     }
     await hydratePromise;
@@ -170,14 +206,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ selectedDate: date });
   },
 
-  async updateProfile(patch) {
+  updateProfile: change(async (patch) => {
     const next = { ...get().profile, ...patch };
     set({ profile: next });
     writeBootCache();
     await (await getStorageAdapter()).saveProfile(next);
-  },
+  }),
 
-  async updateTargets(targets, date = toDateKey()) {
+  updateTargets: change(async (targets, date = toDateKey()) => {
     const { targets: current, pastTargets: past } = get();
     const today = toDateKey();
     const next =
@@ -187,25 +223,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     set(next);
     writeBootCache();
     await (await getStorageAdapter()).saveTargets(next.targets, next.pastTargets);
-  },
+  }),
 
-  async putFoodLogs(entries) {
+  putFoodLogs: change(async (entries) => {
     const ids = new Set(entries.map((e) => e.id));
     set((s) => ({ foodLogs: [...entries, ...s.foodLogs.filter((l) => !ids.has(l.id))] }));
     writeBootCache();
     const adapter = await getStorageAdapter();
     await Promise.all(entries.map((e) => adapter.putFoodLog(e)));
-  },
+  }),
 
-  async deleteFoodLogs(ids) {
+  deleteFoodLogs: change(async (ids) => {
     const gone = new Set(ids);
     set((s) => ({ foodLogs: s.foodLogs.filter((l) => !gone.has(l.id)) }));
     writeBootCache();
     const adapter = await getStorageAdapter();
     await Promise.all(ids.map((id) => adapter.deleteFoodLog(id)));
-  },
+  }),
 
-  async upsertWeightEntry(entry) {
+  upsertWeightEntry: change(async (entry) => {
     set((s) => ({
       weightEntries: [
         entry,
@@ -214,15 +250,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
     writeBootCache();
     await (await getStorageAdapter()).putWeightEntry(entry);
-  },
+  }),
 
-  async deleteWeightEntry(id) {
+  deleteWeightEntry: change(async (id) => {
     set((s) => ({ weightEntries: s.weightEntries.filter((w) => w.id !== id) }));
     writeBootCache();
     await (await getStorageAdapter()).deleteWeightEntry(id);
-  },
+  }),
 
-  async upsertCustomFood(food) {
+  upsertCustomFood: change(async (food) => {
     const clean: FoodItem = { ...food, barcode: cleanBarcode(food.barcode) || undefined };
     const bc = barcodeKey(clean.barcode);
     const prev = get();
@@ -251,26 +287,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     await adapter.putCustomFood(clean);
     await Promise.all(rebound.map((f) => adapter.putCustomFood(f)));
     await adapter.deleteCachedFoods([...shadowedIds]);
-  },
+  }),
 
-  async deleteCustomFood(id) {
+  deleteCustomFood: change(async (id) => {
     set((s) => ({ customFoods: s.customFoods.filter((f) => f.id !== id) }));
     await (await getStorageAdapter()).deleteCustomFood(id);
-  },
+  }),
 
-  async upsertRecipe(recipe) {
+  upsertRecipe: change(async (recipe) => {
     set((s) => ({
       recipes: [recipe, ...s.recipes.filter((r) => r.id !== recipe.id)],
     }));
     await (await getStorageAdapter()).putRecipe(recipe);
-  },
+  }),
 
-  async deleteRecipe(id) {
+  deleteRecipe: change(async (id) => {
     set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id) }));
     await (await getStorageAdapter()).deleteRecipe(id);
-  },
+  }),
 
-  async cacheFood(food) {
+  cacheFood: change(async (food) => {
     // Custom foods and recipes have their own tables; untouched bundled seed
     // foods are always available, so caching a copy would only go stale.
     if (food.isCustom || food.isRecipe || food.source === 'recipe' || food.incomplete) return;
@@ -302,7 +338,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const adapter = await getStorageAdapter();
     await adapter.putCachedFood(record);
     await adapter.deleteCachedFoods([...replacedIds, ...evictedIds]);
-  },
+  }),
 
   async importFoods(foods) {
     const prev = get();
@@ -339,11 +375,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     return incoming.length;
   },
 
-  async rememberPortion(foodId, portion) {
+  rememberPortion: change(async (foodId, portion) => {
     const next = { ...get().lastPortions, [foodId]: portion };
     set({ lastPortions: next });
     await (await getStorageAdapter()).saveLastPortions(next);
-  },
+  }),
 
   async exportBackup() {
     return (await getStorageAdapter()).exportData();
