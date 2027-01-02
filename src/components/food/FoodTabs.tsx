@@ -44,7 +44,7 @@ export function FoodTabs({ order, frequent, mine, mineCount, onHold, panel, rese
 
       {/* Cut at the edges of the sheet. The hidden list keeps its layout (no display: none), so it shows at once.
           Flow root: a margin inside a list must not move the list when it comes into place. */}
-      <div className="-mx-3.5 px-3.5" style={{ overflowX: 'clip' }}>
+      <div className="-mx-3.5 px-3.5 will-change-transform" style={{ overflowX: 'clip' }}>
         <div ref={trackRef} className="relative">
           {tabs.map(({ id, body, place }) => (
             <div

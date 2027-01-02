@@ -132,7 +132,7 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                 </div>
               </Reveal>
 
-              <div className="glass-card-body divide-y divide-white/[0.06] overflow-hidden rounded-b-2xl border-t border-white/[0.07]">
+              <div className="glass-card-body will-change-transform divide-y divide-white/[0.06] overflow-hidden rounded-b-2xl border-t border-white/[0.07]">
                 {rows.length === 0 && (
                   <p className="px-4 py-8 text-center text-xs text-zinc-400">No {info.label.toLowerCase()} logged</p>
                 )}

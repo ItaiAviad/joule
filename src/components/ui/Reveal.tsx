@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { glideEdge, glideFrom, glidingMatrix, restingRect } from '@/hooks/glide';
+import { glideBetween, glideFrom, glidingMatrix, restingRect } from '@/hooks/glide';
 
 /** Everything after an element on its sheet: its later siblings and those of its parents */
 function below(el: Element, body: Element | null): HTMLElement[] {
@@ -14,11 +14,13 @@ function below(el: Element, body: Element | null): HTMLElement[] {
 
 /**
  * Options that open in place inside a sheet. The layout changes once; then all that is below glides down
- * and uncovers them, or glides back over them. Its parent needs `relative`, what is below a background.
+ * and uncovers them, or glides back over them. Its parent needs
+ * `relative`; what is below needs a background and `will-change-transform`, or its text shifts as the motion ends.
  */
 export function Reveal({ open, children }: { open: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const edge = useRef<Animation | null>(null);
+  const still = useRef<HTMLDivElement | null>(null);
+  const moving = useRef<Animation[]>([]);
   const was = useRef(open);
   // Stays until it is covered again, with the content it had
   const [present, setPresent] = useState(open);
@@ -35,19 +37,27 @@ export function Reveal({ open, children }: { open: boolean; children: ReactNode 
     if (!el || was.current === open) return;
     was.current = open;
     el.style.width = open ? '' : `${restingRect(el.parentElement!).width}px`;
-    const height = el.offsetHeight + (parseFloat(getComputedStyle(el).marginBottom) || 0);
-    const sheet = body();
+    const gap = parseFloat(getComputedStyle(el).marginBottom) || 0;
+    if (open) {
+      // Whole pixels of the screen: with a part of one, all text below is drawn a hair higher or lower in the motion
+      el.style.height = '';
+      const px = window.devicePixelRatio;
+      el.style.height = `${Math.ceil((el.getBoundingClientRect().height + gap) * px) / px - gap}px`;
+    }
+    const height = el.getBoundingClientRect().height + gap;
 
+    const sheet = body();
     let shift = 0;
     for (const next of below(el, sheet)) {
       shift = (open ? -height : height) + (glidingMatrix(next)?.m42 ?? 0);
       glideFrom(next, `translate3d(0, ${shift}px, 0)`);
     }
-    const cut = open ? 0 : height;
-    edge.current?.cancel();
-    const moving = glideEdge(el, cut - shift, cut);
-    edge.current = moving;
-    if (!open) moving.onfinish = () => setPresent(false);
+    // The frame moves with what is below and its content moves against it: the content stands still and
+    // its lower edge shows or hides. Only transforms, so no part comes a picture later than another.
+    const end = open ? 0 : -height;
+    moving.current.forEach((a) => a.cancel());
+    moving.current = [glideBetween(el, end + shift, end), glideBetween(still.current!, -end - shift, -end)];
+    if (!open) moving.current[0]!.onfinish = () => setPresent(false);
 
     // A shorter sheet can move its scroll position: it glides there
     const scrolled = (sheet?.scrollTop ?? 0) - scrollBefore;
@@ -58,8 +68,16 @@ export function Reveal({ open, children }: { open: boolean; children: ReactNode 
 
   if (!present && !open) return null;
   return (
-    <div ref={ref} inert={!open} className={open ? undefined : 'absolute'}>
-      {content.current}
+    <div
+      ref={ref}
+      inert={!open}
+      // The margin leaves room for the shadow
+      style={{ overflow: 'clip', overflowClipMargin: 30 }}
+      className={`will-change-transform ${open ? '' : 'absolute'}`}
+    >
+      <div ref={still} className="will-change-transform">
+        {content.current}
+      </div>
     </div>
   );
 }

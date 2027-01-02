@@ -19,11 +19,11 @@ export function glideFrom(el: Element, transform: string): void {
   running.set(el, el.animate([{ transform }, { transform: 'none' }], { duration: GLIDE_MS, easing: EASING }));
 }
 
-/** Cuts off the lower `from` pixels of an element and shows or hides them, in step with what glides below it */
-export const glideEdge = (el: Element, from: number, to: number): Animation =>
+/** Moves an element up and down in step with what glides, and leaves it there */
+export const glideBetween = (el: Element, from: number, to: number): Animation =>
   el.animate(
-    [from, to].map((cut) => ({ clipPath: `inset(-30px -30px ${cut}px -30px)` })),
-    { duration: GLIDE_MS, easing: EASING }
+    [from, to].map((y) => ({ transform: `translate3d(0, ${y}px, 0)` })),
+    { duration: GLIDE_MS, easing: EASING, fill: to === 0 ? 'none' : 'forwards' }
   );
 
 /** Where an element will be when it and everything around it stopped gliding */
