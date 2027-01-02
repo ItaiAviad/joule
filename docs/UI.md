@@ -27,6 +27,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Progress, calories, trend line | `ui/MacroBar` / `ui/ProgressTrack`, `ui/CalorieSummary` |
 | List over ~30 rows | `ui/IncrementalList` |
 | Any camera screen, shutter and library buttons, barcode reading | `food/CameraSheet`, `food/CaptureBar` + `hooks/useCamera`, `hooks/useBarcodeReader` |
+| Options that open in place on a sheet (table header, hold on Frequent) | `ui/Reveal`: what is below glides down and uncovers them |
 | Anything that floats over a sheet (menu, calendar) | `ui/Popover` (never `absolute` inside a sheet) |
 | Focus a field when a sheet opens | `hooks/useFocusOnOpen` |
 | Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |

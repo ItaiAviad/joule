@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { nutrientTint } from '@/components/ui/MacroTiles';
 import { renderMiddotText } from '@/components/ui/MiddotText';
+import { Reveal } from '@/components/ui/Reveal';
 import { ProgressTrack } from '@/components/ui/ProgressTrack';
 import { StatTile } from '@/components/ui/StatTile';
 import { ToggleRow } from '@/components/ui/ToggleRow';
@@ -95,7 +96,8 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
               </button>
             )}
 
-            <div className="glass-tile overflow-hidden rounded-2xl">
+            {/* One card in two parts: the rows glide down and uncover the preferences */}
+            <div className="relative">
               {/* The table header opens the table preferences */}
               <button
                 type="button"
@@ -106,8 +108,8 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                   setShowPrefs((v) => !v);
                 }}
                 // The color of the nutrient, as a thin light from above
-                style={{ background: `linear-gradient(180deg, ${info.color}30, ${info.color}12)` }}
-                className="flex w-full items-center px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-300 uppercase"
+                style={{ backgroundImage: `linear-gradient(180deg, ${info.color}30, ${info.color}12)` }}
+                className="glass-card-head flex w-full items-center rounded-t-2xl px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-300 uppercase"
               >
                 <span className="flex flex-1 items-center gap-1.5">
                   Food
@@ -117,8 +119,8 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                 {prefs.share && <span className="w-12 text-right">Share</span>}
               </button>
 
-              {showPrefs && (
-                <div className="animate-reveal divide-y divide-white/[0.06] border-t border-white/[0.07] bg-black/15">
+              <Reveal open={showPrefs}>
+                <div className="glass-card-inset divide-y divide-white/[0.06] border-t border-white/[0.07]">
                   {PREFS.map((p) => (
                     <ToggleRow
                       key={p.key}
@@ -128,9 +130,9 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                     />
                   ))}
                 </div>
-              )}
+              </Reveal>
 
-              <div className="divide-y divide-white/[0.06] border-t border-white/[0.07]">
+              <div className="glass-card-body divide-y divide-white/[0.06] overflow-hidden rounded-b-2xl border-t border-white/[0.07]">
                 {rows.length === 0 && (
                   <p className="px-4 py-8 text-center text-xs text-zinc-400">No {info.label.toLowerCase()} logged</p>
                 )}

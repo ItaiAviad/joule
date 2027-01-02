@@ -205,6 +205,25 @@ a:focus-visible,
   transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease;
 }
 
+/* The same card in parts, for one that opens in the middle. Each is solid, so it can glide over the next. */
+.glass-card-head,
+.glass-card-inset,
+.glass-card-body {
+  background-color: #373e50;
+}
+.glass-card-head {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.glass-card-inset {
+  background-color: #2f3544;
+}
+.glass-card-body {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 52%), #282f42;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  /* Its shadow stays below it */
+  clip-path: inset(0 -44px -44px -44px);
+}
+
 .glass-tile-coral {
   background:
     radial-gradient(120% 90% at 18% 0%, rgba(255, 125, 110, 0.22) 0%, transparent 64%),
@@ -405,15 +424,6 @@ header[data-over] {
 
 .animate-popover-in {
   animation: popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Content that opens in place */
-@keyframes reveal {
-  from { opacity: 0; transform: translate3d(0, -6px, 0); }
-  to { opacity: 1; transform: none; }
-}
-.animate-reveal {
-  animation: reveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* A new toast rises into place while the one it replaces moves up and away */

@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Reveal } from '@/components/ui/Reveal';
 import { Segmented } from '@/components/ui/Segmented';
-import { glideFrom } from '@/hooks/glide';
 import { PANE_GAP, usePaneSwipe } from '@/hooks/usePaneSwipe';
 
 interface FoodTabsProps {
@@ -21,17 +21,6 @@ interface FoodTabsProps {
  */
 export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }: FoodTabsProps) {
   const { rootRef, trackRef, pane, target, slideTo } = usePaneSwipe(resetKey);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const listsRef = useRef<HTMLDivElement | null>(null);
-  const panelHeight = useRef(0);
-  const panelOpen = Boolean(panel);
-  // The lists glide below the panel that opens or closes
-  useLayoutEffect(() => {
-    const before = panelHeight.current;
-    panelHeight.current = panelRef.current?.offsetHeight ?? 0;
-    const moved = panelHeight.current - before;
-    if (moved && listsRef.current) glideFrom(listsRef.current, `translate3d(0, ${-moved - Math.sign(moved) * 12}px, 0)`);
-  }, [panelOpen]);
   const tabs = [
     { id: 0 as const, label: 'Frequent', count: 0, body: frequent, place: { left: -PANE_GAP, transform: 'translateX(-100%)' } },
     { id: 1 as const, label: 'My Foods', count: mineCount, body: mine, place: { left: `calc(100% + ${PANE_GAP}px)` } },
@@ -39,19 +28,15 @@ export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }:
 
   return (
     // The browser scrolls up and down here; sideways belongs to the panes
-    <div ref={rootRef} className="space-y-3" style={{ touchAction: 'pan-y' }}>
+    <div ref={rootRef} className="relative space-y-3" style={{ touchAction: 'pan-y' }}>
       {/* Held: the preferences of the lists */}
       <Segmented label="Food list" options={tabs} value={target} onChange={slideTo} onHold={onHold} />
 
-      {panel && (
-        <div ref={panelRef} className="animate-reveal">
-          {panel}
-        </div>
-      )}
+      <Reveal open={Boolean(panel)}>{panel}</Reveal>
 
       {/* Cut at the edges of the sheet. The hidden list keeps its layout (no display: none), so it shows at once.
           Flow root: a margin inside a list must not move the list when it comes into place. */}
-      <div ref={listsRef} className="-mx-3.5 px-3.5" style={{ overflowX: 'clip' }}>
+      <div className="-mx-3.5 px-3.5" style={{ overflowX: 'clip' }}>
         <div ref={trackRef} className="relative">
           {tabs.map(({ id, body, place }) => (
             <div

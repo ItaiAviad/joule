@@ -19,6 +19,13 @@ export function glideFrom(el: Element, transform: string): void {
   running.set(el, el.animate([{ transform }, { transform: 'none' }], { duration: GLIDE_MS, easing: EASING }));
 }
 
+/** Cuts off the lower `from` pixels of an element and shows or hides them, in step with what glides below it */
+export const glideEdge = (el: Element, from: number, to: number): Animation =>
+  el.animate(
+    [from, to].map((cut) => ({ clipPath: `inset(-30px -30px ${cut}px -30px)` })),
+    { duration: GLIDE_MS, easing: EASING }
+  );
+
 /** Where an element will be when it and everything around it stopped gliding */
 export function restingRect(el: Element): { top: number; bottom: number; left: number; right: number; width: number } {
   const { top, bottom, left, right, width } = el.getBoundingClientRect();
