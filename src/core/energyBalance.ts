@@ -16,7 +16,7 @@ export interface EnergyDay {
   carbs: number;
 }
 
-export interface EnergyInput {
+interface EnergyInput {
   /** Morning weights (kg) by date */
   weights: ReadonlyMap<string, number>;
   food: ReadonlyMap<string, EnergyDay>;
@@ -30,7 +30,7 @@ export interface EnergyInput {
   kcalPerKg: number;
 }
 
-export interface EnergyState {
+interface EnergyState {
   date: string;
   tissueKg: number;
   tissueError: number;
@@ -39,7 +39,7 @@ export interface EnergyState {
 }
 
 /** Tuned on simulated people, see `tests/core/simulatedPerson.ts` */
-export const MODEL = {
+const MODEL = {
   /** Day-to-day water: size (kg) and how many days it stays */
   waterKg: 0.4,
   waterDays: 4,

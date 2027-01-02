@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { Copy, Trash2 } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 
-export type SwipeTone = 'emerald' | 'rose';
+type SwipeTone = 'emerald' | 'rose';
 type Side = 'start' | 'end';
 
-export interface SwipeAction {
+interface SwipeAction {
   icon: ReactNode;
   label: string;
   tone: SwipeTone;

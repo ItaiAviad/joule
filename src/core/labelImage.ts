@@ -185,7 +185,7 @@ export function removeLines({ data, width, height }: GrayImage): GrayImage {
 }
 
 /** How the rows run: turned by `tilt` degrees, and curved on a round pack */
-export interface RowShape {
+interface RowShape {
   /** Positive = clockwise */
   tilt: number;
   /** How much lower a row is at the sides than in the middle, as a part of the width */

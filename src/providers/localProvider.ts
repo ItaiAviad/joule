@@ -4,7 +4,7 @@ import { fuzzyScore } from '@/core/fuzzySearch';
 import { recipeToFoodItem } from '@/core/nutrition';
 import type { FoodItem, Recipe } from '@/types/nutrition';
 
-export interface LocalFoodLayers {
+interface LocalFoodLayers {
   customFoods: FoodItem[];
   recipes: Recipe[];
   cachedFoods: FoodItem[];
@@ -34,7 +34,7 @@ export function getLocalPool(layers: LocalFoodLayers): FoodItem[] {
   return pool;
 }
 
-export interface ScoredFood {
+interface ScoredFood {
   item: FoodItem;
   score: number;
 }

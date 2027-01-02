@@ -138,7 +138,7 @@ function asFile({ data, width, height }: GrayImage): ImageLike {
 }
 
 /** Level, evenly lit, dark on white and without table lines: see `core/labelImage`. */
-export function prepareLabelImage(source: CanvasImageSource, width: number, height: number): GrayImage {
+function prepareLabelImage(source: CanvasImageSource, width: number, height: number): GrayImage {
   // The small picture is enough to tell the shape of the rows and the polarity
   const small = flattenLight(toGray(source, width, height, 600));
   const { tilt, bend } = findRows(small);

@@ -1,6 +1,6 @@
-export type MeasurementUnitId = 'g' | 'oz' | 'lb' | 'ml' | 'tsp' | 'tbsp' | 'cup';
+type MeasurementUnitId = 'g' | 'oz' | 'lb' | 'ml' | 'tsp' | 'tbsp' | 'cup';
 
-export interface MeasurementUnit {
+interface MeasurementUnit {
   id: MeasurementUnitId;
   label: string;
   gramsPerUnit: number;
@@ -32,7 +32,7 @@ export function fromGrams(grams: number, gramsPerUnit: number): number {
 
 export type BodyWeightUnitId = 'kg' | 'lb' | 'st';
 
-export interface BodyWeightUnit {
+interface BodyWeightUnit {
   id: BodyWeightUnitId;
   label: string;
   kgPerUnit: number;
@@ -46,7 +46,7 @@ export const BODY_WEIGHT_UNITS: BodyWeightUnit[] = [
   { id: 'st', label: 'st', kgPerUnit: 6.35029318, step: 0.05, decimals: 2 },
 ];
 
-export const BODY_WEIGHT_UNIT_BY_ID: Record<BodyWeightUnitId, BodyWeightUnit> = Object.fromEntries(
+const BODY_WEIGHT_UNIT_BY_ID: Record<BodyWeightUnitId, BodyWeightUnit> = Object.fromEntries(
   BODY_WEIGHT_UNITS.map((u) => [u.id, u])
 ) as Record<BodyWeightUnitId, BodyWeightUnit>;
 

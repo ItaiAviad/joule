@@ -1,4 +1,4 @@
-export interface ExposureLimits {
+interface ExposureLimits {
   isoMin: number;
   isoMax: number;
   /** In units of 0.1 ms, as the browser has it */

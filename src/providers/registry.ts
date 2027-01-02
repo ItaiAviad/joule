@@ -13,7 +13,7 @@ import { fuzzyScore } from '@/core/fuzzySearch';
 import type { FoodOrder } from '@/types/biometric';
 import type { FoodItem, FoodLogEntry, Recipe } from '@/types/nutrition';
 
-export interface LocalSearchContext {
+interface LocalSearchContext {
   customFoods: FoodItem[];
   recipes: Recipe[];
   cachedFoods: FoodItem[];
@@ -264,7 +264,7 @@ function findOnPhone(code: string, ctx: BarcodeContext): FoodItem | null {
 }
 
 /** `foodLogs` also finds foods whose record is gone but that are still in the log */
-export type BarcodeContext = LocalSearchContext & { foodLogs?: FoodLogEntry[] };
+type BarcodeContext = LocalSearchContext & { foodLogs?: FoodLogEntry[] };
 
 /**
  * Unified barcode lookup: foods on the phone first, without any request; else all suitable
@@ -369,7 +369,7 @@ function foodFromEntry(entry: FoodLogEntry): FoodItem {
 }
 
 /** The hour and day that is logged: the order of foods follows what the user eats then */
-export interface RankingMoment {
+interface RankingMoment {
   targetHour: number;
   targetDate?: string;
   /** Default `frequent`; the search always uses that */

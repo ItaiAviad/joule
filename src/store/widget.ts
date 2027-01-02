@@ -6,7 +6,7 @@ import { useAppStore } from './useAppStore';
 
 type Four = [calories: number, protein: number, carbs: number, fat: number];
 
-export interface WidgetData {
+interface WidgetData {
   target: Four;
   /** Totals by day, from today on: at midnight the widget goes to the next one by itself */
   days: Record<string, Four>;

@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 
 /** A number with what it stands for under it */
-export interface Term {
+interface Term {
   value: string;
   name?: string;
 }

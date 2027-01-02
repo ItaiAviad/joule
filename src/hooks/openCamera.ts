@@ -8,7 +8,7 @@ const SIZES = { fast: [1920, 1080], sharp: [2560, 1440] } as const;
 
 // Camera capabilities newer than the bundled DOM typings
 type Range = { min: number; max: number };
-export type CameraCapabilities = MediaTrackCapabilities & {
+type CameraCapabilities = MediaTrackCapabilities & {
   torch?: boolean;
   focusMode?: string[];
   exposureMode?: string[];

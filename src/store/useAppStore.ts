@@ -131,7 +131,7 @@ function flushBootCache(): void {
 let lastSeenDay = toDateKey();
 
 /** The app stays open for days: on a new day it shows that day, or food would go to the day before. */
-export function followToday(): void {
+function followToday(): void {
   const today = toDateKey();
   if (today === lastSeenDay) return;
   lastSeenDay = today;

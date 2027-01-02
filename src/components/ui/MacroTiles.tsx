@@ -6,7 +6,7 @@ import type { NutrientProfile } from '@/types/nutrition';
 
 type MacroKey = 'protein' | 'carbs' | 'fat';
 
-export interface MacroTile {
+interface MacroTile {
   key: keyof NutrientProfile;
   label: string;
   value: number;

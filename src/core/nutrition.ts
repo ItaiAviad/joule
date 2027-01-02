@@ -25,7 +25,7 @@ const OPTIONAL_MICRO_KEYS = [
 
 type OptionalMicroKey = (typeof OPTIONAL_MICRO_KEYS)[number];
 
-export const EMPTY_NUTRIENTS: NutrientProfile = {
+const EMPTY_NUTRIENTS: NutrientProfile = {
   calories: 0,
   protein: 0,
   carbs: 0,

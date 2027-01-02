@@ -3,7 +3,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { haptics } from '@/core/haptics';
 import { Popover } from './Popover';
 
-export interface FloatingSelectOption<T extends string | number> {
+interface FloatingSelectOption<T extends string | number> {
   value: T;
   label: string;
 }

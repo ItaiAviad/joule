@@ -5,7 +5,7 @@ import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 export const foodOrderOf = (profile: Pick<UserProfile, 'foodOrder' | 'timeOfDayPrediction'>): FoodOrder =>
   profile.foodOrder ?? (profile.timeOfDayPrediction === false ? 'recent' : 'frequent');
 
-export interface PredictionOptions {
+interface PredictionOptions {
   /** Target logging hour (0..23) for time-of-day affinity */
   targetHour: number;
   /** Day that is logged, YYYY-MM-DD (defaults to today), for its day of the week */

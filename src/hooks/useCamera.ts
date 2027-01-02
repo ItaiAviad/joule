@@ -5,7 +5,7 @@ import { capabilitiesOf, openCamera } from './openCamera';
 import { steadyExposure, type SteadyExposure } from './steadyExposure';
 import { native } from '@/native';
 
-export type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
+type CameraStatus = 'idle' | 'starting' | 'live' | 'error';
 
 /** Zoom presets offered by the viewport */
 export const ZOOM_STEPS = [1, 1.5, 2, 3];

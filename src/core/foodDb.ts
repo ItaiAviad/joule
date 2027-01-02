@@ -8,10 +8,10 @@ import type { FoodItem, FoodLogEntry, NutrientProfile } from '@/types/nutrition'
  * into the repo (`src/data/collectedFoods.json`).
  */
 
-export const FOODS_DB_KIND = 'joule-foods';
-export const FOODS_DB_SCHEMA_VERSION = 1;
+const FOODS_DB_KIND = 'joule-foods';
+const FOODS_DB_SCHEMA_VERSION = 1;
 
-export interface FoodsDatabaseFile {
+interface FoodsDatabaseFile {
   app: string;
   kind: typeof FOODS_DB_KIND;
   schemaVersion: number;
@@ -129,7 +129,7 @@ export function selectCacheEvictions(
 }
 
 /** Strip device-local state so a record is safe to ship as bundled seed data. */
-export function toSeedFood(food: FoodItem): FoodItem {
+function toSeedFood(food: FoodItem): FoodItem {
   const { isCustom: _isCustom, isRecipe: _isRecipe, userEdited: _edited, incomplete: _inc, ...rest } = food;
   void _isCustom;
   void _isRecipe;

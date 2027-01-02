@@ -155,7 +155,7 @@ function energyFit(calories: number, fat: number, carbs: number, protein: number
 const lessThanHalf = (level: number, lines: OcrLine[], pitch: number) =>
   (evidence([{ level, amounts: [] }], lines, pitch)[0]!.get('transFat') ?? 0) > 0.55;
 
-export interface NamedRows {
+interface NamedRows {
   /** The table as text with clean names, for `parseNutritionLabel` */
   text: string;
   /** True when the energy proves the four main amounts */

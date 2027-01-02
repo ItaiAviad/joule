@@ -10,7 +10,7 @@ export interface RaceResult {
 /** After a credible answer: time for a better or a confirming source that is almost there */
 export const GRACE_MS = 300;
 /** After an incomplete or doubtful answer: time for the others to do better */
-export const DOUBT_MS = 2000;
+const DOUBT_MS = 2000;
 
 /**
  * Asks all sources at the same time and stops as soon as waiting longer makes no sense. Each

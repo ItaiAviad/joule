@@ -92,7 +92,7 @@ export const WORKOUT_INTENSITIES = [
  * Estimate daily EAT from weekly training sessions, duration and intensity.
  * BMR already holds the energy at rest (1 MET) for these hours, so only MET - 1 counts.
  */
-export function estimateDailyEatKcal(
+function estimateDailyEatKcal(
   weightKg: number,
   workoutsPerWeek: number,
   avgMinutes: number = 50,
