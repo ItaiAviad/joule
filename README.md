@@ -1,35 +1,50 @@
-<p align="center">
-  <img src="public/icon.svg" alt="Joule Icon" width="96" height="96" />
-</p>
-
+<p align="center"><img src="public/icon.svg" alt="" width="88" height="88" /></p>
 <h1 align="center">Joule</h1>
+<p align="center">A fast, offline calorie, macro and weight tracker for Android and the web.<br />No account, no ads. Your data stays on your device.</p>
 
 <p align="center">
-  Lightweight, offline-first, open-source calorie, macro, and adaptive TDEE tracker built as a mobile-first Android PWA.
+  <img src="docs/log.webp" alt="Log of the day" width="24%" />
+  <img src="docs/add-food.webp" alt="Add food" width="24%" />
+  <img src="docs/body.webp" alt="Weight and expenditure" width="24%" />
+  <img src="docs/recipes.webp" alt="Recipes" width="24%" />
 </p>
-
----
 
 ## Features
-- **MacroFactor-Inspired Dark UI:** Deep charcoal surfaces, vibrant macro accents, tabular numerals, swipeable bottom sheets, and instant optimistic updates.
-- **Modular Dashboard:** 2-column square-unit grid — tap to reorder, resize (`1×1` / `2×1`), or hide widgets (Nutrition, Weight Trend, Expenditure, Nutrients, Quick Actions).
-- **Fast Logging:** Global barcode scanner (Israel `729...` + EU + US), smart frequent-foods list, auto-converting units (`g`, `oz`, `lb`, `ml`, `tbsp`, `tsp`, `cup`, servings) with per-food saved presets, quick-add macros, and an hourly food timeline.
-- **Bilingual Food Search:** English-first UI with RTL-safe Hebrew & English search across Israel MOH BINAT (`data.gov.il`), Open Food Facts, USDA FoodData Central, and local custom foods.
-- **Full Nutrients & Recipes:** Dedicated collapsible Macros & Nutrients page plus reusable multi-ingredient recipes with automatic per-serving and per-100g calculation.
-- **Transparent Weight & TDEE Engine:** Exponentially smoothed trend weight, steps/workout-based BMR/NEAT/EAT/TEF breakdown (Mifflin-St Jeor or Katch-McArdle with BF%), and confidence-blended Adaptive Observed TDEE.
-- **User-All-Powerful:** Customizable bottom navigation tabs & order, configurable week start day (all 7 days), optional manual targets or 1-tap presets, and 1-tap JSON / Markdown / CSV export.
 
-## Development
+- **Fast logging:** your usual foods for this hour and day come first. Swipe right to log.
+- **Scan:** barcodes, and nutrition labels in Hebrew and English. Labels are read on the device.
+- **Food search:** English and Hebrew, from Open Food Facts, USDA and the Israeli BINAT database.
+- **Recipes, macros and nutrients**, with your own targets.
+- **Weight trend and energy expenditure**, calculated from your food and weigh-ins, with the formula shown.
+- **Android shortcuts:** add food, scan a barcode or weigh in from the home screen.
+- **Your data:** export as JSON, Markdown or CSV at any time.
+
+## Install
+
+You need [Node.js](https://nodejs.org) 22 or later.
+
 ```bash
+git clone https://github.com/ItaiAviad/joule.git
+cd joule
 npm install
-npm run dev
 ```
 
-## Verification
+**Web:** `npm run dev`, then open http://localhost:5173.
+
+**Android:** you also need JDK 21 and the Android SDK. Turn on USB debugging, connect the phone, then:
+
 ```bash
-npm run check   # typecheck, tests and build
-npm run phone   # build the APK, install it over adb and launch it
+export JOULE_JAVA_HOME=/path/to/jdk-21   # default: ~/Android/jdk
+export ANDROID_HOME=/path/to/Android/Sdk # default: ~/Android/Sdk
+npm run phone
 ```
+
+An update keeps your data. `npm run apk` only builds the APK.
+
+## Develop
+
+`npm run check` runs the type check, the tests and the build. [AGENTS.md](AGENTS.md) is the map of the code and its UI rules, and [ARCHITECTURE.md](ARCHITECTURE.md) explains the calculations and the food lookup.
 
 ## License
-MIT
+
+[MIT](LICENSE)
