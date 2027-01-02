@@ -373,14 +373,14 @@ export function CustomFoodSheet({
             <button
               type="button"
               onClick={() => {
-                haptics.tap();
+                haptics.pick();
                 setScannerOpen(true);
               }}
               aria-label="Scan barcode"
               title="Scan barcode"
-              className="glass-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-zinc-200 active:scale-95"
+              className="glass-accent-violet flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white active:scale-95"
             >
-              <ScanBarcode className="h-4 w-4" />
+              <ScanBarcode className="h-5 w-5" />
             </button>
           </div>
           {barcodeOwner && (

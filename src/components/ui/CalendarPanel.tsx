@@ -90,22 +90,8 @@ export function CalendarPanel({
       }}
     >
       <div className="mb-2.5 flex h-7 items-center justify-between gap-1">
-        {/* Pressable Month and Year buttons */}
+        {/* The year first: its width never changes, so neither button moves when the month does */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              haptics.tap();
-              setPickerView((v) => (v === 'months' ? 'days' : 'months'));
-            }}
-            className={`rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
-              pickerView === 'months'
-                ? 'glass-pill-violet'
-                : 'text-white hover:bg-white/[0.08]'
-            }`}
-          >
-            {MONTH_FULL[viewMonth.month]}
-          </button>
           <button
             type="button"
             onClick={() => {
@@ -119,6 +105,20 @@ export function CalendarPanel({
             }`}
           >
             {viewMonth.year}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptics.tap();
+              setPickerView((v) => (v === 'months' ? 'days' : 'months'));
+            }}
+            className={`rounded-lg px-2 py-1 text-xs font-semibold transition-colors active:scale-95 ${
+              pickerView === 'months'
+                ? 'glass-pill-violet'
+                : 'text-white hover:bg-white/[0.08]'
+            }`}
+          >
+            {MONTH_FULL[viewMonth.month]}
           </button>
         </div>
         {!allowYearPicker && activeKey !== today && (

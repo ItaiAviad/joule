@@ -42,8 +42,7 @@
   - `log/` — Hourly food timeline, pinned nutrients (`NutrientStrip`), all nutrients (`NutrientsSheet`), Log preferences, quick-add macros, copy meal/day.
   - `food/` — Search sheet (Frequent / My Foods tabs, ranked search, swipe right to quick-log), barcode + nutrition-label scanners sharing `CameraViewport` / `useCamera`, fast portion picker, food creator/editor.
   - `recipes/` — Multi-ingredient recipe builder (auto per-serving & per-100g).
-  - `body/` — Scale vs. Trend Weight chart, Formula TDEE Breakdown (BMR/NEAT/EAT/TEF + optional BF%), Adaptive Observed TDEE.
-  - `onboarding/` — Optional, fully skippable first-run setup.
+  - `body/` — Body preferences (`BodyPrefsSheet`, no first-run prompt), Scale vs. Trend Weight chart, Formula TDEE Breakdown (BMR/NEAT/EAT/TEF + optional BF%), Adaptive Observed TDEE.
   - `settings/` — More page, data export/import (`DataPage`).
 
 ## UI/UX Rules (reuse, don't reinvent)
@@ -65,7 +64,7 @@
 | Delete / copy / edit in a sheet | `ui/FooterIconButton` beside the submit button (destructive left, others right), never in the header |
 | Amount + unit, portion text | `food/PortionField` with `portionUnits` / `portionText` in `core/portions.ts` (keeps the last unit) |
 | Aligned kcal P C F columns | `MacroColumns` in `ui/MacroLine` |
-| Recipe or food row in the library, recipe form | `recipes/LibraryRow`, `recipes/RecipeEditorSheet` |
+| Food or recipe row in any list, recipe form | `food/FoodRow`, `recipes/RecipeEditorSheet` |
 | Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
 | Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow`, `ui/TimeSlotPicker` |
@@ -75,7 +74,8 @@
 | Anything that floats over a sheet (menu, calendar) | `ui/Popover` (never `absolute` inside a sheet) |
 | Focus a field when a sheet opens | `hooks/useFocusOnOpen` |
 | Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |
-| "Show all" beside a list of nutrients | `ui/ShowAllButton` |
+| List of nutrients (food popup, day) | `nutrients/NutrientSections`: one card, always open, only what is reported. `ui/ShowAllButton` only in the day's sheet, where targets are set |
+| Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
 | kcal and macros of one portion | `ui/MacroPreview` |
 | Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
@@ -92,7 +92,8 @@
 - **No redundant controls:** no ✕, back arrows, "Open…" links or close-only Done buttons. Sheets close by swipe (from anywhere while the body is at its top), backdrop tap or system back; settings save on tap. Pages use the nav bar and system back.
 - **Page actions:** go in the `DateHeader` `actions` group beside the month, not in a row on the page.
 - **Toasts:** 1-3 words, no food names or codes ("Logged", "Offline"). Use one only when the screen does not already show the result, or to offer Undo. A tap on the message dismisses it; only the Undo button undoes. Every save, edit and delete of a record shows one with Undo ("Logged", "Updated", "Saved", "Deleted") through `store/logActions.ts` or `store/recordActions.ts`.
-- **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page.
+- **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page. Add food opens its own by a hold on Frequent / My Foods.
+- **Camera:** nothing with `backdrop-filter` over a live picture; `hooks/steadyExposure` keeps a dark room smooth; readers rest as long as they work.
 - **Haptics:** only real moments vibrate: `success()` on save/log, `delete()` on removal, `scan()` on a read code, `pick()` on hold, `tick()` on a drag step. `tap()` is silent on purpose.
 - **Undo:** every delete, copy and move offers Undo. Log entries go through `store/logActions.ts`; other records call `showUndo`.
 - **Page scroll:** use `pageScroller()` / `pageViewport()` from `hooks/pageScroller`, never `window` (the desktop web app scrolls inside a phone frame). When layout shifts, change it at once and use `glideFrom` from `hooks/glide`.

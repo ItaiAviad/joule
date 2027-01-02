@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { scaleNutrients } from '@/core/nutrition';
 import { foodSubtitles } from '@/core/foodDb';
@@ -55,7 +55,8 @@ export function PortionPickerSheet({
 
   const unitOptions = useMemo(() => portionUnits(activeFood), [activeFood]);
 
-  useEffect(() => {
+  // Before the first picture: the amount of the food before this one must never show
+  useLayoutEffect(() => {
     if (!food) return;
     // Read once per opening: a new log must not reset the amount while the sheet is open
     const { foodLogs, lastPortions } = useAppStore.getState();
