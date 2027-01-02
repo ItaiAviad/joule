@@ -1,15 +1,17 @@
 import { useRef, type PointerEvent } from 'react';
 import { haptics } from '@/core/haptics';
 import { endPress } from '@/components/ui/tapRescue';
-import { popOut, sinkIn, sinkOut, TAP_MS } from './holdMotion';
+import { popOut, sinkIn, sinkOut } from './holdMotion';
 
 const HOLD_MS = 420;
 const SLOP_PX = 8;
+/** A scroll or swipe has moved by then */
+const REST_MS = 70;
 
 /**
  * Props for an element that does one thing on a tap and another when held. `partsOf` names what moves
- * under the finger, when that is not the whole element. `onRest` runs when the
- * finger stays longer than a tap, as the motion starts; a scroll or swipe never gets there.
+ * under the finger, when that is not the whole element. `onRest` runs as
+ * soon as the finger rests, before the motion starts; a scroll or swipe never gets there.
  */
 export function useLongPress<T>(
   onTap: (item: T) => void,
@@ -33,7 +35,7 @@ export function useLongPress<T>(
       cancel();
       const state = { x: e.clientX, y: e.clientY, held: false, timer: 0, rest: 0, parts: partsOf(e.currentTarget) };
       for (const part of state.parts) sinkIn(part, HOLD_MS);
-      if (onRest) state.rest = window.setTimeout(() => onRest(item), TAP_MS);
+      if (onRest) state.rest = window.setTimeout(() => onRest(item), REST_MS);
       state.timer = window.setTimeout(() => {
         state.held = true;
         endPress();

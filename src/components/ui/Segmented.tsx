@@ -54,7 +54,7 @@ export function Segmented<T extends string | number>({
           style={{
             width: `${100 / options.length}%`,
             transform: `translate3d(${index * 100}%, 0, 0)`,
-            transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
           {/* The violet of the main buttons, no lighter */}
