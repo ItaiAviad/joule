@@ -67,7 +67,8 @@ interface MacroFieldsProps {
 /** The same four tiles for typing: a tap anywhere on a tile starts */
 export function MacroFields({ values, onChange, kcalHint = 0, marked }: MacroFieldsProps) {
   return (
-    <div className="grid grid-cols-4 gap-2">
+    // Its own layer: a tab that moves just above would make Chrome draw these again, a hair higher or lower
+    <div className="grid grid-cols-4 gap-2 will-change-transform">
       {ITEMS.map((item) => {
         const value = values[item.key];
         const hint = item.key === 'calories' && kcalHint > 0 ? String(Math.round(kcalHint)) : '–';
