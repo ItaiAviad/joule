@@ -1,25 +1,28 @@
 import { useRef, type PointerEvent } from 'react';
 import { haptics } from '@/core/haptics';
 import { endPress } from '@/components/ui/tapRescue';
-import { popOut, sinkIn, sinkOut } from './holdMotion';
+import { popOut, sinkIn, sinkOut, TAP_MS } from './holdMotion';
 
 const HOLD_MS = 420;
 const SLOP_PX = 8;
 
 /**
  * Props for an element that does one thing on a tap and another when held. `partsOf` names what moves
- * under the finger, when that is not the whole element.
+ * under the finger, when that is not the whole element. `onRest` runs when the
+ * finger stays longer than a tap, as the motion starts; a scroll or swipe never gets there.
  */
 export function useLongPress<T>(
   onTap: (item: T) => void,
   onHold: (item: T) => void,
-  partsOf: (el: Element) => Element[] = (el) => [el]
+  partsOf: (el: Element) => Element[] = (el) => [el],
+  onRest?: (item: T) => void
 ) {
-  const press = useRef<{ x: number; y: number; timer: number; held: boolean; parts: Element[] } | null>(null);
+  const press = useRef<{ x: number; y: number; timer: number; rest: number; held: boolean; parts: Element[] } | null>(null);
 
   const cancel = () => {
     if (press.current && !press.current.held) {
       window.clearTimeout(press.current.timer);
+      window.clearTimeout(press.current.rest);
       press.current.parts.forEach(sinkOut);
       press.current = null;
     }
@@ -28,8 +31,9 @@ export function useLongPress<T>(
   return (item: T) => ({
     onPointerDown: (e: PointerEvent) => {
       cancel();
-      const state = { x: e.clientX, y: e.clientY, held: false, timer: 0, parts: partsOf(e.currentTarget) };
+      const state = { x: e.clientX, y: e.clientY, held: false, timer: 0, rest: 0, parts: partsOf(e.currentTarget) };
       for (const part of state.parts) sinkIn(part, HOLD_MS);
+      if (onRest) state.rest = window.setTimeout(() => onRest(item), TAP_MS);
       state.timer = window.setTimeout(() => {
         state.held = true;
         endPress();

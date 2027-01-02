@@ -5,7 +5,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Need | Use |
 |---|---|
 | Any modal, form or picker | `ui/BottomSheet` (`footer` for the submit button; handles keyboard, back button, stacking) |
-| Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding; `onHold` for more: preferences in Add food, a new item on the Recipes page) |
+| Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding; `onHold` for more: preferences in Add food, a new item on the Recipes page; a finger that stays selects the option first) |
 | Save a sheet | `ui/SubmitButton` in the sheet `footer` (icon-only check; `children` only when the text carries a number) |
 | Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`active` for on/off) |
 | List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow` (transforms only; never animate height) |

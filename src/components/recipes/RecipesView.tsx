@@ -97,7 +97,6 @@ export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
   }, []);
 
   const add = (tab: typeof subTab) => {
-    setSubTab(tab);
     if (tab === 'recipes') {
       setDraft({ ingredients: [] });
     } else {

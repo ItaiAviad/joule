@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { haptics } from '@/core/haptics';
 import { useLongPress } from '@/hooks/useLongPress';
 
@@ -5,7 +6,7 @@ interface SegmentedProps<T extends string | number> {
   options: readonly { id: T; label: string; count?: number; disabled?: boolean }[];
   value: T;
   onChange: (id: T) => void;
-  /** Press and hold on an option */
+  /** Press and hold on an option, which is selected by then */
   onHold?: (id: T) => void;
   /** Names the choice for screen readers */
   label: string;
@@ -25,16 +26,19 @@ export function Segmented<T extends string | number>({
   className = '',
 }: SegmentedProps<T>) {
   const index = options.findIndex((o) => o.id === value);
+  const glowRef = useRef<HTMLSpanElement | null>(null);
   const pick = (id: T) => {
     if (id === value) return;
     haptics.tap();
     onChange(id);
   };
-  // The color fills the whole held option, and only its text sinks: no gap opens around it
+  // A finger that stays selects at once, so the held option is always the one with the fill: the fill
+  // gets the color and only the text sinks. Two shapes side by side would leave a gap between them.
   const press = useLongPress<T>(
     pick,
     (id) => onHold?.(id),
-    (el) => [...el.children]
+    (el) => [...el.children, ...(glowRef.current ? [glowRef.current] : [])],
+    pick
   );
 
   return (
@@ -52,7 +56,10 @@ export function Segmented<T extends string | number>({
             transform: `translate3d(${index * 100}%, 0, 0)`,
             transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
-        />
+        >
+          {/* The violet of the main buttons, no lighter */}
+          {onHold && <span ref={glowRef} data-hold-glow className="glass-accent-violet absolute inset-0 rounded-xl opacity-0" />}
+        </div>
       )}
       {options.map(({ id, label: text, count, disabled }) => {
         const active = id === value;
@@ -63,14 +70,10 @@ export function Segmented<T extends string | number>({
             aria-pressed={active}
             disabled={disabled}
             {...(onHold ? press(id) : { onClick: () => pick(id) })}
-            className={`tabular relative isolate flex h-full min-w-0 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
+            className={`tabular relative flex h-full min-w-0 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
               active ? 'text-[#e6e1ff]' : 'text-zinc-400 disabled:text-zinc-600'
             }`}
           >
-            {onHold && (
-              // The violet of the main buttons, no lighter
-              <span data-hold-glow aria-hidden className="glass-accent-violet absolute inset-0 -z-10 rounded-xl opacity-0" />
-            )}
             <span className="flex items-center gap-1.5">
               {text}
               {Boolean(count) && (

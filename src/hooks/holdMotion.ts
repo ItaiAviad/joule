@@ -1,5 +1,5 @@
 /** A tap ends before this, so only a hold shows the motion */
-const TAP_MS = 110;
+export const TAP_MS = 110;
 const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const running = new WeakMap<Element, Animation>();
