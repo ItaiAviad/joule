@@ -154,7 +154,10 @@ export function useCamera({
         // Photos and labels need the picture quality more than the speed
         if (track && quality === 'fast') stopSteady = steadyExposure(video, track, () => torchRef.current);
         // The picture is on screen; focus and flashlight follow without holding it back
-        if (capabilitiesOf(track).focusMode?.includes('continuous')) {
+        if (
+          capabilitiesOf(track).focusMode?.includes('continuous') &&
+          (track?.getSettings() as { focusMode?: string }).focusMode !== 'continuous'
+        ) {
           const focus: ExtConstraintSet = { focusMode: 'continuous' };
           void track?.applyConstraints({ advanced: [focus] } as MediaTrackConstraints).catch(() => undefined);
         }
@@ -164,8 +167,11 @@ export function useCamera({
         }, 900);
         // A frozen picture after unlocking gives no event: restart when frames stop coming
         let seen = -1;
+        let still = 0;
         watchdog = window.setInterval(() => {
-          if (track?.readyState === 'ended' || video.currentTime === seen) setRetryTick((n) => n + 1);
+          // A new exposure can hold the picture for a second: that is not a frozen camera
+          still = video.currentTime === seen ? still + 1 : 0;
+          if (track?.readyState === 'ended' || still >= 2) setRetryTick((n) => n + 1);
           seen = video.currentTime;
         }, 1500);
         const lock = await (

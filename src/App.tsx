@@ -162,7 +162,21 @@ export function App() {
         native()?.notifyReady?.();
       });
     });
-    // The other pages and sheets get ready later, in small steps: never against the keyboard or camera
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [readyToRender]);
+
+  // Started from the barcode shortcut: nothing else may draw until the scanner closes
+  const scanFirst = startShortcut === 'barcode' && barcodeOpen && !prewarmReady;
+  useEffect(() => {
+    if (!readyToRender) return;
+    if (scanFirst) {
+      const chunks = window.setTimeout(prewarmLazyChunks, 2500);
+      return () => window.clearTimeout(chunks);
+    }
+    // The other pages and sheets get ready later, in small steps: never against the keyboard
     const timer = window.setTimeout(
       () => {
         prewarmLazyChunks();
@@ -173,12 +187,10 @@ export function App() {
     // Then every page that is not beside this one, so none of them has to appear after a tap
     const pagesTimer = window.setTimeout(() => startTransition(() => setAllPages(true)), startShortcut ? 4500 : 2000);
     return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
       window.clearTimeout(timer);
       window.clearTimeout(pagesTimer);
     };
-  }, [readyToRender]);
+  }, [readyToRender, scanFirst]);
 
   const navigateTab = (tab: AppTab, recordHistory = true) => {
     if (recordHistory && tab !== activeTab) {

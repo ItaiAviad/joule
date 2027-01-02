@@ -11,13 +11,15 @@ type DetectorCtor = {
 
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
 /** Longest side of the picture given to the decoder: enough for thin bars, small enough to stay fast */
-const MAX_SIDE = 1600;
+const MAX_SIDE = 1280;
 /** Height of the guide area compared with its width; every third picture is the whole view */
 const BAND = 0.85;
-/** Rest between two readings: the preview needs the phone too */
-const PAUSE_MS = 90;
+/** Rest between two readings, and never less than the reading took: the preview needs the phone too */
+const PAUSE_MS = 110;
 /** The phone's own decoder gets help when it finds nothing for this long */
 const HELP_AFTER_MS = 2000;
+/** The help is heavy work: without a rest it heats the phone, and a hot phone shows a slow picture */
+const HELP_EVERY_MS = 700;
 
 /** The phone's own decoder, or null where it is missing or cannot read product codes */
 async function nativeDetector(): Promise<Detector | null> {
@@ -99,6 +101,7 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
     let frame = 0;
     let sent = 0;
     let workerBusy = false;
+    let helpedAt = 0;
     const startedAt = performance.now();
     const gate = createScanGate();
 
@@ -112,6 +115,7 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
     const sendToWorker = (picture: ImageBitmap | ImageData) => {
       const target = startWorker();
       workerBusy = true;
+      helpedAt = performance.now();
       target.onmessage = ({ data }: MessageEvent<string | null>) => {
         workerBusy = false;
         accept(data);
@@ -128,9 +132,10 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
       let failures = 0;
       while (running) {
         const video = videoRef.current;
+        const began = performance.now();
         const ready = video && video.videoWidth > 0 && video.clientHeight > 0;
         if (ready && (detector || !workerBusy)) {
-          const help = !detector || performance.now() - startedAt > HELP_AFTER_MS;
+          const help = !detector || (began - startedAt > HELP_AFTER_MS && began - helpedAt > HELP_EVERY_MS);
           try {
             const turn = detector ? frame++ : sent;
             const picture = await grab(video, latest.current.zoom, turn % 3 === 2);
@@ -145,7 +150,8 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
             if (failures >= 5) detector = null;
           }
         }
-        await new Promise((resolve) => (timer = window.setTimeout(resolve, PAUSE_MS)));
+        const rest = Math.max(PAUSE_MS, performance.now() - began);
+        await new Promise((resolve) => (timer = window.setTimeout(resolve, rest)));
       }
     };
     void loop();

@@ -120,8 +120,9 @@ export function CameraViewport({
       {/* Live controls: hint pill, zoom chips, torch */}
       {live && (
         <>
+          {/* No blur over a live picture: it would be made again for every frame */}
           {hint && (
-            <div className="glass-floating pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] font-medium whitespace-nowrap text-zinc-200">
+            <div className="pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#1d2231]/90 px-3 py-1 text-[0.72rem] font-medium whitespace-nowrap text-zinc-200">
               {hint}
             </div>
           )}

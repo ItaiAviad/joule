@@ -3,8 +3,6 @@ type Quality = 'fast' | 'sharp';
 
 /** `fast` opens sooner and is enough for a barcode; `sharp` is for small print and photos */
 const SIZES = { fast: [1920, 1080], sharp: [2560, 1440] } as const;
-/** Width that only the main back camera of this phone has */
-const WIDTH_KEY = 'joule:mainCameraWidth';
 
 // Camera capabilities newer than the bundled DOM typings
 type Range = { min: number; max: number };
@@ -31,8 +29,8 @@ const stopAll = (stream: MediaStream) => stream.getTracks().forEach((t) => t.sto
 
 /**
  * Android can offer the ultra-wide camera first, which has no autofocus and no flashlight. The main
- * one is "camera 0", but the names stay hidden until a camera opened once. So the first time it
- * opens both and remembers how to ask for the right one directly.
+ * one is "camera 0", but the names stay hidden until a camera opened once. So the first time it can
+ * open both. To ask for the largest picture finds the main one sooner, but that picture stays slow.
  */
 async function openBack(quality: Quality): Promise<MediaStream> {
   const size = SIZES[quality];
@@ -44,22 +42,15 @@ async function openBack(quality: Quality): Promise<MediaStream> {
       mainCamera = null;
     }
   }
-  const width = Number(localStorage.getItem(WIDTH_KEY)) || 0;
-  const stream = await request({ facingMode: { ideal: 'environment' } }, width ? [width, (width * 3) / 4] : size);
-  const track = stream.getVideoTracks()[0];
-  const current = track?.getSettings().deviceId ?? null;
+  const stream = await request({ facingMode: { ideal: 'environment' } }, size);
+  const current = stream.getVideoTracks()[0]?.getSettings().deviceId ?? null;
   const main = (await navigator.mediaDevices.enumerateDevices()).find(
     (d) => d.kind === 'videoinput' && /\b0, facing back/.test(d.label)
   );
   mainCamera = main?.deviceId ?? current;
   if (!main || main.deviceId === current) return stream;
-
-  const firstWidth = capabilitiesOf(track).width?.max ?? 0;
   stopAll(stream);
-  const better = await request({ deviceId: { exact: main.deviceId } }, size);
-  const mainWidth = capabilitiesOf(better.getVideoTracks()[0]).width?.max ?? 0;
-  if (mainWidth > firstWidth) localStorage.setItem(WIDTH_KEY, String(mainWidth));
-  return better;
+  return request({ deviceId: { exact: main.deviceId } }, size);
 }
 
 let early: Promise<MediaStream> | null = null;

@@ -12,11 +12,18 @@ const CHECK_MS = 500;
 /** One thirtieth of a second */
 const FRAME = 330;
 const BRIGHTEN = 'brightness(1.8)';
+/** Average light of the picture, 0 to 255 */
+const DARK = 105;
+const LIGHT = 115;
+/** Each change holds the picture for a moment, so a room at the limit must not switch again and again */
+const MAX_SWITCHES = 2;
+/** A hot or busy phone is slow too; only a dark and slow picture needs this */
+const SLOW_FPS = 21;
 
 /**
  * In a dim room a phone exposes each picture so long that only about 10 of them fit in a second:
  * the preview lags and bars blur. This limits the exposure to one frame and takes a higher
- * sensitivity instead, and lets go as soon as there is light. Returns its own stop function.
+ * sensitivity instead, and lets go when there is light. Returns its own stop function.
  */
 export function steadyExposure(video: HTMLVideoElement, track: MediaStreamTrack, torchOn: () => boolean): () => void {
   const caps = capabilitiesOf(track);
@@ -39,10 +46,10 @@ export function steadyExposure(video: HTMLVideoElement, track: MediaStreamTrack,
   let manual = false;
   let slow = 0;
   let wait = 0;
+  let switches = 0;
+  let checks = 0;
   let frames = video.getVideoPlaybackQuality().totalVideoFrames;
   let at = performance.now();
-  // The large first picture has fewer frames also in good light
-  const enough = video.videoWidth * video.videoHeight > 6e6 ? 13 : 21;
 
   const timer = window.setInterval(() => {
     const now = performance.now();
@@ -51,7 +58,8 @@ export function steadyExposure(video: HTMLVideoElement, track: MediaStreamTrack,
     frames = total;
     at = now;
     if (manual) {
-      if (!torchOn() && brightness() < 115) return;
+      // To read the light costs a little, so not at each check
+      if (!torchOn() && (++checks % 3 !== 0 || brightness() < LIGHT)) return;
       manual = false;
       wait = 6;
       video.style.filter = '';
@@ -62,9 +70,14 @@ export function steadyExposure(video: HTMLVideoElement, track: MediaStreamTrack,
       wait -= 1;
       return;
     }
-    slow = fps > 0 && fps < enough && !torchOn() ? slow + 1 : 0;
-    if (slow < 2) return;
+    slow = fps > 0 && fps < SLOW_FPS && !torchOn() ? slow + 1 : 0;
+    if (slow < 2 || switches >= MAX_SWITCHES) return;
     slow = 0;
+    if (brightness() > DARK) {
+      wait = 6;
+      return;
+    }
+    switches += 1;
     manual = true;
     video.style.filter = BRIGHTEN;
     apply({ exposureMode: 'manual', exposureTime: FRAME, iso: maxIso });
