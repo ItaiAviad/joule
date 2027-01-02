@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
 import { haptics } from '@/core/haptics';
+import { useLongPress } from '@/hooks/useLongPress';
 
 type Pane = 'frequent' | 'mine';
 
@@ -8,8 +9,8 @@ interface FoodTabsProps {
   frequent: ReactNode;
   mine: ReactNode;
   mineCount: number;
-  /** Button beside the tabs */
-  action?: ReactNode;
+  /** Press and hold on the tabs */
+  onHold: () => void;
   /** Content between the tabs and the list, such as open preferences */
   panel?: ReactNode;
   /** Changing it returns to the Frequent tab */
@@ -20,9 +21,19 @@ interface FoodTabsProps {
  * Swipeable Frequent / My Foods tabs. Both lists stay mounted and the active tab
  * lives here, so switching only toggles visibility and never re-renders a food row.
  */
-export function FoodTabs({ frequent, mine, mineCount, action, panel, resetKey }: FoodTabsProps) {
+export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }: FoodTabsProps) {
   const [pane, setPane] = useState<Pane>('frequent');
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  const held = useRef(false);
+  const press = useLongPress<null>(
+    () => undefined,
+    () => {
+      held.current = true;
+      onHold();
+    }
+  );
+  const { onPointerDown, onClick: endPress, ...hold } = press(null);
 
   useEffect(() => setPane('frequent'), [resetKey]);
 
@@ -59,15 +70,20 @@ export function FoodTabs({ frequent, mine, mineCount, action, panel, resetKey }:
       }}
       onTouchEnd={onTouchEnd}
     >
-      <div className="flex items-center gap-2">
-        <Segmented
-          label="Food list"
-          options={tabs}
-          value={pane}
-          onChange={setPane}
-          className="min-w-0 flex-1"
-        />
-        {action}
+      {/* Held: the preferences of the lists. The tab under the finger stays as it is. */}
+      <div
+        {...hold}
+        onPointerDown={(e) => {
+          held.current = false;
+          onPointerDown(e);
+        }}
+        onClickCapture={(e) => {
+          endPress();
+          if (held.current) e.stopPropagation();
+          held.current = false;
+        }}
+      >
+        <Segmented label="Food list" options={tabs} value={pane} onChange={setPane} />
       </div>
 
       {panel}

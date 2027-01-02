@@ -8,12 +8,10 @@ import {
   PlusCircle,
   ScanBarcode,
   Search,
-  SlidersHorizontal,
   Utensils,
   Zap,
 } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { IconButton } from '@/components/ui/IconButton';
 import { IncrementalList } from '@/components/ui/IncrementalList';
 import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { useSettledStore } from '@/hooks/useSettledStore';
@@ -62,7 +60,7 @@ export function FoodSearchSheet({
   onOpenCustomFood,
   onQuickLog,
 }: FoodSearchSheetProps) {
-  const { profile, updateProfile } = useStorePick('profile', 'updateProfile');
+  const { profile, updateProfile, selectedDate } = useStorePick('profile', 'updateProfile', 'selectedDate');
   const { customFoods, recipes, cachedFoods, lastPortions: remembered, foodLogs } = useSettledStore([
     'customFoods',
     'recipes',
@@ -86,6 +84,9 @@ export function FoodSearchSheet({
     if (el) el.scrollLeft = 0;
   }, [open, resetKey]);
 
+  /** While typing, the field shows in full */
+  const showField = () => actionRowRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+
   useFocusOnOpen(searchInputRef, open, resetKey);
 
   useEffect(() => {
@@ -105,27 +106,19 @@ export function FoodSearchSheet({
     [customFoods, recipes, cachedFoods]
   );
 
-  const ownFoods = useMemo(
-    () => getOwnFoods(localCtx, rankingLogs, { targetHour, useTimeOfDay: timeOfDayPrediction }),
-    [localCtx, rankingLogs, targetHour, timeOfDayPrediction]
+  // The hour and day that the food goes to, which is not always now
+  const moment = useMemo(
+    () => ({ targetHour, targetDate: selectedDate, useTimeOfDay: timeOfDayPrediction }),
+    [targetHour, selectedDate, timeOfDayPrediction]
   );
+  const ownFoods = useMemo(() => getOwnFoods(localCtx, rankingLogs, moment), [localCtx, rankingLogs, moment]);
   const lastPortions = useMemo(() => lastPortionsByFood(foodLogs, remembered), [foodLogs, remembered]);
   const ownCount = ownFoods.recipes.length + ownFoods.custom.length;
-
   const frequent = useMemo(
-    () =>
-      getFrequentFoods(rankingLogs, localCtx, {
-        targetHour,
-        useTimeOfDay: timeOfDayPrediction,
-        frequentLimit,
-      }),
-    [rankingLogs, localCtx, targetHour, timeOfDayPrediction, frequentLimit]
+    () => getFrequentFoods(rankingLogs, localCtx, { ...moment, frequentLimit }),
+    [rankingLogs, localCtx, moment, frequentLimit]
   );
-
-  const usual = useMemo(
-    () => getUsualFoods(rankingLogs, localCtx, { targetHour, useTimeOfDay: timeOfDayPrediction }),
-    [rankingLogs, localCtx, targetHour, timeOfDayPrediction]
-  );
+  const usual = useMemo(() => getUsualFoods(rankingLogs, localCtx, moment), [rankingLogs, localCtx, moment]);
 
   useEffect(() => {
     if (!open) return;
@@ -257,7 +250,12 @@ export function FoodSearchSheet({
               ref={searchInputRef}
               dir="auto"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onFocus={showField}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                // After the browser, which scrolls only as far as the caret
+                requestAnimationFrame(showField);
+              }}
               placeholder="Search foods or brand"
               className="glass-input h-11 w-full rounded-xl pr-9 pl-9 text-sm text-white placeholder:text-zinc-400"
             />
@@ -313,23 +311,12 @@ export function FoodSearchSheet({
           <FoodTabs
             resetKey={resetKey}
             mineCount={ownCount}
-            action={
-              <IconButton
-                icon={<SlidersHorizontal className="h-4 w-4" />}
-                label="List preferences"
-                size="lg"
-                active={showPrefs}
-                onClick={() => {
-                  haptics.tap();
-                  setShowPrefs((v) => !v);
-                }}
-              />
-            }
+            onHold={() => setShowPrefs((v) => !v)}
             panel={
               showPrefs && (
                 <div className="surface-card divide-y divide-white/[0.07] rounded-2xl">
                   <ToggleRow
-                    label="Time-of-day ranking"
+                    label="Rank by hour and day"
                     checked={timeOfDayPrediction}
                     onChange={(v) => void updateProfile({ timeOfDayPrediction: v })}
                   />
