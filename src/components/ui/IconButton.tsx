@@ -3,15 +3,15 @@ import type { ReactNode } from 'react';
 interface IconButtonProps {
   icon: ReactNode;
   label: string;
-  /** `sm` 32px (inside a card), `md` 36px (header), `lg` 44px (beside a `Segmented`) */
-  size?: 'sm' | 'md' | 'lg';
+  /** `sm` 32px (inside a card), `md` 36px (header) */
+  size?: 'sm' | 'md';
   /** Set for on/off buttons, such as preferences: violet when on */
   active?: boolean;
   tone?: 'neutral' | 'violet' | 'rose';
   onClick: () => void;
 }
 
-const SIZE = { sm: 'h-8 w-8', md: 'h-9 w-9', lg: 'h-11 w-12' };
+const SIZE = { sm: 'h-8 w-8', md: 'h-9 w-9' };
 const TONE = {
   neutral: 'glass-btn text-zinc-200 hover:text-white',
   violet: 'glass-btn text-accent-pale hover:text-white',

@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
-import { BookOpen, Plus, Utensils } from 'lucide-react';
+import { BookOpen, Utensils } from 'lucide-react';
 import { currentTimeSlot } from '@/core/dates';
 import { byUse } from '@/core/foodPrediction';
 import { recipeToFoodItem } from '@/core/nutrition';
@@ -11,7 +11,6 @@ import { logFood } from '@/store/logActions';
 import { useAppStore, useStorePick } from '@/store/useAppStore';
 import { deleteFood, deleteRecipe } from '@/store/recordActions';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
-import { IconButton } from '@/components/ui/IconButton';
 import { Segmented } from '@/components/ui/Segmented';
 import { CustomFoodSheet } from '@/components/food/CustomFoodSheet';
 import { FoodRow } from '@/components/food/FoodRow';
@@ -97,46 +96,49 @@ export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
     else deleteFood(food);
   }, []);
 
-  const empty = (icon: ReactNode, text: string) => (
-    <div className="surface-card flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
-      {icon}
-      <p className="text-sm font-medium text-zinc-300">{text}</p>
-    </div>
-  );
+  const add = (tab: typeof subTab) => {
+    setSubTab(tab);
+    if (tab === 'recipes') {
+      setDraft({ ingredients: [] });
+    } else {
+      setEditingFood(null);
+      setFoodSheetOpen(true);
+    }
+  };
+  const [Icon, title, hint] =
+    subTab === 'recipes'
+      ? ([BookOpen, 'New recipe', 'Hold Recipes to add'] as const)
+      : ([Utensils, 'New food', 'Hold Foods to add'] as const);
 
   return (
     <>
       <div className="space-y-4">
-        <div className="flex gap-2">
-          <Segmented
-            label="Library"
-            options={[
-              { id: 'recipes', label: 'Recipes', count: recipes.length },
-              { id: 'foods', label: 'Foods', count: customFoods.length },
-            ]}
-            value={subTab}
-            onChange={setSubTab}
-            className="min-w-0 flex-1"
-          />
-          <IconButton
-            icon={<Plus className="h-4.5 w-4.5 stroke-[2.5]" />}
-            label={subTab === 'recipes' ? 'New recipe' : 'New food'}
-            size="lg"
-            tone="violet"
+        {/* Held: a new recipe or food, as a hold on the tabs of Add food opens more */}
+        <Segmented
+          label="Library"
+          options={[
+            { id: 'recipes', label: 'Recipes', count: recipes.length },
+            { id: 'foods', label: 'Foods', count: customFoods.length },
+          ]}
+          value={subTab}
+          onChange={setSubTab}
+          onHold={add}
+        />
+
+        {(subTab === 'recipes' ? recipes : customFoods).length === 0 && (
+          <button
+            type="button"
             onClick={() => {
               haptics.tap();
-              if (subTab === 'recipes') {
-                setDraft({ ingredients: [] });
-              } else {
-                setEditingFood(null);
-                setFoodSheetOpen(true);
-              }
+              add(subTab);
             }}
-          />
-        </div>
-
-        {subTab === 'recipes' && recipes.length === 0 && empty(<BookOpen className="h-7 w-7 text-zinc-600" />, 'No recipes')}
-        {subTab === 'foods' && customFoods.length === 0 && empty(<Utensils className="h-7 w-7 text-zinc-600" />, 'No custom foods')}
+            className="glass-tile flex w-full flex-col items-center gap-2 rounded-2xl p-8 text-center active:brightness-110"
+          >
+            <Icon className="h-7 w-7 text-accent-soft" />
+            <span className="text-sm font-medium text-zinc-200">{title}</span>
+            <span className="text-xs text-zinc-500">{hint}</span>
+          </button>
+        )}
 
         <div key={subTab} className="-mb-1.5">
           <LibraryList
