@@ -16,7 +16,8 @@
 - **Food search:** English and Hebrew, from Open Food Facts, USDA and the Israeli BINAT database.
 - **Recipes, macros and nutrients**, with your own targets.
 - **Weight trend and energy expenditure**, calculated from your food and weigh-ins, with the formula shown.
-- **Android shortcuts:** add food, scan a barcode or weigh in from the home screen.
+- **Android shortcuts and widget:** add food, scan a barcode or weigh in from the home screen, and see what is left today.
+- **Daily backup:** a file in Downloads/Joule, the last 7 stay (Android).
 - **Your data:** export as JSON, Markdown or CSV at any time.
 
 ## Install
