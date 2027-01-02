@@ -71,6 +71,48 @@ describe('parseRamiLevy', () => {
     expect(parseRamiLevy({ data: [plain] }, '7290000211312')?.servingGrams).toBeUndefined();
   });
 
+  const table = (values: Record<string, [column: string, value: string][]>, gs = {}) => ({
+    data: [
+      {
+        barcode: 111,
+        name: 'x',
+        gs: {
+          ...gs,
+          Nutritional_Values: Object.entries(values).map(([label, fields]) => ({
+            label,
+            fields: fields.map(([col_label, value]) => ({ col_label, value })),
+          })),
+        },
+      },
+    ],
+  });
+
+  it('does not take teaspoons of sugar for the carbs', () => {
+    const crumbs = table({
+      'כפיות סוכר מתוך סך הפחמימות': [['ל-100 גרם', '1.25']],
+      'סוכרים מתוך פחמימות (גרם)': [['ל-100 גרם', '5.3']],
+    });
+    expect(parseRamiLevy(crumbs, '111')?.per100g).toEqual({ sugar: 5.3 });
+  });
+
+  it('reads drained food when nothing else is listed, but never mixes the columns', () => {
+    const drained = 'ל-100 גרם מוצר לאחר סינון';
+    const only = table({ 'אנרגיה (קלוריות)': [[drained, '137']], 'חלבונים (גרם)': [[drained, '7']] });
+    expect(parseRamiLevy(only, '111')?.per100g).toEqual({ calories: 137, protein: 7 });
+    const both = table({
+      'אנרגיה (קלוריות)': [['ל-100 גרם', '88'], [drained, '137']],
+      'חלבונים (גרם)': [['ל-100 גרם', ''], [drained, '7']],
+    });
+    expect(parseRamiLevy(both, '111')?.per100g).toEqual({ calories: 88 });
+  });
+
+  it('knows the alcohol of a beer and the polyols of a sweet', () => {
+    const beer = table({ 'אנרגיה (קלוריות)': [['ל-100 מל', '42']] }, { Alcohol_Percentage_in_Product: '4.9%' });
+    expect(parseRamiLevy(beer, '111')?.per100g).toEqual({ calories: 42, alcohol: 3.9 });
+    const sweet = table({ 'רב כהלים (גרם)': [['ל-100 גרם', '82']] });
+    expect(parseRamiLevy(sweet, '111')).toMatchObject({ polyols: 82, per100g: {} });
+  });
+
   it('keeps the name of a product without nutrition', () => {
     expect(parseRamiLevy(response, '111')).toMatchObject({ name: 'other', per100g: {} });
   });
@@ -97,7 +139,9 @@ describe('catalog texts', () => {
     expect(classifyLabel('ויטמין\u200e B12 (מקג)')).toBe('vitaminB12');
     expect(classifyLabel('ויטמין A (מקג)')).toBe('vitaminA');
     expect(classifyLabel("אנרגיה (קילו ג'אול)")).toBeNull();
-    expect(classifyLabel('כפיות סוכר')).toBeNull();
+    for (const part of ['כפיות סוכר', 'חומצת שומן DHA', 'מתוך הפחמימות לקטוז (גרם)', 'מתוכם סיבים מסיסים (גרם)']) {
+      expect(classifyLabel(part)).toBeNull();
+    }
   });
 
   it('finds the name that belongs to the code', () => {
