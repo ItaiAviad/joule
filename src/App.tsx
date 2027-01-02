@@ -13,6 +13,7 @@ import { hideToast, showToast } from '@/store/useToast';
 import { Toast } from '@/components/ui/Toast';
 import type { RecipeDraft } from '@/components/recipes/RecipeEditorSheet';
 import { resolveNavTabs, startTab } from '@/types/navigation';
+import { openCameraEarly, prepareCamera } from '@/hooks/openCamera';
 import { useTabSwipe } from '@/hooks/useTabSwipe';
 import { DateHeader, type HeaderAction } from '@/components/layout/DateHeader';
 import { BottomNav, type AppTab } from '@/components/layout/BottomNav';
@@ -76,6 +77,7 @@ export const loadForShortcut = async (action: string | null): Promise<void> => {
 };
 
 function prewarmLazyChunks() {
+  prepareCamera();
   void loadFoodSearchSheet();
   void loadPortionPickerSheet();
   void loadEditWeightEntrySheet();
@@ -225,6 +227,8 @@ export function App() {
         setSearchResetKey((k) => k + 1);
         setSearchOpen(true);
       } else if (action === 'barcode') {
+        // The camera needs the most time: it opens while the page comes to the front and the sheet draws
+        openCameraEarly();
         setSearchOpen(false);
         setQuickWeighInOpen(false);
         setBarcodeOpen(true);

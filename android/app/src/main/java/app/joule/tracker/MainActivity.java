@@ -343,6 +343,7 @@ public class MainActivity extends BridgeActivity {
                             == PackageManager.PERMISSION_GRANTED) {
                             mark("camera grant");
                             request.grant(request.getResources());
+                            tellCameraAllowed();
                         } else {
                             if (pendingWebPermissionRequest != null) {
                                 pendingWebPermissionRequest.deny();
@@ -396,6 +397,13 @@ public class MainActivity extends BridgeActivity {
         });
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> WarmService.sync(getApplicationContext()), 3000);
+    }
+
+    /** The page can read the names of the cameras from now on */
+    private void tellCameraAllowed() {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) return;
+        webView.evaluateJavascript("window.dispatchEvent(new Event('joule-camera-allowed'));", null);
     }
 
     private void setSafeBottom(int px) {
@@ -622,6 +630,7 @@ public class MainActivity extends BridgeActivity {
             pendingWebPermissionRequest = null;
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 req.grant(req.getResources());
+                tellCameraAllowed();
             } else {
                 req.deny();
             }

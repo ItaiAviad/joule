@@ -37,8 +37,8 @@ const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms))
 
 /**
  * Android can offer the ultra-wide camera first, which has no autofocus and no flashlight. Names
- * show as soon as a camera is allowed, long before it is open. So a hidden frame asks for any camera
- * and goes away at once, which stops that camera halfway: faster than to open one after the other.
+ * show as soon as a camera is allowed. So a hidden frame asks for any camera and goes away in the
+ * moment the app allows it (`joule-camera-allowed`), before that camera really starts.
  */
 async function learnNames(): Promise<void> {
   // In a browser it could ask the user twice
@@ -47,11 +47,14 @@ async function learnNames(): Promise<void> {
   frame.hidden = true;
   document.body.append(frame);
   try {
-    let waiting = true;
+    const allowed = new Promise((done) => window.addEventListener('joule-camera-allowed', done, { once: true }));
     const asked = frame.contentWindow?.navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } });
     if (!asked) return;
-    void asked.then(stopAll, () => undefined).finally(() => (waiting = false));
-    while (waiting && !(await findMain())) await pause(8);
+    const settled = asked.then(stopAll, () => undefined);
+    await Promise.race([allowed, settled]);
+    frame.remove();
+    // The names follow in a moment; a phone that names its cameras differently never has a match
+    for (let tries = 0; tries < 25 && !(await findMain()); tries++) await pause(8);
   } finally {
     frame.remove();
   }
@@ -85,11 +88,16 @@ async function openBack(quality: Quality): Promise<MediaStream> {
   return request({ deviceId: { exact: mainCamera } }, size);
 }
 
+/** The first list of cameras takes a third of a second. It opens none of them, so get it in advance. */
+export function prepareCamera(): void {
+  if (native()) void findMain().catch(() => undefined);
+}
+
 let early: Promise<MediaStream> | null = null;
 
-/** Opens the back camera before its screen exists: the barcode shortcut calls it as the app starts. */
+/** Opens the back camera before its screen exists: the barcode shortcut calls it first of all. */
 export function openCameraEarly(): void {
-  if (!navigator.mediaDevices?.getUserMedia) return;
+  if (early || !navigator.mediaDevices?.getUserMedia) return;
   const opening = openBack('fast');
   early = opening;
   opening.catch(() => undefined);

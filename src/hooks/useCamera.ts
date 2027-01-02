@@ -136,13 +136,16 @@ export function useCamera({
         const steady = track ? steadyExposure(track, facing, quality) : null;
         steadyRef.current = steady;
         video.srcObject = stream;
-        await video.play();
-        // Show the picture only from its first new frame, never a leftover one
-        await new Promise<void>((done) => {
-          const callback = 'requestVideoFrameCallback' in video;
-          if (callback) video.requestVideoFrameCallback(() => done());
-          window.setTimeout(done, callback ? 800 : 0);
+        // Show the picture only from its first new frame, never a leftover one. Ask before it plays:
+        // afterwards the first frame is gone, and the next one takes a while in a dark room.
+        const firstFrame = new Promise<void>((done) => {
+          // Old browsers only know that it plays
+          if (!HTMLVideoElement.prototype.requestVideoFrameCallback) return done();
+          video.requestVideoFrameCallback(() => done());
+          window.setTimeout(done, 1500);
         });
+        await video.play();
+        await firstFrame;
         await steady?.follow(video);
         if (!alive) return;
 
