@@ -10,6 +10,7 @@
     "dev": "vite",
     "prebuild": "npm run ocr:sync",
     "build": "tsc -b && vite build",
+    "bundle": "npm run -s ocr:sync && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -17,6 +18,7 @@
     "check": "scripts/run.sh check",
     "apk": "scripts/run.sh apk",
     "phone": "scripts/run.sh phone",
+    "phone:debug": "scripts/run.sh debug",
     "pr": "scripts/run.sh pr"
   },
   "dependencies": {

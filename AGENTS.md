@@ -9,6 +9,7 @@
 ## Commands (quiet: one line per step, output only on failure)
 - `npm run check` — typecheck + tests + build in parallel. Run once before finishing.
 - `npm run phone` — check, build the APK, install over adb (keeps app data), launch.
+- `npm run phone:debug`, then `node scripts/ui/phone.mjs idle | start | film` — load, start times and pictures of the real phone (end with `npm run phone`).
 - `npm run apk` — same without the phone. `npm run pr -- <n>` — check out a PR and test it (never merges).
 - `node scripts/unused.mjs` — lists exports nothing uses.
 - `scripts/ui/chrome.mjs` — drives the app in headless Chrome with sample data (`open`, `tap`, `shot`) for UI checks.
@@ -88,7 +89,8 @@
 - **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; logged amounts go through `displayAmount` (whole numbers, one decimal below 1).
 - **Accent classes:** `accent`, `accent-soft`, `accent-pale`, `accent-light` (e.g. `text-accent-soft`) are set once in `@theme` in `src/index.css`; never write their hex in a class.
 - **Sheet titles:** only for content (a food name), never to repeat the button that opened the sheet. Title and subtitle share one line when they fit; long names wrap, never cut.
-- **Motion:** animate only `transform`/`opacity`. Reuse springs in `APP_CONFIG.motion` and keyframes in `src/index.css` (`animate-popover-in`); no per-frame JS. Gesture releases continue at finger speed (`flingExit` in `src/core/motion.ts`).
+- **Screen bottom:** the page lies behind the system bar. Use `var(--safe-bottom)`, never `env()`, and let the background reach the edge.
+- **Motion:** animate only `transform`/`opacity`. Nothing may move while hidden: sheets stay mounted, and one hidden endless animation keeps the processor busy all day. Reuse springs in `APP_CONFIG.motion` and keyframes in `src/index.css` (`animate-popover-in`); no per-frame JS. Gesture releases continue at finger speed (`flingExit` in `src/core/motion.ts`).
 - **UI text:** ASD-STE100 style: simple words, active voice, present tense, one idea per sentence. `ToggleRow` hints are one short phrase (max 8 words); omit a hint that only repeats the label.
 - **No redundant controls:** no ✕, back arrows, "Open…" links or close-only Done buttons. Sheets close by swipe (from anywhere while the body is at its top), backdrop tap or system back; settings save on tap. Pages use the nav bar and system back.
 - **Page actions:** go in the `DateHeader` `actions` group beside the month, not in a row on the page.

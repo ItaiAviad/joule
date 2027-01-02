@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Quiet dev tasks: one line per step, full output only for a step that fails.
-# Usage: scripts/run.sh check | apk | phone | pr <number>
+# Usage: scripts/run.sh check | apk | phone | debug | pr <number>
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JOULE_JAVA_HOME:-$HOME/Android/jdk}"
@@ -24,7 +24,7 @@ check() { # typecheck, tests and web build, in parallel
   local pids=() failed=0 pid
   step typecheck npm run -s typecheck & pids+=($!)
   step test npm test -s & pids+=($!)
-  step build npm run -s build & pids+=($!)
+  step build npm run -s bundle & pids+=($!)
   for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
   return "$failed"
 }
@@ -43,6 +43,15 @@ phone() {
     step launch "$ADB" shell am start -W -n "$APP_ID/.MainActivity"
 }
 
+debug() { # the same app and data on the phone, readable by scripts/ui/phone.mjs; end with `phone`
+  local config=android/app/src/main/assets/capacitor.config.json
+  step build npm run -s bundle && step sync npx cap sync android &&
+    node -e 'const f=require("fs"),p=process.argv[1],c=JSON.parse(f.readFileSync(p));(c.android??={}).webContentsDebuggingEnabled=true;f.writeFileSync(p,JSON.stringify(c))' "$config" &&
+    step gradle ./android/gradlew -p android --parallel --build-cache assembleRelease &&
+    step install "$ADB" install -r "$APK" &&
+    step compile "$ADB" shell cmd package compile -m speed -f "$APP_ID"
+}
+
 pr() { # check out a PR and test it; never merges. Runs the PR's code.
   [ -n "${1:-}" ] || { echo "usage: npm run pr -- <number>"; return 1; }
   [ -z "$(git status --porcelain)" ] || { echo "FAIL working tree not clean"; return 1; }
@@ -53,6 +62,6 @@ pr() { # check out a PR and test it; never merges. Runs the PR's code.
 }
 
 case "${1:-}" in
-  check | apk | phone | pr) "$@" ;;
-  *) echo "usage: scripts/run.sh check | apk | phone | pr <number>"; exit 1 ;;
+  check | apk | phone | debug | pr) "$@" ;;
+  *) echo "usage: scripts/run.sh check | apk | phone | debug | pr <number>"; exit 1 ;;
 esac
