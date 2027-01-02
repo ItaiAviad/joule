@@ -19,7 +19,7 @@ Offline calorie, macro and weight tracker. React 19, TypeScript, Vite, Tailwind 
 ## Map
 - `src/App.tsx` pages, sheets, shortcuts. `src/boot.ts` the shortcut that started the app. `src/native.ts` bridge to `MainActivity.java`.
 - `src/config/app.ts` names, colors, motion, defaults. `src/index.css` design tokens and classes. `src/types/` domain types.
-- `src/core/` pure math without React or DOM, tested in `tests/core/`: `nutrition`, `nutrientsCatalog`, `targets`, `portions`, `tdee` with `energyBalance` (expenditure from food and weight), `dates`, `units`, `foodDb`, `foodPrediction`, `fuzzySearch`; `barcode*` and `scanGate` (codes), `combineProducts`, `foodCredibility`, `profileRepair` (one product from several sources), `label*` (nutrition labels).
+- `src/core/` pure math without React or DOM, tested in `tests/core/`: `nutrition`, `nutrientsCatalog`, `nutrientForm` (typed nutrients), `targets`, `portions`, `tdee` with `energyBalance` (expenditure from food and weight), `dates`, `units`, `foodDb`, `foodPrediction`, `fuzzySearch`; `barcode*` and `scanGate` (codes), `combineProducts`, `foodCredibility`, `profileRepair` (one product from several sources), `label*` (nutrition labels).
 - `src/providers/` food sources. `registry.ts` search and ranking, `barcodeLookup.ts` lookup of a code, `net.ts` time limits.
 - `src/store/useAppStore.ts` state, tested in `tests/store/`. `logActions.ts`, `recordActions.ts` changes with Undo. `quietWork.ts` what runs when the app leaves the screen: `autoBackup.ts`, check of old foods (`core/foodRefresh`). `widget.ts` numbers for `DayWidget.java`. `src/storage/` database, export and import.
 - `src/hooks/` gestures, camera, barcode and label readers. `src/ocr/` label reading on the device.

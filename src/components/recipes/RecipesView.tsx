@@ -20,8 +20,6 @@ import { RecipeEditorSheet, type RecipeDraft } from './RecipeEditorSheet';
 interface RecipesViewProps {
   /** True while this is the visible page */
   active: boolean;
-  /** "Save and log" in the food form: pick a portion */
-  onLogRecipe: (food: FoodItem) => void;
 }
 
 const recipeFoodId = (recipe: Recipe) => `recipe:${recipe.id}`;
@@ -47,7 +45,7 @@ function LibraryList({ foods, renderRow }: { foods: FoodItem[]; renderRow: (food
   );
 }
 
-export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
+export function RecipesView({ active }: RecipesViewProps) {
   const { recipes, customFoods, cachedFoods, profile, selectedDate } = useStorePick(
     'recipes',
     'customFoods',
@@ -56,6 +54,8 @@ export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
     'selectedDate'
   );
   const [subTab, setSubTab] = useState<'recipes' | 'foods'>('recipes');
+  // The tab answers the finger at once; its list follows in the next moment
+  const shownTab = useDeferredValue(subTab);
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
   const [foodSheetOpen, setFoodSheetOpen] = useState(false);
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
@@ -139,9 +139,9 @@ export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
           </button>
         )}
 
-        <div key={subTab} className="-mb-1.5">
+        <div key={shownTab} className="-mb-1.5">
           <LibraryList
-            foods={subTab === 'recipes' ? recipeFoods : foods}
+            foods={shownTab === 'recipes' ? recipeFoods : foods}
             renderRow={(food) => (
               <FoodRow
                 food={food}
@@ -175,11 +175,6 @@ export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
         onSaved={() => {
           setFoodSheetOpen(false);
           setEditingFood(null);
-        }}
-        onSaveAndLog={(food) => {
-          setFoodSheetOpen(false);
-          setEditingFood(null);
-          onLogRecipe(food);
         }}
       />
     </>

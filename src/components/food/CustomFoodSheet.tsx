@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Segmented } from '@/components/ui/Segmented';
-import { Plus, ScanBarcode, ScanText, Trash2 } from 'lucide-react';
+import { ScanBarcode, ScanText, Trash2 } from 'lucide-react';
 import { MacroFields } from '@/components/ui/MacroPreview';
 import { NumberField } from '@/components/ui/NumberField';
-import { NumberInput } from '@/components/ui/NumberInput';
-import { NutrientSections } from '@/components/nutrients/NutrientSections';
-import { NUTRIENT_META_BY_KEY } from '@/core/nutrientsCatalog';
+import { NutrientFields } from '@/components/nutrients/NutrientFields';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
 import { cleanBarcode, sameBarcode } from '@/core/barcode';
-import { estimateCaloriesFromMacros } from '@/core/nutrition';
+import { EMPTY_VALUES, profileOf, typedEnergy, valuesOf, type NutrientKey, type NutrientValues } from '@/core/nutrientForm';
 import { haptics } from '@/core/haptics';
+import { readServing } from '@/core/portions';
 import { clearBarcodeMiss } from '@/providers/registry';
 import { afterSheetExit } from '@/core/motion';
 import { deleteFood, saveFood } from '@/store/recordActions';
@@ -19,7 +18,7 @@ import { useStorePick } from '@/store/useAppStore';
 import { BarcodeScannerSheet } from './BarcodeScannerSheet';
 import { LabelScannerSheet } from './LabelScannerSheet';
 import type { LabelField, ParsedLabel } from '@/core/labelParser';
-import type { FoodItem, NutrientProfile, ServingOption } from '@/types/nutrition';
+import type { FoodItem, ServingOption } from '@/types/nutrition';
 
 interface CustomFoodSheetProps {
   open: boolean;
@@ -30,23 +29,8 @@ interface CustomFoodSheetProps {
   prefill?: Pick<FoodItem, 'name' | 'nameHe' | 'brand'> | null;
   onClose: () => void;
   onSaved: (food: FoodItem) => void;
-  onSaveAndLog: (food: FoodItem) => void;
 }
 
-type FieldKey = LabelField | 'caffeine';
-
-const MACRO_KEYS = ['calories', 'protein', 'carbs', 'fat'] as const;
-
-/** What a label can hold besides the macros */
-const EXTRA_KEYS = [
-  'fiber', 'sugar', 'addedSugar', 'saturatedFat', 'transFat', 'cholesterol',
-  'sodium', 'potassium', 'calcium', 'iron', 'caffeine',
-] as const;
-const EXTRA_NUTRIENTS = EXTRA_KEYS.map((key) => NUTRIENT_META_BY_KEY[key]);
-
-const ALL_KEYS: FieldKey[] = [...MACRO_KEYS, ...EXTRA_KEYS];
-const EMPTY_VALUES = Object.fromEntries(ALL_KEYS.map((k) => [k, ''])) as Record<FieldKey, string>;
-const SERVING_SUFFIX_RE = /\s*\(\d+(?:\.\d+)?\s*(?:g|ml)\)\s*$/i;
 const is100 = (s: ServingOption) => /^100\s*(g|ml)$/i.test(s.label.trim());
 
 export function CustomFoodSheet({
@@ -56,9 +40,8 @@ export function CustomFoodSheet({
   prefill = null,
   onClose,
   onSaved,
-  onSaveAndLog,
 }: CustomFoodSheetProps) {
-  const { customFoods, upsertCustomFood } = useStorePick('customFoods', 'upsertCustomFood');
+  const { customFoods } = useStorePick('customFoods');
 
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
@@ -70,10 +53,10 @@ export function CustomFoodSheet({
   const [basis, setBasis] = useState<'per100g' | 'perServing'>('per100g');
   const [servingLabel, setServingLabel] = useState('');
   const [servingGrams, setServingGrams] = useState('');
-  const [vals, setVals] = useState<Record<FieldKey, string>>(EMPTY_VALUES);
+  const [vals, setVals] = useState<NutrientValues>(EMPTY_VALUES);
 
   // Fields pre-filled by the label scanner, highlighted until the user reviews them
-  const [scanned, setScanned] = useState<Set<FieldKey>>(new Set());
+  const [scanned, setScanned] = useState<Set<NutrientKey>>(new Set());
   const [scanNote, setScanNote] = useState<string | null>(null);
 
   const resetForm = () => {
@@ -99,16 +82,10 @@ export function CustomFoodSheet({
       setBarcode(initialFood.barcode ?? '');
       const mainServing = initialFood.servings.find((s) => !is100(s));
       if (mainServing) {
-        setServingLabel(mainServing.label.replace(SERVING_SUFFIX_RE, ''));
+        setServingLabel(readServing(mainServing.label).name);
         setServingGrams(String(mainServing.grams));
       }
-      const p100 = initialFood.per100g;
-      const next = { ...EMPTY_VALUES };
-      for (const key of ALL_KEYS) {
-        const v = p100[key];
-        if (v !== undefined && !(key === 'fiber' && v === 0)) next[key] = String(v);
-      }
-      setVals(next);
+      setVals(valuesOf(initialFood.per100g));
     } else {
       setName(prefill?.name ?? '');
       setBrand(prefill?.brand ?? '');
@@ -117,7 +94,7 @@ export function CustomFoodSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialFood, initialBarcode, prefill]);
 
-  const setVal = (key: FieldKey, value: string) => {
+  const setVal = (key: NutrientKey, value: string) => {
     setVals((prev) => ({ ...prev, [key]: value }));
     if (scanned.has(key)) {
       setScanned((prev) => {
@@ -130,7 +107,7 @@ export function CustomFoodSheet({
 
   const applyLabel = (label: ParsedLabel) => {
     setLabelOpen(false);
-    const filled = new Set<FieldKey>();
+    const filled = new Set<NutrientKey>();
     setVals((prev) => {
       const next = { ...prev };
       for (const [key, value] of Object.entries(label.values) as [LabelField, number][]) {
@@ -152,11 +129,6 @@ export function CustomFoodSheet({
     );
   };
 
-  const p = Number(vals.protein) || 0;
-  const c = Number(vals.carbs) || 0;
-  const f = Number(vals.fat) || 0;
-  const estCal = estimateCaloriesFromMacros(p, c, f);
-
   const isStoredCustom = Boolean(initialFood && customFoods.some((x) => x.id === initialFood.id));
   const barcodeOwner = cleanBarcode(barcode)
     ? customFoods.find((x) => x.id !== initialFood?.id && sameBarcode(x.barcode, barcode))
@@ -167,37 +139,17 @@ export function CustomFoodSheet({
 
     const sGrams = Number(servingGrams) || 0;
     const factor = basis === 'perServing' && sGrams > 0 ? 100 / sGrams : 1;
-    const norm = (key: FieldKey) => {
-      const raw = vals[key].trim();
-      if (!raw) return undefined;
-      const n = Number(raw);
-      return Number.isFinite(n) ? Math.round(n * factor * 10) / 10 : undefined;
-    };
-
-    const rawCal = vals.calories.trim() ? Number(vals.calories) || 0 : estCal;
-    const per100g: NutrientProfile = {
-      // Nutrients the form does not expose (vitamins etc.) survive an edit
-      ...(initialFood?.per100g ?? {}),
-      calories: Math.round(rawCal * factor),
-      protein: Math.round(p * factor * 10) / 10,
-      carbs: Math.round(c * factor * 10) / 10,
-      fat: Math.round(f * factor * 10) / 10,
-      fiber: norm('fiber') ?? 0,
-    };
-    for (const key of EXTRA_KEYS) {
-      (per100g as unknown as Record<string, number | undefined>)[key] = norm(key);
-    }
+    const per100g = profileOf(vals, factor);
 
     // Rebuild the main serving from the form; keep any additional servings the food already had
     const servings: ServingOption[] = [];
-    if (sGrams > 0) {
-      const label = servingLabel.trim()
-        ? `${servingLabel.trim()} (${sGrams}g)`
-        : `1 serving (${sGrams}g)`;
-      servings.push({ id: 'custom_serving', label, grams: sGrams, isDefault: true });
-    }
     const prevServings = initialFood?.servings ?? [];
     const prevMain = prevServings.find((s) => !is100(s));
+    if (sGrams > 0) {
+      const unit = prevMain ? readServing(prevMain.label).unit : 'g';
+      const label = `${servingLabel.trim() || '1 serving'} (${sGrams}${unit})`;
+      servings.push({ id: 'custom_serving', label, grams: sGrams, isDefault: true });
+    }
     for (const s of prevServings) {
       if (s === prevMain || is100(s)) continue;
       servings.push({ ...s, isDefault: false });
@@ -225,20 +177,16 @@ export function CustomFoodSheet({
     };
   };
 
-  const handleAction = async (andLog: boolean) => {
+  const handleSave = () => {
     const food = buildFood();
     if (!food) return;
     haptics.success();
     if (food.barcode) clearBarcodeMiss(food.barcode);
-    afterSheetExit(resetForm);
-    if (andLog) {
-      // The log offers Undo; the food itself stays
-      await upsertCustomFood(food);
-      onSaveAndLog(food);
-    } else {
-      onSaved(food);
-      afterSheetExit(() => saveFood(food));
-    }
+    onSaved(food);
+    afterSheetExit(() => {
+      resetForm();
+      saveFood(food);
+    });
   };
 
   const inputCls =
@@ -271,16 +219,7 @@ export function CustomFoodSheet({
               }}
             />
           )}
-          <SubmitButton
-            label="Save food"
-            onClick={() => void handleAction(false)}
-            disabled={!canSubmit}
-            tone="secondary"
-          />
-          <SubmitButton label="Log food" onClick={() => void handleAction(true)} disabled={!canSubmit}>
-            <Plus className="h-4 w-4 stroke-[2.5]" />
-            <span>Log</span>
-            </SubmitButton>
+          <SubmitButton label="Save food" onClick={handleSave} disabled={!canSubmit} />
         </div>
       }
     >
@@ -375,7 +314,7 @@ export function CustomFoodSheet({
             placeholder="Serving name"
             className={inputCls}
           />
-          <NumberField label="Serving" unit="g" value={servingGrams} onChange={setServingGrams} />
+          <NumberField label="Serving" unit="g" max={9999} value={servingGrams} onChange={setServingGrams} />
         </div>
 
         {/* Nutrition entry basis toggle */}
@@ -390,30 +329,9 @@ export function CustomFoodSheet({
         />
 
         {/* Core macros */}
-        <MacroFields values={vals} onChange={setVal} kcalHint={estCal} marked={scanned} />
+        <MacroFields values={vals} onChange={setVal} kcalHint={typedEnergy(vals)} marked={scanned} />
 
-        {/* The card of the food popup, with fields: a tap anywhere on a row starts typing */}
-        <NutrientSections
-          nutrients={EXTRA_NUTRIENTS}
-          renderRow={({ key, label, unit }) => (
-            <label
-              key={key}
-              className={`flex h-10 cursor-text items-center gap-2 px-4 text-xs focus-within:bg-white/[0.05] ${
-                scanned.has(key as FieldKey) ? 'bg-accent/25' : ''
-              }`}
-            >
-              <span className="shrink-0 text-zinc-300">{label}</span>
-              <NumberInput
-                aria-label={`${label} (${unit})`}
-                value={vals[key as FieldKey]}
-                onChange={(v) => setVal(key as FieldKey, v)}
-                placeholder="–"
-                className="tabular h-full w-0 min-w-0 flex-1 bg-transparent text-right text-sm font-semibold text-white outline-none placeholder:font-normal placeholder:text-zinc-600"
-              />
-              <span className="w-6 shrink-0 text-zinc-500">{unit}</span>
-            </label>
-          )}
-        />
+        <NutrientFields values={vals} onChange={setVal} marked={scanned} />
       </div>
     </BottomSheet>
     <BarcodeScannerSheet

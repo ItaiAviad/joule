@@ -19,7 +19,7 @@ const GENERIC = /(?<!\p{L})(servings?|srv|portions?|מנה|מנות)(?!\p{L})/gi
  * What a serving label says, whatever its source wrote: "1 srv (1 portion (30g))" is a portion
  * without a name, "2 × 1 slice (30g)" is two of "slice".
  */
-function readServing(label: string): { count: number; name: string; unit: 'g' | 'ml' } {
+export function readServing(label: string): { count: number; name: string; unit: 'g' | 'ml' } {
   const text = label.trim();
   const times = /^([\d.]+)\s*(?:[×x]\s*|(?=(?:srv|servings?|portions?)\b))/i.exec(text);
   const weight = [...text.matchAll(WEIGHT)].pop();

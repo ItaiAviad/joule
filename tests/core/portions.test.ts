@@ -8,6 +8,7 @@ import {
   portionShort,
   portionText,
   portionUnits,
+  readServing,
   resolveQuickPortion,
   unitName,
 } from '@/core/portions';
@@ -77,6 +78,17 @@ describe('portions', () => {
     ['Quick', 0, 'Quick'],
   ])('shows "%s" in a row without its weight', (label, grams, text) => {
     expect(portionShort(label, grams)).toBe(text);
+  });
+
+  it.each([
+    ['1 serving (1 small bag (25g))', 'small bag', 'g'],
+    ['1 serving (1 small bag (25g)) (25g)', 'small bag', 'g'],
+    ['small bag (25g)', 'small bag', 'g'],
+    ['1 serving (30g)', '', 'g'],
+    ['1 serving (1 cup (240 ml))', 'cup', 'ml'],
+    ['2 biscuits (20g)', '2 biscuits', 'g'],
+  ])('the food form shows the serving "%s" as "%s"', (label, name, unit) => {
+    expect(readServing(label)).toMatchObject({ name, unit });
   });
 
   it('prefers the last logged portion, amount and unit', () => {

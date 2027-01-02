@@ -210,7 +210,7 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
           />
 
           <div className="grid grid-cols-2 gap-2.5">
-            <NumberField label="Servings" value={servingsCount} onChange={setServingsCount} />
+            <NumberField label="Servings" max={999} value={servingsCount} onChange={setServingsCount} />
             <NumberField
               label="Cooked"
               unit="g"
@@ -366,10 +366,6 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
             initialBarcode={ingCustomBarcode}
             onClose={() => setIngCustomOpen(false)}
             onSaved={(food) => {
-              setIngCustomOpen(false);
-              openPickIngredient(food, false);
-            }}
-            onSaveAndLog={(food) => {
               setIngCustomOpen(false);
               openPickIngredient(food, false);
             }}

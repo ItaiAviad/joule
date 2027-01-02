@@ -6,11 +6,11 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 |---|---|
 | Any modal, form or picker | `ui/BottomSheet` (`footer` for the submit button; handles keyboard, back button, stacking) |
 | Pick one of a few options, tabs | `ui/Segmented` (selected fill covers the whole segment, no inner padding; `onHold` for more: preferences in Add food, a new item on the Recipes page; a finger that stays selects the option first) |
-| Save a sheet | `ui/SubmitButton` in the sheet `footer` (icon-only check; `children` only when the text carries a number) |
+| Save a sheet | `ui/SubmitButton` in the sheet `footer` (icon-only check; `children` only when the text carries a number). One per sheet: a new food from Add food opens its amount next, as a tap on a food does |
 | Icon-only button (preferences, add, arrows, reset) | `ui/IconButton` (`active` for on/off) |
 | List that rows are added to or deleted from | `ui/AnimatedRows` + `AnimatedRow` (transforms only; never animate height) |
 | Heading above a group | `section-label` class |
-| Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"` |
+| Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"`. `max` stops a digit too many: set it so that the number fits, far above real use |
 | Key numbers, calculation | `ui/StatTile`, `ui/Formula` |
 | Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold; a `data-hold-glow` inside comes up to the violet of the main buttons until the hold is done: no light edge, no glow and no gap around it. Every hold vibrates at that moment. A hold or swipe that opens something calls `endPress()` of `ui/tapRescue`, or the rest of the touch takes the focus |
 | Target of a nutrient | `nutrients/TargetField`, in the nutrient's popup only |
@@ -22,7 +22,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | kcal P C F columns (rows, hour totals), loose letters | `MacroColumns`, `MacroLetters` in `ui/MacroLine`: whole numbers only |
 | Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
-| Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow`, `ui/TimeSlotPicker` |
+| Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow` (no day arrows; `compact` for half a row), `ui/TimeSlotPicker` |
 | Progress, calories, trend line | `ui/MacroBar` / `ui/ProgressTrack`, `ui/CalorieSummary` |
 | List over ~30 rows | `ui/IncrementalList` |
 | Any camera screen, shutter and library buttons, barcode reading | `food/CameraSheet`, `food/CaptureBar` + `hooks/useCamera`, `hooks/useBarcodeReader` |
@@ -30,6 +30,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Focus a field when a sheet opens | `hooks/useFocusOnOpen` |
 | Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |
 | Read a label from the live picture | `hooks/useLabelReader` |
+| Typing nutrients (food form, quick add) | `MacroFields` in `ui/MacroPreview`, then `nutrients/NutrientFields`, with the values of `core/nutrientForm.ts`. Above them: the amount, then date and hour |
 | List of nutrients (food popup, day, food form) | `nutrients/NutrientSections`: one card, always open, only what is reported. `ui/ShowAllButton` only in the day's sheet, where targets are set |
 | Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
 | Two panes of a sheet, swiped like the pages | `hooks/usePaneSwipe` (rows keep the side they have an action on); the gesture is `hooks/sideDrag`, as for the pages |

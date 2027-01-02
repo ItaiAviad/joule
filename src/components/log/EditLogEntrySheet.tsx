@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
 import { foodSubtitles } from '@/core/foodDb';
+import { EMPTY_VALUES, profileOf, typedEnergy, valuesOf, type NutrientKey } from '@/core/nutrientForm';
 import { scaleNutrients } from '@/core/nutrition';
 import { entryPer100g, entryPortion, makePortion, portionUnits, resolveQuickPortion, type PortionUnit } from '@/core/portions';
 import { fromGrams } from '@/core/units';
@@ -9,7 +10,6 @@ import { haptics } from '@/core/haptics';
 import { foodOfEntry } from '@/providers/registry';
 import { copyLogs, deleteLogs, updateLog } from '@/store/logActions';
 import { useAppStore } from '@/store/useAppStore';
-import { NumberField } from '@/components/ui/NumberField';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { FooterIconButton } from '@/components/ui/FooterIconButton';
@@ -17,7 +17,8 @@ import { MacroFields, MacroPreview } from '@/components/ui/MacroPreview';
 import { TimeSlotPicker } from '@/components/ui/TimeSlotPicker';
 import { PortionField } from '@/components/food/PortionField';
 import { FoodNutrients } from '@/components/nutrients/FoodNutrients';
-import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
+import { NutrientFields } from '@/components/nutrients/NutrientFields';
+import type { FoodLogEntry } from '@/types/nutrition';
 
 interface EditLogEntrySheetProps {
   entry: FoodLogEntry | null;
@@ -49,12 +50,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const [hour, setHour] = useState(12);
   const [minute, setMinute] = useState(0);
   const [date, setDate] = useState('');
-  // Direct macro inputs for quick-add (0g) entries
-  const [qCal, setQCal] = useState('');
-  const [qP, setQP] = useState('');
-  const [qC, setQC] = useState('');
-  const [qF, setQF] = useState('');
-  const [qFib, setQFib] = useState('');
+  // A quick add has no weight: its nutrients are typed
+  const [quick, setQuick] = useState(EMPTY_VALUES);
 
   useEffect(() => {
     if (!entry) return;
@@ -65,11 +62,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
     setHour(entry.hour);
     setMinute(entry.minute ?? 0);
     setDate(entry.date);
-    setQCal(String(entry.nutrients.calories));
-    setQP(String(entry.nutrients.protein));
-    setQC(String(entry.nutrients.carbs));
-    setQF(String(entry.nutrients.fat));
-    setQFib(String(entry.nutrients.fiber));
+    setQuick(valuesOf(entry.nutrients));
   }, [entry]);
 
   if (!activeEntry) {
@@ -80,15 +73,8 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const activeUnit = units.find((u) => u.key === unitKey) ?? units[0]!;
   const portion = makePortion(Math.max(0, Number(amount) || 0), activeUnit);
 
-  const preview: NutrientProfile = isQuick
-    ? {
-        calories: Math.round(Number(qCal) || 0),
-        protein: Math.round((Number(qP) || 0) * 10) / 10,
-        carbs: Math.round((Number(qC) || 0) * 10) / 10,
-        fat: Math.round((Number(qF) || 0) * 10) / 10,
-        fiber: Math.round((Number(qFib) || 0) * 10) / 10,
-      }
-    : scaleNutrients(entryPer100g(activeEntry), portion.grams);
+  const preview = isQuick ? profileOf(quick) : scaleNutrients(entryPer100g(activeEntry), portion.grams);
+  const setValue = (key: NutrientKey, value: string) => setQuick((prev) => ({ ...prev, [key]: value }));
 
   const handleSave = () => {
     if (!isQuick && portion.grams <= 0) return;
@@ -146,16 +132,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
       }
     >
       <div className="space-y-3.5">
-        {/* Portion editor OR direct quick-add macro editor */}
-        {isQuick ? (
-          <>
-            <MacroFields
-              values={{ calories: qCal, protein: qP, carbs: qC, fat: qF }}
-              onChange={(key, value) => ({ calories: setQCal, protein: setQP, carbs: setQC, fat: setQF })[key](value)}
-            />
-            <NumberField label="Fiber" unit="g" value={qFib} onChange={setQFib} optional />
-          </>
-        ) : (
+        {!isQuick && (
           <PortionField
             units={units}
             unit={activeUnit}
@@ -177,9 +154,18 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
           onChangeMinute={setMinute}
         />
 
-        {/* What the portion above gives; a quick add shows the same numbers in its fields */}
-        {!isQuick && <MacroPreview nutrients={preview} />}
-        <FoodNutrients nutrients={preview} reported={activeEntry.nutrients} />
+        {/* What the portion gives, or the same tiles and rows to type in */}
+        {isQuick ? (
+          <>
+            <MacroFields values={quick} onChange={setValue} kcalHint={typedEnergy(quick)} />
+            <NutrientFields values={quick} onChange={setValue} />
+          </>
+        ) : (
+          <>
+            <MacroPreview nutrients={preview} />
+            <FoodNutrients nutrients={preview} reported={activeEntry.nutrients} />
+          </>
+        )}
       </div>
     </BottomSheet>
   );

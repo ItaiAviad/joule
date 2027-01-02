@@ -6,7 +6,7 @@ import { native } from '@/native';
 import { handleBackStack } from '@/core/backStack';
 import { currentTimeSlot, toDateKey } from '@/core/dates';
 import { afterSheetExit } from '@/core/motion';
-import { entriesToIngredients, lastPortionsByFood, resolveQuickPortion } from '@/core/portions';
+import { entriesToIngredients } from '@/core/portions';
 import { foodOfEntry } from '@/providers/registry';
 import { logFood } from '@/store/logActions';
 import { hideToast, showToast } from '@/store/useToast';
@@ -323,7 +323,7 @@ export function App() {
     setCustomFoodOpen(true);
   };
 
-  /** Log without a portion step: a swipe in the food list, or "Log" in the food form */
+  /** Log without a portion step: a swipe in the food list */
   const quickLogFood = (food: FoodItem, portion: LastPortion) => {
     const slot = currentTimeSlot();
     logFood(food, portion, {
@@ -412,16 +412,7 @@ export function App() {
       );
     }
     if (tab === 'recipes') {
-      return (
-        <RecipesView
-          active={activeTab === 'recipes'}
-          onLogRecipe={(food) => {
-            setLogHour(undefined);
-            setPortionReturnToSearch(false);
-            setSelectedFood(food);
-          }}
-        />
-      );
+      return <RecipesView active={activeTab === 'recipes'} />;
     }
     if (tab === 'body') {
       return <BodyView onOpenWeighIn={openWeighIn} />;
@@ -581,17 +572,10 @@ export function App() {
                 setEditingFood(null);
                 if (selectedFood?.id === food.id) setSelectedFood(food);
               } else {
-                closeSearch();
+                // A new food from Add food: next its amount, as for a food from the list
+                setPortionReturnToSearch(searchOpen);
+                setSelectedFood(food);
               }
-            }}
-            onSaveAndLog={(food) => {
-              setCustomFoodOpen(false);
-              setEditingFood(null);
-              setSelectedFood(null);
-              closeSearch();
-              const { foodLogs, lastPortions } = useAppStore.getState();
-              const portion = resolveQuickPortion(food, lastPortionsByFood(foodLogs, lastPortions)[food.id]);
-              afterSheetExit(() => quickLogFood(food, portion));
             }}
           />
         )}
