@@ -13,7 +13,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | Heading above a group | `section-label` class |
 | Any number field | `ui/NumberField` (name inside), `ui/NumberInput` (no style); never `type="number"` |
 | Card that opens, key numbers, calculation | `ui/Collapsible`, `ui/StatTile`, `ui/Formula` |
-| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold |
+| Tap and hold on one element | `hooks/useLongPress` (hold pins a nutrient); its motion is `hooks/holdMotion`, for every hold. A hold or swipe that opens something calls `endPress()` of `ui/tapRescue`, or the rest of the touch takes the focus |
 | Target of a nutrient | `nutrients/TargetField`, in the nutrient's popup only |
 | Row on the More page | `settings/SettingsRow` |
 | Nutrient name, unit, section, target | `core/nutrientsCatalog.ts` (`nutrientTarget` = the user's number, else the reference); never list nutrients again |

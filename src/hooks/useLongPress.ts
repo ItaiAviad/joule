@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent } from 'react';
 import { haptics } from '@/core/haptics';
+import { endPress } from '@/components/ui/tapRescue';
 import { popOut, sinkIn, sinkOut } from './holdMotion';
 
 const HOLD_MS = 420;
@@ -24,6 +25,7 @@ export function useLongPress<T>(onTap: (item: T) => void, onHold: (item: T) => v
       sinkIn(state.el, HOLD_MS);
       state.timer = window.setTimeout(() => {
         state.held = true;
+        endPress();
         haptics.pick();
         popOut(state.el);
         onHold(item);

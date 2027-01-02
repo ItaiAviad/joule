@@ -13,6 +13,7 @@ import {
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 import { Switch } from '@/components/ui/ToggleRow';
 import { haptics } from '@/core/haptics';
+import { endPress } from '@/components/ui/tapRescue';
 import { useStorePick } from '@/store/useAppStore';
 import { DEFAULT_PLUS_ACTIONS, type PlusButtonAction } from '@/types/biometric';
 import { NAV_TABS, resolveNavTabs, type NavTabId } from '@/types/navigation';
@@ -88,6 +89,7 @@ export function BottomNav({
             plusGesture.current.handled = true;
             suppressPlusClick.current = true;
             setPlusLift(0);
+            endPress();
             firePlus(plusActions.longPress);
           }, 450)
         : null;
@@ -112,6 +114,7 @@ export function BottomNav({
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
+      endPress();
       firePlus(plusActions.swipeUp);
     }
   };

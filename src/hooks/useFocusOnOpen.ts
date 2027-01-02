@@ -14,6 +14,8 @@ export function useFocusOnOpen(
 ): void {
   const latest = useRef(onFocus);
   latest.current = onFocus;
+  const openNow = useRef(open);
+  openNow.current = open;
 
   useEffect(() => {
     if (!open) return;
@@ -27,8 +29,19 @@ export function useFocusOnOpen(
       if (!focused) native()?.showKeyboard?.();
     };
     focus();
-    // A sheet that closes at the same time takes the focus away once
     const timers = [90, 320].map((ms) => window.setTimeout(focus, ms));
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    // A sheet that closes at the same time, or a finger that is still down, can take the focus away.
+    // It comes back in the same moment: later, the keyboard would already close and open again.
+    const el = ref.current;
+    const keep = () => openNow.current && !el?.closest('[data-leaving]') && el?.focus({ preventScroll: true });
+    const letGo = () => el?.removeEventListener('blur', keep);
+    el?.addEventListener('blur', keep);
+    window.addEventListener('pointerdown', letGo, { capture: true, once: true });
+    timers.push(window.setTimeout(letGo, 600));
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener('pointerdown', letGo, true);
+      letGo();
+    };
   }, [open, resetKey, ref]);
 }
