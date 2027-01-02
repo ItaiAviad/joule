@@ -10,6 +10,7 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
 import { Segmented } from '@/components/ui/Segmented';
+import { SteadyNumber } from '@/components/ui/SteadyNumber';
 import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
 import { HourHeader } from './HourHeader';
 import { LogRow } from './LogRow';
@@ -73,10 +74,19 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
         // Always in sight, so the choice and its calories are clear while the list scrolls
         <div className="space-y-2.5">
           <div className="flex items-center justify-between pl-1">
-            <span className="tabular text-xs text-zinc-400">
-              <span className="font-semibold text-white">{selectedEntries.length}</span> / {sourceEntries.length}
-              <span className="mx-2 text-zinc-600">·</span>
-              <span className="font-semibold text-white">{sumLogEntries(selectedEntries).calories}</span> kcal
+            <span className="tabular flex gap-5 text-xs text-zinc-400">
+              <span>
+                <SteadyNumber className="font-semibold text-white" value={selectedEntries.length} max={sourceEntries.length} /> /{' '}
+                {sourceEntries.length}
+              </span>
+              <span>
+                <SteadyNumber
+                  className="font-semibold text-white"
+                  value={sumLogEntries(selectedEntries).calories}
+                  max={sumLogEntries(sourceEntries).calories}
+                />{' '}
+                kcal
+              </span>
             </span>
             <button
               type="button"
