@@ -172,7 +172,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           </div>
         )}
 
-        {/* Weight + Unit (clean placeholder without redundant unit) */}
         <div className="flex items-center gap-2">
           <NumberInput
             ref={weightInputRef}
@@ -195,28 +194,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
               onChange={handleUnitChange}
             />
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <DatePickerRow compact value={date} onChange={setDate} />
-          <NumberField label="Body fat" unit="%" max={60} value={bf} onChange={setBf} />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Note"
-              className={`${inputCls} pr-16`}
-            />
-            {!note && (
-              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-                optional
-              </span>
-            )}
-          </div>
           <button
             type="button"
             onClick={() => {
@@ -233,6 +210,26 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           >
             <Camera className="h-4 w-4" />
           </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <DatePickerRow compact value={date} onChange={setDate} />
+          <NumberField label="Body fat" unit="%" max={60} value={bf} onChange={setBf} />
+        </div>
+
+        <div className="relative">
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Note"
+            className={`${inputCls} pr-16`}
+          />
+          {!note && (
+            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
+              optional
+            </span>
+          )}
         </div>
       </form>
     </BottomSheet>
