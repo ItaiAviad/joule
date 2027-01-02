@@ -367,21 +367,29 @@ function foodFromEntry(entry: FoodLogEntry): FoodItem {
   };
 }
 
+/** The hour and day that is logged: the order of foods follows what the user eats then */
+export interface RankingMoment {
+  targetHour: number;
+  targetDate?: string;
+  useTimeOfDay: boolean;
+}
+
 /** The order of Frequent, for `byUse`. */
 export const rankLoggedFoods = (
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
-  opts: { targetHour: number; useTimeOfDay: boolean }
+  opts: RankingMoment
 ): PredictedFoodRank[] => rankPredictedFoods(withCurrentIds(foodLogs, ctx), opts);
 
 /** Foods from the log ranked by frequency, recency and time of day (see `rankPredictedFoods`). */
 export function getFrequentFoods(
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
-  opts?: { targetHour?: number; useTimeOfDay?: boolean; frequentLimit?: number }
+  opts?: Partial<RankingMoment> & { frequentLimit?: number }
 ): FoodItem[] {
   return rankLoggedFoods(foodLogs, ctx, {
     targetHour: opts?.targetHour ?? new Date().getHours(),
+    targetDate: opts?.targetDate,
     useTimeOfDay: opts?.useTimeOfDay ?? true,
   })
     .slice(0, opts?.frequentLimit ?? APP_CONFIG.defaults.frequentLimit)
@@ -392,14 +400,14 @@ export function getFrequentFoods(
 export const getUsualFoods = (
   foodLogs: FoodLogEntry[],
   ctx: LocalSearchContext,
-  opts: { targetHour: number; useTimeOfDay: boolean }
+  opts: RankingMoment
 ): Map<string, number> => usualFoods(withCurrentIds(foodLogs, ctx), opts);
 
 /** The user's recipes and custom foods, each in the order of Frequent (see `byUse`). */
 export function getOwnFoods(
   ctx: LocalSearchContext,
   foodLogs: FoodLogEntry[],
-  opts: { targetHour: number; useTimeOfDay: boolean }
+  opts: RankingMoment
 ): { recipes: FoodItem[]; custom: FoodItem[] } {
   const ranks = rankLoggedFoods(foodLogs, ctx, opts);
   const pool = getLocalPool(ctx);

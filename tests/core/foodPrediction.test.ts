@@ -79,6 +79,35 @@ describe('smart food prediction & fuzzy search', () => {
     expect(evening[0]?.foodId).toBe('chicken');
   });
 
+  describe('day of the week', () => {
+    // 2027-01-01 is a Friday. Oats each morning, pancakes on Fridays at the same hour
+    const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}`;
+    const daily = Array.from({ length: 28 }, (_, i) => i + 4)
+      .filter((n) => (n - 4) % 7 !== 0)
+      .map((n) => makeLog({ foodId: 'oats', date: day(n), createdAt: `${day(n)}T08:00:00Z` }));
+    const friday = (n: number) => makeLog({ foodId: 'pancakes', date: day(n), createdAt: `${day(n)}T08:00:00Z` });
+    const top = (logs: FoodLogEntry[], targetDate: string, targetHour = 8, useTimeOfDay = true) =>
+      rankPredictedFoods(logs, { targetHour, targetDate, todayKey: '2027-01-01', useTimeOfDay })[0]?.foodId;
+
+    it('puts first what is usual on that day and hour', () => {
+      const logs = [...daily, ...[4, 11, 18, 25].map(friday)];
+      expect(top(logs, '2027-01-01')).toBe('pancakes');
+      expect(top(logs, '2026-12-31')).toBe('oats');
+      expect(top(logs, '2027-01-01', 8, false)).toBe('oats');
+    });
+
+    it('uses only the hour while that day has few logs', () => {
+      expect(top([...daily, friday(25)], '2027-01-01')).toBe('oats');
+    });
+
+    it('keeps the food of another hour below', () => {
+      const dinner = [4, 11, 18, 25].map((n) => ({ ...friday(n), foodId: 'fish', hour: 20 }));
+      const logs = [...daily, ...[4, 11, 18, 25].map(friday), ...dinner];
+      expect(top(logs, '2027-01-01', 20)).toBe('fish');
+      expect(top(logs, '2027-01-01', 8)).toBe('pancakes');
+    });
+  });
+
   it('matches fuzzy typos and bilingual queries', () => {
     expect(fuzzyScore('myprotin whey', ['Impact Whey Protein', 'MyProtein'])).toBeGreaterThan(0);
     expect(fuzzyScore('chiken brst', ['Chicken Breast'])).toBeGreaterThan(0);

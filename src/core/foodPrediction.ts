@@ -1,10 +1,12 @@
-import { diffDays, toDateKey } from './dates';
+import { diffDays, fromDateKey, toDateKey } from './dates';
 import type { FoodItem, FoodLogEntry } from '@/types/nutrition';
 
 export interface PredictionOptions {
   /** Target logging hour (0..23) for time-of-day affinity */
   targetHour: number;
-  /** Whether to boost foods typically eaten near targetHour (default true) */
+  /** Day that is logged, YYYY-MM-DD (defaults to today), for its day of the week */
+  targetDate?: string;
+  /** Whether to boost foods typically eaten near targetHour and on that day of the week (default true) */
   useTimeOfDay?: boolean;
   /** Exponential recency decay half-life in days (default 7) */
   halfLifeDays?: number;
@@ -26,9 +28,24 @@ function circularHourDistance(a: number, b: number): number {
   return Math.min(diff, 24 - diff);
 }
 
+const weekday = (dateKey: string) => fromDateKey(dateKey).getDay();
+
+/** Width of a meal time in hours: food logged this far from the hour still counts well */
+const HOUR_SIGMA = 2.2;
+/** Habits of one day of the week show only once a week, so they fade slower */
+const WEEKDAY_HALF_LIFE = 35;
+/** With this many logged days of the same weekday near the hour, that day counts in full */
+const WEEKDAY_SURE = 4;
+const WEEKDAY_MIN = 2;
+const WEEKDAY_WEIGHT = 5;
+/** The six other days have more logs together, so they step back */
+const OTHER_DAYS_LESS = 0.75;
+
 /**
  * Rank foods by recency-weighted frequency with optional time-of-day affinity.
  * Recent days carry exponentially more weight; entries older than maxAgeDays are cut off.
+ * Foods of the same day of the week at that hour get more weight when enough such days are logged;
+ * until then only the hour counts.
  */
 export function rankPredictedFoods(
   foodLogs: FoodLogEntry[],
@@ -40,12 +57,41 @@ export function rankPredictedFoods(
     halfLifeDays = 7,
     maxAgeDays = 180,
     todayKey = toDateKey(),
+    targetDate = todayKey,
   } = opts;
 
   const decayRate = Math.LN2 / Math.max(1, halfLifeDays);
   const scores = new Map<string, { score: number; lastEntry: FoodLogEntry }>();
 
   const sorted = [...foodLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const closeness = (hour: number) => {
+    const distance = circularHourDistance(hour, targetHour);
+    return Math.exp(-(distance * distance) / (2 * HOUR_SIGMA * HOUR_SIGMA));
+  };
+  const targetWeekday = weekday(targetDate);
+  const sameWeekday = new Map<string, boolean>();
+  const onSameWeekday = (date: string) => {
+    let same = sameWeekday.get(date);
+    if (same === undefined) sameWeekday.set(date, (same = weekday(date) === targetWeekday));
+    return same;
+  };
+  const likeDays = new Set(
+    useTimeOfDay
+      ? foodLogs
+          .filter(
+            (l) =>
+              l.source !== 'quick' &&
+              l.date !== targetDate &&
+              diffDays(l.date, todayKey) <= maxAgeDays &&
+              circularHourDistance(l.hour, targetHour) <= HOUR_SIGMA &&
+              onSameWeekday(l.date)
+          )
+          .map((l) => l.date)
+      : []
+  ).size;
+  /** 0 to 1: how well this day of the week is known */
+  const sureness = likeDays < WEEKDAY_MIN ? 0 : Math.min(1, likeDays / WEEKDAY_SURE);
 
   for (const log of sorted) {
     if (log.source === 'quick') continue;
@@ -55,14 +101,19 @@ export function rankPredictedFoods(
     // Exponential recency weight: today = 1.0, 7d ago = 0.5, 14d ago = 0.25...
     const recencyWeight = Math.exp(-decayRate * ageDays);
 
-    // Optional Gaussian time-of-day boost (sigma = 2.2 hours)
-    let timeMultiplier = 1;
+    let contribution = recencyWeight;
     if (useTimeOfDay) {
-      const hDist = circularHourDistance(log.hour, targetHour);
-      timeMultiplier = 1 + 1.6 * Math.exp(-(hDist * hDist) / (2 * 2.2 * 2.2));
+      const near = closeness(log.hour);
+      contribution *= 0.5 + 3 * near;
+      if (sureness > 0) {
+        if (onSameWeekday(log.date)) {
+          contribution += WEEKDAY_WEIGHT * sureness * near * Math.exp((-Math.LN2 * ageDays) / WEEKDAY_HALF_LIFE);
+        } else {
+          contribution *= 1 - OTHER_DAYS_LESS * sureness;
+        }
+      }
     }
 
-    const contribution = recencyWeight * timeMultiplier;
     const prev = scores.get(log.foodId);
     scores.set(log.foodId, {
       score: (prev?.score ?? 0) + contribution,

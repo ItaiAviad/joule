@@ -49,11 +49,12 @@ function LibraryList({ foods, renderRow }: { foods: FoodItem[]; renderRow: (food
 }
 
 export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
-  const { recipes, customFoods, cachedFoods, profile } = useStorePick(
+  const { recipes, customFoods, cachedFoods, profile, selectedDate } = useStorePick(
     'recipes',
     'customFoods',
     'cachedFoods',
-    'profile'
+    'profile',
+    'selectedDate'
   );
   const [subTab, setSubTab] = useState<'recipes' | 'foods'>('recipes');
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
@@ -67,8 +68,8 @@ export function RecipesView({ active, onLogRecipe }: RecipesViewProps) {
   const targetHour = currentTimeSlot().hour;
   const useTimeOfDay = profile.timeOfDayPrediction !== false;
   const ranks = useMemo(
-    () => rankLoggedFoods(rankingLogs, { recipes, customFoods, cachedFoods }, { targetHour, useTimeOfDay }),
-    [recipes, customFoods, cachedFoods, rankingLogs, targetHour, useTimeOfDay]
+    () => rankLoggedFoods(rankingLogs, { recipes, customFoods, cachedFoods }, { targetHour, targetDate: selectedDate, useTimeOfDay }),
+    [recipes, customFoods, cachedFoods, rankingLogs, targetHour, selectedDate, useTimeOfDay]
   );
   const recipeFoods = useMemo(() => byUse(recipes.map(recipeToFoodItem), ranks), [recipes, ranks]);
   const foods = useMemo(() => byUse(customFoods, ranks), [customFoods, ranks]);
