@@ -170,7 +170,7 @@ export function DateHeader({ activeTab, actions = [] }: DateHeaderProps) {
                 <span className={`relative block whitespace-nowrap ${TITLE_WIDTH}`}>
                   {month}
                   {year && (
-                    <span className="absolute top-full left-0 text-[0.6rem] leading-none font-medium text-zinc-500">
+                    <span className="absolute inset-x-0 top-full mt-px text-center text-[0.6rem] leading-none font-medium text-zinc-500">
                       {year}
                     </span>
                   )}

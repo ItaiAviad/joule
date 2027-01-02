@@ -28,28 +28,23 @@ function dayNumber(dateKey: string): number {
 /** Number of calendar days between two YYYY-MM-DD keys (b - a) */
 export const diffDays = (a: string, b: string): number => dayNumber(b) - dayNumber(a);
 
-/** Friendly short date label like "Today", "Yesterday", or "Tue, Dec 30" */
-export function formatDateLabel(dateKey: string, todayKey: string = toDateKey()): string {
-  if (dateKey === todayKey) return 'Today';
-  if (dateKey === addDays(todayKey, -1)) return 'Yesterday';
-  if (dateKey === addDays(todayKey, 1)) return 'Tomorrow';
-  return fromDateKey(dateKey).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+/** The year of a date, only when its label needs one: "2025" in 2026, but not for "Yesterday" on New Year */
+export function otherYear(dateKey: string, todayKey: string = toDateKey()): string {
+  const year = dateKey.slice(0, 4);
+  return year === todayKey.slice(0, 4) || Math.abs(diffDays(dateKey, todayKey)) <= 1 ? '' : year;
 }
 
-/** Compact date label like "Today", "Yesterday", or "Dec 29" */
-export function formatCompactDateLabel(dateKey: string, todayKey: string = toDateKey()): string {
+/** "Today", "Yesterday", "Dec 30", with the weekday "Tue, Dec 30". Show `otherYear` beside it. */
+export function formatDay(dateKey: string, todayKey: string = toDateKey(), weekday?: 'short'): string {
   if (dateKey === todayKey) return 'Today';
   if (dateKey === addDays(todayKey, -1)) return 'Yesterday';
   if (dateKey === addDays(todayKey, 1)) return 'Tomorrow';
-  return fromDateKey(dateKey).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
+  return fromDateKey(dateKey).toLocaleDateString('en-US', { weekday, month: 'short', day: 'numeric' });
 }
+
+/** "Today", "Dec 30", or "Dec 30, 2025" in another year */
+export const formatCompactDateLabel = (dateKey: string, todayKey: string = toDateKey()): string =>
+  [formatDay(dateKey, todayKey), otherYear(dateKey, todayKey)].filter(Boolean).join(', ');
 
 /** Format hour 0..23 as "08:00" */
 export function formatHour(hour: number): string {

@@ -22,7 +22,7 @@ Read this before any change of the interface. For one part, `grep -i <word> docs
 | kcal P C F columns (rows, hour totals), loose letters | `MacroColumns`, `MacroLetters` in `ui/MacroLine`: whole numbers only |
 | Hold to select or drag a log row, bar in place of the nav | `hooks/useHoldDrag` + `log/SelectionBar`, `log/BottomDock` |
 | Swipe actions on a row | `ui/SwipeRow`: default `reveal`; `commit` only for non-destructive actions |
-| Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow` (no day arrows; `compact` for half a row), `ui/TimeSlotPicker` |
+| Any on/off (never "On"/"Off" text), dropdown, date, hour | `ui/ToggleRow`, `ui/FloatingSelect`, `ui/DatePickerRow` (no day arrows; `compact` for half a row; every date shows its year only when it is not this year: `formatDay` with `otherYear`, or `formatCompactDateLabel`), `ui/TimeSlotPicker` |
 | Progress, calories, trend line | `ui/MacroBar` / `ui/ProgressTrack`, `ui/CalorieSummary` |
 | List over ~30 rows | `ui/IncrementalList` |
 | Any camera screen, shutter and library buttons, barcode reading | `food/CameraSheet`, `food/CaptureBar` + `hooks/useCamera`, `hooks/useBarcodeReader` |

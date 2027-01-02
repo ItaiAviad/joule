@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Calendar, ChevronDown } from 'lucide-react';
-import { formatCompactDateLabel, formatDateLabel, fromDateKey, toDateKey } from '@/core/dates';
+import { diffDays, formatDay, fromDateKey, otherYear, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { CalendarPanel } from './CalendarPanel';
 import { Popover } from './Popover';
@@ -34,27 +34,18 @@ export function DatePickerRow({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const shortDateSub = fromDateKey(activeKey).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-
-  const friendlyLabel = hasValue
-    ? compact
-      ? formatCompactDateLabel(activeKey, today)
-      : allowYearPicker
-        ? fromDateKey(activeKey).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })
-        : formatDateLabel(activeKey, today)
-    : emptyLabel;
-  const showShortSub =
-    !compact &&
-    hasValue &&
-    !allowYearPicker &&
-    (friendlyLabel === 'Today' || friendlyLabel === 'Yesterday' || friendlyLabel === 'Tomorrow');
+  const dateText = (year?: 'numeric') =>
+    fromDateKey(activeKey).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year });
+  const named = Math.abs(diffDays(activeKey, today)) <= 1;
+  let text = emptyLabel;
+  /** In gray behind it: the date of "Today", or the year when it is not this year */
+  let aside = '';
+  if (hasValue && allowYearPicker) {
+    text = dateText('numeric');
+  } else if (hasValue) {
+    text = formatDay(activeKey, today, compact ? undefined : 'short');
+    aside = named ? (compact ? '' : dateText()) : otherYear(activeKey, today);
+  }
 
   const toggleOpen = () => {
     haptics.tap();
@@ -68,8 +59,8 @@ export function DatePickerRow({
         onClick={toggleOpen}
         aria-expanded={open}
         aria-label={compact ? 'Select date' : undefined}
-        className={`glass-btn flex h-12 w-full items-center gap-2 rounded-xl text-left active:scale-[0.99] ${
-          compact ? 'px-3' : 'px-3.5'
+        className={`glass-btn flex h-12 w-full items-center rounded-xl text-left active:scale-[0.99] ${
+          compact ? 'gap-1.5 px-3' : 'gap-2 px-3.5'
         }`}
       >
         <Calendar className="h-3.5 w-3.5 shrink-0 text-accent-soft" />
@@ -82,9 +73,9 @@ export function DatePickerRow({
           </span>
         )}
         <span className={`truncate text-xs font-semibold ${hasValue ? 'text-white' : 'font-normal text-zinc-500'}`}>
-          {friendlyLabel}
+          {text}
         </span>
-        {showShortSub && <span className="tabular shrink-0 text-[0.76rem] text-zinc-500">{shortDateSub}</span>}
+        {aside && <span className={`tabular shrink-0 text-zinc-500 ${compact ? 'text-[0.68rem]' : 'text-[0.76rem]'}`}>{aside}</span>}
         <ChevronDown
           className={`ml-auto h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform duration-150 ${
             open ? 'rotate-180 text-white' : ''

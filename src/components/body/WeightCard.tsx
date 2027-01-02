@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { WeightTrendChart } from '@/components/ui/WeightTrendChart';
-import { formatCompactDateLabel } from '@/core/dates';
+import { formatCompactDateLabel, formatDay } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { formatWeightValue, type BodyWeightUnitId } from '@/core/units';
 import type { TrendWeightPoint, WeightEntry } from '@/types/biometric';
@@ -58,12 +58,13 @@ export function WeightCard({ entries, trend, weeklyRateKg, selectedDate, unit, o
             <span className="shrink-0">
               Scale {formatWeightValue(point.scaleKg, unit)} ({point.deltaFromTrend >= 0 ? '+' : ''}
               {formatWeightValue(point.deltaFromTrend, unit)})
-              {entry?.bodyFatPercent !== undefined && ` · ${entry.bodyFatPercent}% fat`}
+              {(markedPoint || isDayEntry) && entry?.bodyFatPercent !== undefined && ` · ${entry.bodyFatPercent}% fat`}
             </span>
             {(markedPoint || !isDayEntry) && (
               <span className={`shrink-0 ${markedPoint ? 'text-white' : ''}`}>
                 {' · '}
-                {formatCompactDateLabel(point.date)}
+                {/* Beside the weekly rate there is no room for a year; the chart below shows it */}
+                {markedPoint ? formatCompactDateLabel(point.date) : formatDay(point.date)}
               </span>
             )}
             {!markedPoint && isDayEntry && entry?.note && (
