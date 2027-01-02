@@ -13,20 +13,8 @@ export function selectInputSilently(el: HTMLInputElement): void {
   });
 }
 
-/**
- * Every number field in the app selects its value on focus, so typing replaces it. A press on one
- * gives it the focus here: by itself the browser would first put the caret there, and the selection
- * would flash.
- */
+/** Every number field in the app selects its value on focus, so typing replaces it. */
 export function installNumberFieldSelect(): void {
-  document.addEventListener('mousedown', (e) => {
-    const el = e.target;
-    if (!(el instanceof HTMLInputElement) || !('number' in el.dataset) || el.disabled) return;
-    if (document.activeElement === el) return;
-    e.preventDefault();
-    el.focus();
-    native()?.showKeyboard?.();
-  });
   document.addEventListener('focusin', (e) => {
     const el = e.target;
     if (el instanceof HTMLInputElement && 'number' in el.dataset) {

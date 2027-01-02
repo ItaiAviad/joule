@@ -107,7 +107,7 @@ export function NutrientBreakdownSheet({ nutrient, dayLogs, onClose }: NutrientB
                 }}
                 // The color of the nutrient, as a thin light from above
                 style={{ background: `linear-gradient(180deg, ${info.color}30, ${info.color}12)` }}
-                className="flex w-full items-center px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-300 uppercase active:brightness-125"
+                className="flex w-full items-center px-3.5 py-2.5 text-left text-[0.68rem] font-semibold text-zinc-300 uppercase"
               >
                 <span className="flex flex-1 items-center gap-1.5">
                   Food

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
 import { foodSubtitles } from '@/core/foodDb';
 import { scaleNutrients } from '@/core/nutrition';
@@ -56,8 +56,7 @@ export function EditLogEntrySheet({ entry, onClose }: EditLogEntrySheetProps) {
   const [qF, setQF] = useState('');
   const [qFib, setQFib] = useState('');
 
-  // Before the first picture: the amount of the entry before this one must never show
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!entry) return;
     const start = entryUnits(entry);
     setUnits(start.units);
