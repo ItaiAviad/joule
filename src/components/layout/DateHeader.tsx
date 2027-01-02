@@ -45,9 +45,9 @@ function JouleMark() {
           <stop offset="100%" stopColor="#D4DCF0" />
         </linearGradient>
         <radialGradient id="joule-dot-grad" cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#FFB882" />
-          <stop offset="55%" stopColor="#FF7A2F" />
-          <stop offset="100%" stopColor="#DC5812" />
+          <stop offset="0%" stopColor="#E4DEFF" />
+          <stop offset="55%" stopColor="#AE9BF0" />
+          <stop offset="100%" stopColor="#7461C8" />
         </radialGradient>
       </defs>
       <path

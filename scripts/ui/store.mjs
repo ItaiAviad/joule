@@ -28,7 +28,7 @@ const draw = async (name, width, height, body) => {
   await shot(name);
 };
 // Google cuts the corners itself
-const icon = readFileSync('public/icon.svg', 'utf8').replace('clip-path="url(#squircle)"', '');
+const icon = readFileSync('public/icon.svg', 'utf8').replace('clip-path="url(#squircle)"', '').replace(/<use .*>/, '');
 await draw('icon-512', 512, 512, `<div style="position:fixed;inset:0">${icon}</div>`);
 const phone = (name, x, y) =>
   `<img src="data:image/png;base64,${readFileSync(`${OUT}/${name}.png`).toString('base64')}" style="position:absolute;left:${x}px;top:${y}px;width:236px;border-radius:26px;border:5px solid #2a2f3d;box-shadow:0 20px 60px #000a">`;

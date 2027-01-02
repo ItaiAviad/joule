@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The J of public/icon.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="512"
@@ -12,11 +14,21 @@
         <path
             android:pathData="M 334,138 L 334,298 A 78,78 0 0,1 178,298"
             android:fillColor="#00000000"
-            android:strokeColor="#F4F6FB"
-            android:strokeWidth="62"
-            android:strokeLineCap="round" />
-        <path
-            android:fillColor="#FF7A2F"
-            android:pathData="M 178,120 A 36,36 0 1,0 178,192 A 36,36 0 1,0 178,120 Z" />
+            android:strokeWidth="60"
+            android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:startX="0" android:startY="108" android:endX="0" android:endY="406"
+                    android:startColor="#FFFFFF" android:endColor="#D4DCF0" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M 178,120 A 36,36 0 1,0 178,192 A 36,36 0 1,0 178,120 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="167" android:centerY="142" android:gradientRadius="54">
+                    <item android:offset="0" android:color="#E4DEFF" />
+                    <item android:offset="0.55" android:color="#AE9BF0" />
+                    <item android:offset="1" android:color="#7461C8" />
+                </gradient>
+            </aapt:attr>
+        </path>
     </group>
 </vector>

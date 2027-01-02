@@ -1,19 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <clipPath id="squircle">
-      <path d="M 256 0 C 394 0, 444 0, 478 34 C 512 68, 512 118, 512 256 C 512 394, 512 444, 478 478 C 444 512, 394 512, 256 512 C 118 512, 68 512, 34 478 C 0 444, 0 394, 0 256 C 0 118, 0 68, 34 34 C 68 0, 118 0, 256 0 Z"/>
+      <path id="tile" d="M 256 0 C 394 0, 444 0, 478 34 C 512 68, 512 118, 512 256 C 512 394, 512 444, 478 478 C 444 512, 394 512, 256 512 C 118 512, 68 512, 34 478 C 0 444, 0 394, 0 256 C 0 118, 0 68, 34 34 C 68 0, 118 0, 256 0 Z"/>
     </clipPath>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#232A3E"/>
+      <stop offset="1" stop-color="#141823"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy="0" r=".95">
+      <stop stop-color="#7C6CF6" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#7C6CF6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFF" stop-opacity=".33"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="letter" gradientUnits="userSpaceOnUse" x1="0" y1="108" x2="0" y2="406">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D4DCF0"/>
+    </linearGradient>
+    <radialGradient id="dot" cx=".35" cy=".3" r=".75">
+      <stop stop-color="#E4DEFF"/>
+      <stop offset=".55" stop-color="#AE9BF0"/>
+      <stop offset="1" stop-color="#7461C8"/>
+    </radialGradient>
+    <filter id="shade" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-opacity=".35"/>
+    </filter>
   </defs>
 
   <g clip-path="url(#squircle)">
-    <rect width="512" height="512" fill="#141720"/>
-    <path
-      d="M 334 138 L 334 298 A 78 78 0 0 1 178 298"
-      fill="none"
-      stroke="#FFFFFF"
-      stroke-width="60"
-      stroke-linecap="round"
-    />
-    <circle cx="178" cy="156" r="34" fill="#FF7A2F"/>
+    <rect width="512" height="512" fill="url(#ground)"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+    <g filter="url(#shade)">
+      <path d="M 334 138 L 334 298 A 78 78 0 0 1 178 298" fill="none" stroke="url(#letter)" stroke-width="60" stroke-linecap="round"/>
+      <circle cx="178" cy="156" r="36" fill="url(#dot)"/>
+    </g>
+    <use href="#tile" fill="none" stroke="url(#edge)" stroke-width="7"/>
   </g>
 </svg>
