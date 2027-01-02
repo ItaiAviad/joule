@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { glideFrom } from './glide';
 import { pageScroller } from './pageScroller';
+import { listenSideDrag, slideMs, SLIDE_EASING, SLIDE_TAP_MS, swipeCommits } from './sideDrag';
 import type { NavTabId } from '@/types/navigation';
 
 interface TabSwipeOptions {
@@ -17,9 +18,7 @@ interface TabSwipeOptions {
 }
 
 type Side = 'prev' | 'next';
-const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const GAP = 48;
-const TAP_MS = 260;
 
 /** A line of tiles that is longer than the screen keeps the sideways swipe for itself */
 const scrollsSideways = (el: Element | null | undefined): boolean =>
@@ -107,13 +106,13 @@ export function useTabSwipe(options: TabSwipeOptions): {
     settling.current = true;
     const step = track.clientWidth + GAP;
     const x = target ? (side === 'next' ? -step : step) : 0;
-    track.style.transition = `transform ${ms}ms ${EASING}`;
+    track.style.transition = `transform ${ms}ms ${SLIDE_EASING}`;
     track.style.transform = `translate3d(${x}px, 0, 0)`;
     const top = header();
     if (!target && lifted.current && top) {
       top.animate([{ transform: 'none' }, { transform: `translate3d(0, ${-Math.min(lifted.current, top.offsetHeight)}px, 0)` }], {
         duration: ms,
-        easing: EASING,
+        easing: SLIDE_EASING,
       });
     }
     if (target) ctx.onPending(target);
@@ -146,8 +145,8 @@ export function useTabSwipe(options: TabSwipeOptions): {
     record.current = recordHistory;
     if (tab === ctx.activeTab || !ctx.ready) return ctx.onNavigate(tab, recordHistory);
     lift();
-    if (tab === ctx.nextTab) return settle('next', TAP_MS);
-    if (tab === ctx.prevTab) return settle('prev', TAP_MS);
+    if (tab === ctx.nextTab) return settle('next', SLIDE_TAP_MS);
+    if (tab === ctx.prevTab) return settle('prev', SLIDE_TAP_MS);
     settling.current = true;
     ctx.onPending(tab);
     const to = ctx.tabs.indexOf(tab);
@@ -158,7 +157,7 @@ export function useTabSwipe(options: TabSwipeOptions): {
   useLayoutEffect(() => {
     if (!guest) return;
     void trackRef.current?.offsetHeight;
-    settle(guest.side, TAP_MS);
+    settle(guest.side, SLIDE_TAP_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest]);
 
@@ -179,109 +178,41 @@ export function useTabSwipe(options: TabSwipeOptions): {
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
-    let swipe: {
-      startX: number;
-      startY: number;
-      lastX: number;
-      lastT: number;
-      vx: number;
-      horizontal: boolean;
-      width: number;
-    } | null = null;
-
-    const onTouchStart = (e: TouchEvent) => {
-      const ctx = context.current;
-      swipe = null;
-      const touch = e.touches[0];
-      if (e.touches.length !== 1 || !touch || ctx.disabled || settling.current) return;
-      if (!ctx.prevTab && !ctx.nextTab) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest('input, textarea, select, [data-no-tab-swipe="true"], [role="slider"]') ||
-        scrollsSideways(target?.closest('[data-scroll-x]'))
-      ) {
-        return;
-      }
-      swipe = {
-        startX: touch.clientX,
-        startY: touch.clientY,
-        lastX: touch.clientX,
-        lastT: performance.now(),
-        vx: 0,
-        horizontal: false,
-        width: 0,
-      };
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const s = swipe;
-      const touch = e.touches[0];
-      if (!s || !touch || e.touches.length !== 1) return;
-      const ctx = context.current;
-      const track = trackRef.current;
-      // A food being dragged in the timeline owns this touch
-      if (e.defaultPrevented || !track) {
-        swipe = null;
-        return;
-      }
-      const dx = touch.clientX - s.startX;
-
-      if (!s.horizontal) {
-        const dy = Math.abs(touch.clientY - s.startY);
-        if (dy > 10 && dy >= Math.abs(dx) * 0.85) {
-          swipe = null;
-        } else if (Math.abs(dx) >= 12 && Math.abs(dx) > dy * 1.35) {
-          if (!(dx < 0 ? ctx.nextTab : ctx.prevTab)) {
-            swipe = null;
-            return;
-          }
-          s.horizontal = true;
-          s.width = track.clientWidth;
-          s.startX = touch.clientX;
-          s.lastX = touch.clientX;
-          s.lastT = performance.now();
-          lift();
-        }
-        return;
-      }
-
-      // Prevent browser vertical scroll / gesture cancellation once the swipe is sideways
-      if (e.cancelable) e.preventDefault();
-      const now = performance.now();
-      s.vx = s.vx * 0.4 + ((touch.clientX - s.lastX) / Math.max(1, now - s.lastT)) * 0.6;
-      s.lastX = touch.clientX;
-      s.lastT = now;
-      const step = s.width + GAP;
-      const x = Math.max(ctx.nextTab ? -step : 0, Math.min(ctx.prevTab ? step : 0, dx));
-      track.style.transition = 'none';
-      track.style.transform = `translate3d(${x}px, 0, 0)`;
-    };
-
-    const onTouchEnd = () => {
-      const s = swipe;
-      swipe = null;
-      if (!s?.horizontal) return;
-      const dx = s.lastX - s.startX;
-      const side: Side = dx < 0 ? 'next' : 'prev';
-      const fast = side === 'next' ? s.vx < -0.35 : s.vx > 0.35;
-      const target = side === 'next' ? context.current.nextTab : context.current.prevTab;
-      const commit = Boolean(target) && (Math.abs(dx) >= s.width * 0.25 || fast);
-      const step = s.width + GAP;
-      const left = commit ? step - Math.abs(dx) : Math.abs(dx);
-      record.current = true;
-      settle(commit ? side : null, Math.round(85 + Math.min(1, left / step) * 75));
-    };
-
-    el.addEventListener('touchstart', onTouchStart, { passive: true });
-    el.addEventListener('touchmove', onTouchMove, { passive: false });
-    el.addEventListener('touchend', onTouchEnd, { passive: true });
-    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
-    return () => {
-      el.removeEventListener('touchstart', onTouchStart);
-      el.removeEventListener('touchmove', onTouchMove);
-      el.removeEventListener('touchend', onTouchEnd);
-      el.removeEventListener('touchcancel', onTouchEnd);
-    };
+    let width = 0;
+    return listenSideDrag(el, {
+      accept: (target) => {
+        const ctx = context.current;
+        if (ctx.disabled || settling.current || (!ctx.prevTab && !ctx.nextTab)) return false;
+        return !(
+          target?.closest('input, textarea, select, [data-no-tab-swipe="true"], [role="slider"]') ||
+          scrollsSideways(target?.closest('[data-scroll-x]'))
+        );
+      },
+      start: (dx) => {
+        const track = trackRef.current;
+        if (!track || !(dx < 0 ? context.current.nextTab : context.current.prevTab)) return false;
+        width = track.clientWidth;
+        lift();
+        return true;
+      },
+      move: (dx) => {
+        const track = trackRef.current;
+        if (!track) return;
+        const ctx = context.current;
+        const step = width + GAP;
+        const x = Math.max(ctx.nextTab ? -step : 0, Math.min(ctx.prevTab ? step : 0, dx));
+        track.style.transition = 'none';
+        track.style.transform = `translate3d(${x}px, 0, 0)`;
+      },
+      end: (dx, fast) => {
+        const side: Side = dx < 0 ? 'next' : 'prev';
+        const target = side === 'next' ? context.current.nextTab : context.current.prevTab;
+        const commit = Boolean(target) && swipeCommits(dx, width, fast);
+        const step = width + GAP;
+        record.current = true;
+        settle(commit ? side : null, slideMs(commit ? step - Math.abs(dx) : Math.abs(dx), step));
+      },
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 

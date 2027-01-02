@@ -76,6 +76,7 @@
 | Open a camera stream (main back camera, flashlight) | `hooks/openCamera` |
 | List of nutrients (food popup, day) | `nutrients/NutrientSections`: one card, always open, only what is reported. `ui/ShowAllButton` only in the day's sheet, where targets are set |
 | Order of foods by hour and day of the week | `RankingMoment` in `providers/registry.ts` (the hour and day that is logged, not now) |
+| Two panes of a sheet, swiped like the pages | `hooks/usePaneSwipe` (rows keep the side they have an action on); the gesture is `hooks/sideDrag`, as for the pages |
 | Close what was opened inside a sheet | `hooks/useOnSheetClosed` |
 | kcal and macros of one portion | `ui/MacroPreview` |
 | Targets of the selected day | `useDayTargets` (old days keep old targets, `core/targets.ts`) |
@@ -87,13 +88,13 @@
 - **Shape:** `rounded-xl` controls, `rounded-2xl` cards and submit buttons. Numbers use `tabular`; logged amounts go through `displayAmount` (whole numbers, one decimal below 1).
 - **Accent classes:** `accent`, `accent-soft`, `accent-pale`, `accent-light` (e.g. `text-accent-soft`) are set once in `@theme` in `src/index.css`; never write their hex in a class.
 - **Sheet titles:** only for content (a food name), never to repeat the button that opened the sheet. Title and subtitle share one line when they fit; long names wrap, never cut.
-- **Motion:** animate only `transform`/`opacity`. Reuse springs in `APP_CONFIG.motion` and keyframes in `src/index.css` (`animate-popover-in`, `animate-pane-in-left/right`); no per-frame JS. Gesture releases continue at finger speed (`flingExit` in `src/core/motion.ts`).
+- **Motion:** animate only `transform`/`opacity`. Reuse springs in `APP_CONFIG.motion` and keyframes in `src/index.css` (`animate-popover-in`); no per-frame JS. Gesture releases continue at finger speed (`flingExit` in `src/core/motion.ts`).
 - **UI text:** ASD-STE100 style: simple words, active voice, present tense, one idea per sentence. `ToggleRow` hints are one short phrase (max 8 words); omit a hint that only repeats the label.
 - **No redundant controls:** no ✕, back arrows, "Open…" links or close-only Done buttons. Sheets close by swipe (from anywhere while the body is at its top), backdrop tap or system back; settings save on tap. Pages use the nav bar and system back.
 - **Page actions:** go in the `DateHeader` `actions` group beside the month, not in a row on the page.
 - **Toasts:** 1-3 words, no food names or codes ("Logged", "Offline"). Use one only when the screen does not already show the result, or to offer Undo. A tap on the message dismisses it; only the Undo button undoes. Every save, edit and delete of a record shows one with Undo ("Logged", "Updated", "Saved", "Deleted") through `store/logActions.ts` or `store/recordActions.ts`.
 - **Preferences:** rarely changed options go in the page's preferences sheet only, never also as a button on the page. Add food opens its own by a hold on Frequent / My Foods.
-- **Camera:** nothing with `backdrop-filter` over a live picture; `hooks/steadyExposure` keeps a dark room smooth; readers rest as long as they work.
+- **Camera:** nothing with `backdrop-filter` over a live picture; `hooks/steadyExposure` sets the exposure of the scanner itself (never longer than one picture), so it keeps 30 pictures a second from the first one; readers rest as long as they work.
 - **Haptics:** only real moments vibrate: `success()` on save/log, `delete()` on removal, `scan()` on a read code, `pick()` on hold, `tick()` on a drag step. `tap()` is silent on purpose.
 - **Undo:** every delete, copy and move offers Undo. Log entries go through `store/logActions.ts`; other records call `showUndo`.
 - **Page scroll:** use `pageScroller()` / `pageViewport()` from `hooks/pageScroller`, never `window` (the desktop web app scrolls inside a phone frame). When layout shifts, change it at once and use `glideFrom` from `hooks/glide`.

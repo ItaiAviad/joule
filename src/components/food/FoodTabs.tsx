@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Segmented } from '@/components/ui/Segmented';
-import { haptics } from '@/core/haptics';
 import { useLongPress } from '@/hooks/useLongPress';
-
-type Pane = 'frequent' | 'mine';
+import { PANE_GAP, usePaneSwipe } from '@/hooks/usePaneSwipe';
 
 interface FoodTabsProps {
   frequent: ReactNode;
@@ -18,13 +16,11 @@ interface FoodTabsProps {
 }
 
 /**
- * Swipeable Frequent / My Foods tabs. Both lists stay mounted and the active tab
- * lives here, so switching only toggles visibility and never re-renders a food row.
+ * Frequent / My Foods, side by side and swiped like the pages. Both lists stay mounted and the
+ * active tab lives here, so a switch never re-renders a food row.
  */
 export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }: FoodTabsProps) {
-  const [pane, setPane] = useState<Pane>('frequent');
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
-
+  const { rootRef, trackRef, pane, target, slideTo } = usePaneSwipe(resetKey);
   const held = useRef(false);
   const press = useLongPress<null>(
     () => undefined,
@@ -35,41 +31,14 @@ export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }:
   );
   const { onPointerDown, onClick: endPress, ...hold } = press(null);
 
-  useEffect(() => setPane('frequent'), [resetKey]);
-
-  const switchPane = (next: Pane) => {
-    if (next === pane) return;
-    haptics.tap();
-    setPane(next);
-  };
-
-  const onTouchEnd = (e: TouchEvent) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    const t = e.changedTouches[0];
-    if (!start || !t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-    switchPane(dx < 0 ? 'mine' : 'frequent');
-  };
-
   const tabs = [
-    { id: 'frequent' as const, label: 'Frequent', count: 0, body: frequent, enter: 'animate-pane-in-right' },
-    { id: 'mine' as const, label: 'My Foods', count: mineCount, body: mine, enter: 'animate-pane-in-left' },
+    { id: 0 as const, label: 'Frequent', count: 0, body: frequent, place: { left: -PANE_GAP, transform: 'translateX(-100%)' } },
+    { id: 1 as const, label: 'My Foods', count: mineCount, body: mine, place: { left: `calc(100% + ${PANE_GAP}px)` } },
   ];
 
   return (
-    <div
-      className="space-y-3"
-      onTouchStart={(e) => {
-        const t = e.touches[0];
-        // Food rows own horizontal swipes (quick-log / edit); everything else switches tabs
-        const onRow = (e.target as HTMLElement).closest('[data-no-tab-swipe="true"]');
-        swipeStart.current = t && !onRow ? { x: t.clientX, y: t.clientY } : null;
-      }}
-      onTouchEnd={onTouchEnd}
-    >
+    // The browser scrolls up and down here; sideways belongs to the panes
+    <div ref={rootRef} className="space-y-3" style={{ touchAction: 'pan-y' }}>
       {/* Held: the preferences of the lists. The tab under the finger stays as it is. */}
       <div
         {...hold}
@@ -83,26 +52,29 @@ export function FoodTabs({ frequent, mine, mineCount, onHold, panel, resetKey }:
           held.current = false;
         }}
       >
-        <Segmented label="Food list" options={tabs} value={pane} onChange={setPane} />
+        <Segmented label="Food list" options={tabs} value={target} onChange={slideTo} />
       </div>
 
       {panel}
 
-      {/* The hidden list keeps its layout (no display: none), so showing it again is instant */}
-      <div className="relative">
-        {tabs.map(({ id, body, enter }) => (
-          <div
-            key={id}
-            aria-hidden={pane !== id}
-            className={
-              pane === id
-                ? `min-h-[40dvh] space-y-4 ${enter}`
-                : 'pointer-events-none invisible absolute inset-x-0 top-0 h-0 space-y-4 overflow-hidden'
-            }
-          >
-            {body}
-          </div>
-        ))}
+      {/* Cut at the edges of the sheet. The hidden list keeps its layout (no display: none), so it shows at once. */}
+      <div className="-mx-4 px-4" style={{ overflowX: 'clip' }}>
+        <div ref={trackRef} className="relative">
+          {tabs.map(({ id, body, place }) => (
+            <div
+              key={id}
+              aria-hidden={pane !== id}
+              style={pane === id ? undefined : place}
+              className={
+                pane === id
+                  ? 'min-h-[60dvh] space-y-4'
+                  : 'pointer-events-none invisible absolute top-0 h-0 w-full space-y-4 overflow-hidden data-shown:visible data-shown:h-auto data-shown:overflow-visible'
+              }
+            >
+              {body}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

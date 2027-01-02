@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { IncrementalList } from '@/components/ui/IncrementalList';
+import { glideFrom } from '@/hooks/glide';
 import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { useSettledStore } from '@/hooks/useSettledStore';
 import {
@@ -84,8 +85,17 @@ export function FoodSearchSheet({
     if (el) el.scrollLeft = 0;
   }, [open, resetKey]);
 
-  /** While typing, the field shows in full */
-  const showField = () => actionRowRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+  /** Where the row was as the finger came down: the browser can move it before the field has the focus */
+  const pressedAt = useRef(0);
+  /** While typing, the field shows in full. The row is at its start at once and only glides there. */
+  const showField = () => {
+    const row = actionRowRef.current;
+    if (!row) return;
+    const from = Math.max(row.scrollLeft, pressedAt.current);
+    pressedAt.current = 0;
+    row.scrollLeft = 0;
+    if (from > 1) for (const el of row.children) glideFrom(el, `translate3d(${-from}px, 0, 0)`);
+  };
 
   useFocusOnOpen(searchInputRef, open, resetKey);
 
@@ -241,6 +251,10 @@ export function FoodSearchSheet({
         {/* Horizontally scrollable search + action row (Scan visible + Quick Macros / Custom Food peeking) */}
         <div
           ref={actionRowRef}
+          onPointerDown={(e) => {
+            const field = e.target === searchInputRef.current && document.activeElement !== e.target;
+            pressedAt.current = field ? e.currentTarget.scrollLeft : 0;
+          }}
           // Reaches both edges of the sheet, with room for the shadows, so nothing is cut in a box
           className="no-scrollbar -mx-4 -mt-3 mb-0.5 flex snap-x snap-proximity scroll-px-4 items-center gap-2 overflow-x-auto px-4 py-3 touch-pan-x"
         >
@@ -251,6 +265,9 @@ export function FoodSearchSheet({
               dir="auto"
               value={query}
               onFocus={showField}
+              onBeforeInput={() => {
+                pressedAt.current = actionRowRef.current?.scrollLeft ?? 0;
+              }}
               onChange={(e) => {
                 setQuery(e.target.value);
                 // After the browser, which scrolls only as far as the caret

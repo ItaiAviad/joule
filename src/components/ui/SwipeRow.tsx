@@ -124,7 +124,14 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
         drag.current = null;
         return;
       }
+      // Nothing on that side: the swipe is for the panes under the row
+      if (d.from === 0 && (dx > 0 ? !leading : !trailing)) {
+        drag.current = null;
+        swallowClick.current = true;
+        return;
+      }
       d.locked = true;
+      if (rootRef.current) rootRef.current.dataset.dragged = '';
       // Start from here, or the row would jump by the travel that decided the direction
       d.x = e.clientX;
       swallowClick.current = true;
@@ -147,6 +154,7 @@ export function SwipeRow({ children, start, mode = 'reveal', disabled = false, o
   const onPointerEnd = (e: PointerEvent) => {
     const d = drag.current;
     drag.current = null;
+    delete rootRef.current?.dataset.dragged;
     if (!d?.locked || e.pointerId !== d.id) return;
     const x = offset.current;
     if (mode === 'commit' && x > 0) {
