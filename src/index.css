@@ -7,6 +7,8 @@
   --color-accent-soft: #9f8ae8;
   --color-accent-pale: #bfb1f5;
   --color-accent-light: #d4ccff;
+  /* Ground of the pages and the sheets */
+  --color-canvas: #161a25;
   --tracking-wide: 0.05em;
   --tracking-wider: 0.05em;
 }
@@ -14,7 +16,6 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --bg-canvas: #161a25;
     --surface: #262c3e;
     --surface-elevated: #31384f;
     --border-hairline: rgba(255, 255, 255, 0.1);
@@ -31,7 +32,7 @@
   body,
   #root {
     height: 100%;
-    background-color: var(--bg-canvas);
+    background-color: var(--color-canvas);
     background-image: radial-gradient(110% 380px at 50% 0%, rgba(124, 108, 246, 0.09), transparent 72%);
     background-repeat: no-repeat;
     color: #f5f6fa;
@@ -274,7 +275,7 @@ a:focus-visible,
 header[data-over] {
   position: relative;
   z-index: 30;
-  background: radial-gradient(110% 380px at 50% 0%, rgba(124, 108, 246, 0.09), transparent 72%) #161a25;
+  background: radial-gradient(110% 380px at 50% 0%, rgba(124, 108, 246, 0.09), transparent 72%) var(--color-canvas);
 }
 
 /* Small capital heading above a group. Spacing comes from the `.uppercase` rule. */

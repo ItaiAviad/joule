@@ -438,13 +438,13 @@ export function App() {
 
   if (!readyToRender) {
     return (
-      <div className="min-h-dvh bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)]" />
+      <div className="min-h-dvh bg-canvas bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)]" />
     );
   }
 
   return (
     <MobilePreviewFrame>
-      <div className="flex min-h-[var(--page-height,100dvh)] flex-col bg-[#161A25] bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)] text-zinc-100">
+      <div className="flex min-h-[var(--page-height,100dvh)] flex-col bg-canvas bg-[radial-gradient(110%_380px_at_50%_0%,rgba(124,108,246,0.09),transparent_72%)] text-zinc-100">
         <DateHeader
           activeTab={pendingTab ?? activeTab}
           actions={headerActions[pendingTab ?? activeTab]}

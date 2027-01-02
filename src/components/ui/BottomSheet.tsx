@@ -601,7 +601,7 @@ export function BottomSheet({
           backgroundImage:
             'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 120px)',
         }}
-        className={`relative z-10 flex max-h-full w-full max-w-lg flex-col bg-[#222738] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
+        className={`relative z-10 flex max-h-full w-full max-w-lg flex-col bg-canvas shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_-14px_38px_rgba(0,0,0,0.58)] ${
           expanded ? 'rounded-t-none pt-[env(safe-area-inset-top)]' : 'rounded-t-3xl'
         } ${footer || fill ? 'pb-[var(--safe-bottom)]' : ''} ${heightCls}`}
       >
@@ -687,7 +687,7 @@ export function BottomSheet({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
             }}
-            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[var(--safe-bottom)] after:bg-[#222738] bg-[#222738] px-3.5 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
+            className="relative z-20 shrink-0 border-t border-white/[0.08] after:absolute after:inset-x-0 after:top-full after:h-[var(--safe-bottom)] after:bg-canvas bg-canvas px-3.5 pt-2.5 pb-3 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]"
           >
             {footer}
           </div>
