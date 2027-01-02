@@ -59,13 +59,13 @@ export function portionText(label: string, grams: number): string {
   return name ? `${times}${name} · ${shownGrams(grams)}${unit}` : `${times}${shownGrams(grams / count)}${unit}`;
 }
 
-/** The longest portion text that fits beside the numbers of a food row, also on a small phone */
-const SHORT = 14;
-/** Like `portionText` for a narrow place: the full text, else its amount, else its weight. Never cut. */
+/**
+ * The portion in a food row: "slice", "2 × cup", "180g". The weight of a named portion is one tap away.
+ * A name too long to stand beside the numbers on a small phone gives way to the weight: never cut.
+ */
 export function portionShort(label: string, grams: number): string {
-  const full = portionText(label, grams);
-  const parts = full.split(' · ');
-  return [full, parts[0]!, parts.at(-1)!].find((t) => t.length <= SHORT) ?? `${shownGrams(grams)}g`;
+  const [amount, weight] = portionText(label, grams).split(' · ');
+  return amount!.length <= 14 ? amount! : (weight ?? `${shownGrams(grams)}g`);
 }
 
 /** One choice in the amount + unit field */
@@ -192,6 +192,7 @@ export function entriesToIngredients(
     foodId: e.foodId,
     foodName: e.foodName,
     foodNameHe: e.foodNameHe,
+    brand: e.brand,
     // A quick add has calories but no weight: 1 g keeps its calories and barely changes the recipe's weight
     grams: e.grams > 0 ? e.grams : 1,
     per100g: (e.grams > 0 && findFood(e.foodId)?.per100g) || entryPer100g(e),

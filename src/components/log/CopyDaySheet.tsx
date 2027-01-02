@@ -4,6 +4,7 @@ import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/d
 import { sumLogEntries } from '@/core/nutrition';
 import { portionShort } from '@/core/portions';
 import { haptics } from '@/core/haptics';
+import { entryDetail } from '@/core/foodDb';
 import { afterSheetExit } from '@/core/motion';
 import { copyLogs } from '@/store/logActions';
 import { useStorePick } from '@/store/useAppStore';
@@ -169,6 +170,7 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
                   >
                     <FoodLine
                       name={entry.foodName}
+                      detail={entryDetail(entry)}
                       before={
                         <span className="tabular shrink-0 text-[0.76rem] font-medium text-zinc-500">
                           {formatHour(entry.hour)}

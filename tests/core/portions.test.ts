@@ -5,6 +5,7 @@ import {
   entryPer100g,
   lastPortionsByFood,
   makePortion,
+  portionShort,
   portionText,
   portionUnits,
   resolveQuickPortion,
@@ -65,6 +66,17 @@ describe('portions', () => {
     ['Quick', 0, 'Quick'],
   ])('shortens "%s"', (label, grams, text) => {
     expect(portionText(label, grams)).toBe(text);
+  });
+
+  it.each([
+    ['1 cup (240ml)', 240, 'cup'],
+    ['2 × slice · 60g', 60, '2 × slice'],
+    ['180g', 180, '180g'],
+    ['1 serving (80g)', 80, '80g'],
+    ['1 container with a spoon (170g)', 170, '170g'],
+    ['Quick', 0, 'Quick'],
+  ])('shows "%s" in a row without its weight', (label, grams, text) => {
+    expect(portionShort(label, grams)).toBe(text);
   });
 
   it('prefers the last logged portion, amount and unit', () => {

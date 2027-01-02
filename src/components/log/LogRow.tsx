@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { formatTime } from '@/core/dates';
+import { entryDetail } from '@/core/foodDb';
 import { portionShort } from '@/core/portions';
 import { FoodLine } from '@/components/food/FoodLine';
 import { SwipeRow } from '@/components/ui/SwipeRow';
@@ -46,6 +47,7 @@ export const LogRow = memo(function LogRow({
         {selected && <span className="absolute inset-0 rounded-2xl bg-accent/20 ring-1 ring-accent/60 ring-inset" />}
         <FoodLine
           name={entry.foodName}
+          detail={entryDetail(entry)}
           before={
             showTime && (
               <span className="tabular shrink-0 text-[0.76rem] font-medium text-zinc-500">

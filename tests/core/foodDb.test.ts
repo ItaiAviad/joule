@@ -112,7 +112,8 @@ describe('the text behind a food name', () => {
     [{ name: "קוטג' תנובה 5%", brand: 'תנובה', nameHe: undefined }, undefined],
     [{ name: 'Cottage cheese', nameHe: "קוטג'" }, "קוטג'"],
     [{ name: 'Nutella', brand: 'nutella' }, undefined],
+    [{ name: 'Chicken bowl', brand: 'Recipe', source: 'recipe' as const }, undefined],
   ])('%j', (food, text) => {
-    expect(foodDetail({ source: 'off', ...food })).toBe(text);
+    expect(foodDetail({ source: 'off' as const, ...food })).toBe(text);
   });
 });

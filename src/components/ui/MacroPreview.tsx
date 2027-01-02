@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { displayAmount, fitNumber } from '@/core/nutrition';
+import { fitNumber } from '@/core/nutrition';
 import type { NutrientProfile } from '@/types/nutrition';
 import { nutrientTint } from './MacroTiles';
 
@@ -15,7 +15,7 @@ export function MacroPreview({ nutrients }: { nutrients: NutrientProfile }) {
   return (
     <div className="grid grid-cols-4 gap-2">
       {ITEMS.map(({ key, label }) => {
-        const amount = displayAmount(nutrients[key]);
+        const amount = Math.round(nutrients[key]);
         const text = amount < 1000 ? String(amount) : fitNumber(amount);
         return (
         <div key={key} className={`${nutrientTint(key)} min-w-0 rounded-2xl px-1 pt-3 pb-2.5 text-center`}>

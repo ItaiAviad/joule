@@ -119,6 +119,7 @@ export interface RecipeIngredient {
   foodId: string;
   foodName: string;
   foodNameHe?: string;
+  brand?: string;
   grams: number;
   per100g: NutrientProfile;
   /** Amount and unit as the user entered them, such as "1 tsp"; missing means grams */

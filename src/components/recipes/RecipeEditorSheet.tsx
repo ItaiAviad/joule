@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { foodDetail } from '@/core/foodDb';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
 import { computeRecipeNutrition, scaleNutrients } from '@/core/nutrition';
@@ -85,15 +86,16 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
     setIngPickFood(food);
   };
 
+  /** The food as it is known now */
+  const knownFood = (id: string) => customFoods.find((f) => f.id === id) ?? cachedFoods.find((f) => f.id === id);
+
   const openEditIngredient = (ing: RecipeIngredient) => {
     haptics.tap();
-    const known =
-      customFoods.find((f) => f.id === ing.foodId) ??
-      cachedFoods.find((f) => f.id === ing.foodId);
-    const asFood: FoodItem = known ?? {
+    const asFood: FoodItem = knownFood(ing.foodId) ?? {
       id: ing.foodId,
       name: ing.foodName,
       nameHe: ing.foodNameHe,
+      brand: ing.brand,
       source: 'local',
       per100g: ing.per100g,
       servings: [{ id: '100g', label: '100g', grams: 100, isDefault: true }],
@@ -120,6 +122,7 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
           foodId: ingPickFood.id,
           foodName: ingPickFood.name,
           foodNameHe: ingPickFood.nameHe,
+          brand: ingPickFood.brand,
           grams,
           per100g: ingPickFood.per100g,
           portion,
@@ -279,6 +282,13 @@ export function RecipeEditorSheet({ draft, onClose, onSaved, onDelete }: RecipeE
                           >
                             <FoodLine
                               name={ing.foodName}
+                              detail={foodDetail({
+                                name: ing.foodName,
+                                nameHe: ing.foodNameHe,
+                                // Older ingredients did not keep it
+                                brand: ing.brand ?? knownFood(ing.foodId)?.brand,
+                                source: ing.foodId.startsWith('recipe:') ? 'recipe' : 'local',
+                              })}
                               portion={portionShort(ing.portion?.label ?? `${Math.round(ing.grams)}g`, ing.grams)}
                               nutrients={scaleNutrients(ing.per100g, ing.grams)}
                             />
