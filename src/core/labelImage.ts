@@ -235,6 +235,32 @@ export function findRows({ data, width, height }: GrayImage, maxTilt = 8, maxBen
   return shape;
 }
 
+/**
+ * Cuts out columns x0..x1 and the rows at level y0..y1, straightened: `heightAt` tells where a row
+ * passes at x. In one column, equal steps of the level are equal steps in the picture.
+ */
+export function cutRows(
+  { data, width, height }: GrayImage,
+  [x0, x1, y0, y1]: [number, number, number, number],
+  heightAt: (x: number, level: number) => number
+): GrayImage {
+  const [w, h] = [Math.max(1, Math.round(x1 - x0)), Math.max(1, Math.round(y1 - y0))];
+  const out = new Uint8ClampedArray(w * h);
+  for (let x = 0; x < w; x++) {
+    const from = Math.min(width - 1, Math.max(0, Math.round(x0 + x)));
+    const first = heightAt(x0 + x, y0);
+    const step = (heightAt(x0 + x, y0 + h) - first) / h;
+    for (let y = 0; y < h; y++) {
+      const at = Math.min(height - 1.001, Math.max(0, first + step * y));
+      const row = Math.floor(at);
+      const part = at - row;
+      const i = row * width + from;
+      out[y * w + x] = data[i]! * (1 - part) + data[i + width]! * part;
+    }
+  }
+  return { data: out, width: w, height: h };
+}
+
 /** Straightens rows that curve around a pack: each column moves up by its part of the bend. */
 export function unbend(img: GrayImage, bend: number): GrayImage {
   const { data, width, height } = img;

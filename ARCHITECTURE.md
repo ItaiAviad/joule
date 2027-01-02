@@ -42,5 +42,13 @@ Every remote hit is written to the local foods database (`cacheFood`), so a prod
 - **Cache:** capped (`defaults.cachedFoodsCap`); barcode-bound, edited and logged foods are never evicted, and evictions are deleted from IndexedDB too.
 - **Foods-only export/import:** Settings exports `collectedFoods.json` (custom + cached foods merged over the already-bundled ones, sorted for clean diffs). Commit it to `src/data/` to ship those foods in the next build; importing the same file merges foods without touching logs.
 
-## 7. Offline Nutrition Label Scan (`src/ocr/`, `src/core/labelParser.ts`)
-The New Food form can read a photographed nutrition table entirely on-device: Tesseract (WASM) runs a Hebrew + English pass for row labels and an English pass for digits, the two are merged line by line, and a pure parser extracts the values, basis (per 100 g / per serving) and serving size. Results only pre-fill the form — highlighted until reviewed — and a 4/4/9 energy check lowers confidence when numbers look inconsistent. The OCR runtime (~7 MB) lives in `public/ocr/`, is excluded from the PWA precache, and loads only on first use. Models ship uncompressed because Android packaging strips `.gz` from asset names.
+## 7. Offline Nutrition Label Scan (`src/ocr/readLabel.ts`, `src/core/label*.ts`)
+Everything runs on the device. Results only fill the form, for review.
+- **Android:** ML Kit (`PhoneReader.java`, Latin model inside the app, about 150 ms) gives words with their places. `labelRows` puts them back into rows of a turned or curved pack. A Latin label is parsed at once. ML Kit does not know Hebrew, so a Hebrew label takes more steps: `labelTable` finds the columns of amounts, a straightened close-up goes to ML Kit again and its names to Tesseract (`heb`), and `labelOrder` gives each amount its nutrient from the names, the usual order of Israeli labels and the 4/4/9 energy.
+- **Live picture:** `hooks/useLabelReader` repeats this while the user aims, `labelVotes` joins the looks, and the scan ends when two looks agree on values that fit the energy.
+- **Browser:** Tesseract (WASM, 7 MB in `public/ocr/`, loaded on first use, not in the PWA precache) reads Hebrew and English, `labelMerge` joins both.
+- `labelParser` turns the text into values, basis and serving size; `labelChecks` repairs misread digits only where another value proves it (energy, daily value, ratio of the columns).
+- ML Kit's usage statistics are removed in `AndroidManifest.xml`.
+
+## 8. Barcode Reading (`src/hooks/useBarcodeReader.ts`)
+The phone's own decoder reads clear codes at once. After half a second without a read, `barcodeFit` helps in a worker: it compares the picture with every possible EAN-13 / UPC-A code, blurred like the picture, and adds up several pictures, so that dark, blurred and shiny codes are read. It answers only when the best code fits far better than the second best. `barcodeDecode` (zxing) serves browsers without a decoder.

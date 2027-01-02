@@ -25,6 +25,12 @@ function distance(a: string, b: string): number {
   return row[b.length]!;
 }
 
+/** 0..1: how well a misread word matches a name; short words have to match better */
+export function likeness(word: string, name: string): number {
+  if (Math.abs(name.length - word.length) > 3) return 0;
+  return Math.max(0, 1 - (distance(word, name) * 1.15) / Math.min(name.length, Math.max(4, word.length)));
+}
+
 /** The nutrient name that a misread word stands for, or the word itself. */
 function nearest(word: string, names: string[]): string {
   if (names.includes(word)) return word;

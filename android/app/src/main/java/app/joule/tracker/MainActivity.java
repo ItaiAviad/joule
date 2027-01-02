@@ -208,6 +208,27 @@ public class MainActivity extends BridgeActivity {
             vibrator.vibrate(VibrationEffect.createPredefined(effect));
         }
 
+        /** Reads the text in a picture. Answers with the event `joule-text`. */
+        @JavascriptInterface
+        public void readText(int id, String jpegBase64) {
+            PhoneReader.read(MainActivity.this, jpegBase64, lines -> runOnUiThread(() -> {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView == null) return;
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('joule-text',{detail:{id:" + id + ",lines:" + lines + "}}));", null);
+            }));
+        }
+
+        @JavascriptInterface
+        public void warmReader() {
+            PhoneReader.warm(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void closeReader() {
+            PhoneReader.close();
+        }
+
         @JavascriptInterface
         public int safeBottom() {
             return safeBottomCssPx;

@@ -32,6 +32,43 @@ export function otherReadings(value: number): number[] {
   return out;
 }
 
+/**
+ * "12.59" -> 12.5 and "39" -> 3: the "g" of a label that prints its units, read as a digit.
+ * `decimals` is how many the amounts with a unit have.
+ */
+export function withoutUnit(value: number, decimals: number): number {
+  const text = String(value);
+  const extra = (text.split('.')[1] ?? '').length > Math.max(1, decimals);
+  return extra || /^\d+9$/.test(text) ? Number(text.slice(0, -1)) : value;
+}
+
+/** Amounts that US labels call 100% of a day: the present list, then the one before 2020 */
+const DAILY: Partial<Record<LabelField, number[]>> = {
+  fat: [78, 65],
+  saturatedFat: [20],
+  cholesterol: [300],
+  sodium: [2300, 2400],
+  carbs: [275, 300],
+  fiber: [28, 25],
+  addedSugar: [50],
+  protein: [50],
+  calcium: [1300, 1000],
+  iron: [18],
+  potassium: [4700, 3500],
+};
+
+/** The reading of `value` that fits the percentage printed beside it, when exactly one does. */
+export function fitDailyValue(field: LabelField, value: number, percent: number | undefined): number {
+  const days = DAILY[field];
+  if (!days || percent === undefined || percent > 200) return value;
+  // Both numbers are rounded on the label
+  const fits = (v: number) => days.some((day) => Math.abs((v / day) * 100 - percent) <= 0.6 + (v < 5 ? 0.3 : 0.55) * (100 / day) * (day > 200 ? 5 : 1));
+  if (fits(value)) return value;
+  const text = String(value);
+  const others = [...otherReadings(value), ...(text.length > 1 ? [Number(text.slice(0, -1)), Number(text.slice(1))] : [])];
+  return only([...new Set(others)].filter(fits)) ?? value;
+}
+
 const only = <T>(list: T[]): T | undefined => (list.length === 1 ? list[0] : undefined);
 
 /** Rows with two columns all have the same ratio: the one that has not is misread. */
@@ -87,7 +124,8 @@ export function settleReadings(readings: Readings, amount?: number): Values {
   for (const [child, parent] of PARENTS) {
     const [part, whole] = [values[child], values[parent]];
     if (part === undefined || whole === undefined || part <= whole * 1.05 + 0.5) continue;
-    const fixed = only(otherReadings(part).filter((v) => v <= whole && String(v) === v.toFixed(1)));
+    const smaller = otherReadings(part).filter((v) => v <= whole);
+    const fixed = only(smaller.filter((v) => String(v) === v.toFixed(1))) ?? only(smaller);
     if (fixed !== undefined) values[child] = fixed;
     else delete values[child];
   }

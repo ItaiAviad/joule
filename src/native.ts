@@ -11,6 +11,10 @@ interface JouleAndroid {
   fastStart?: () => boolean;
   setFastStart?: (on: boolean) => void;
   haptic?: (kind: string) => void;
+  /** Reads Latin text and numbers in a JPEG (base64). Answers with the event `joule-text` */
+  readText?: (id: number, jpeg: string) => void;
+  warmReader?: () => void;
+  closeReader?: () => void;
   suppressActionMode?: (ms: number) => void;
   saveFile?: (name: string, mime: string, text: string) => string | null;
   openFile?: (address: string, mime: string) => void;

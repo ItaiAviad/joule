@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { parseNutritionLabel, type ParsedLabel } from '@/core/labelParser';
+import type { ParsedLabel } from '@/core/labelParser';
 import { haptics } from '@/core/haptics';
 import { photoDataUrl } from '@/core/images';
 import { captureFrame, useCamera } from '@/hooks/useCamera';
+import { useLabelReader } from '@/hooks/useLabelReader';
 import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
 import { CameraSheet } from './CameraSheet';
 import { CaptureBar } from './CaptureBar';
@@ -18,9 +19,9 @@ interface LabelScannerSheetProps {
 type Phase = 'aim' | 'reading' | 'failed';
 
 /**
- * Offline nutrition label scanner: capture (or pick) a photo of the nutrition
- * table, run on-device Hebrew + English OCR, and hand the parsed values back
- * to the food form for review. Nothing leaves the device.
+ * Offline nutrition label scanner. On Android it reads the live picture and finishes by itself. The
+ * shutter and a picked photo read one picture, in Hebrew and English. The values go to the food form
+ * for review. Nothing leaves the device.
  */
 export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheetProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -44,6 +45,17 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
     else runRef.current++;
   }, [open]);
 
+  const finish = (label: ParsedLabel) => {
+    haptics.success();
+    onParsed(label);
+  };
+  const seen = useLabelReader({
+    active: open && phase === 'aim' && camera.status === 'live',
+    videoRef,
+    zoom: camera.zoom,
+    onRead: finish,
+  });
+
   useOnSheetClosed(open, () => {
     setPhase('aim');
     setSnapshot(null);
@@ -57,17 +69,12 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
     setPhase('reading');
     setProgress(0);
     try {
-      const { recognizeLabel } = await import('@/ocr/labelOcr');
-      const text = await recognizeLabel(source, width, height, (pct) => {
+      const { readLabel } = await import('@/ocr/readLabel');
+      const parsed = await readLabel(source, width, height, (pct) => {
         if (runRef.current === run) setProgress(pct);
       });
       if (runRef.current !== run) return;
-      const parsed = parseNutritionLabel(text);
-      if (parsed.matched >= 2) {
-        haptics.success();
-        onParsed(parsed);
-        return;
-      }
+      if (parsed.matched >= 2) return finish(parsed);
       setFailure('Fill the frame with the table. Hold the phone still.');
       setPhase('failed');
     } catch (err) {
@@ -111,7 +118,7 @@ export function LabelScannerSheet({ open, onClose, onParsed }: LabelScannerSheet
       videoRef={videoRef}
       camera={camera}
       frame="label"
-      hint="Fill the frame"
+      hint={seen ? 'Hold still' : 'Fill the frame'}
       idleLabel={phase === 'reading' ? '' : undefined}
       controls={
         <CaptureBar

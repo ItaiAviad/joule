@@ -8,7 +8,7 @@
  * Results are a best-effort pre-fill: the user always reviews before saving.
  */
 
-import { settleReadings, type Reading } from '@/core/labelChecks';
+import { fitDailyValue, settleReadings, withoutUnit, type Reading } from '@/core/labelChecks';
 import { repairNames } from '@/core/labelWords';
 
 export type LabelField =
@@ -55,8 +55,8 @@ const RULES: FieldRule[] = [
     match:
       /calories from|(?:poly|mono|un)\s?-?(?:un)?saturat\w*(?:\s*fat)?|other carb\w*|(?:in)?soluble fib\w*|sugar alcohols?|בלתי רווי|כפיות|כפית|teaspoon|polyols?|רב.?כהל|omega|אומגה/,
   },
-  { field: 'saturatedFat', match: /רווי|רוויות|רויות|saturat|satur[eé]s|\bsat[.,]?\s*fa/ },
-  { field: 'transFat', match: /טרנס|טראנס|trans(?!p)/ },
+  { field: 'saturatedFat', match: /רווי|רוויות|רויות|saturat|satur[eé]s|\bsa[tl][.,]?\s*[fp]a/ },
+  { field: 'transFat', match: /טרנס|טראנס|trans(?!p)|\b[tr][ai]{1,2}ns(?![a-z])/ },
   { field: 'cholesterol', match: /[כט]ולסטרול|cholest/ },
   { field: 'addedSugar', match: /סוכר(?:ים)? מוס[ףפ]|added sugar|sugars? added/ },
   { field: 'sugar', match: /סוכר|sugar/, reject: /free|ללא/ },
@@ -109,14 +109,17 @@ export function normalizeLabelText(raw: string): string {
     .replace(/(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?=\s*(?:mg|kj|k?cal|מ"ג|קק))/g, '$1$2') // 2,400 mg
     .replace(/(\d)\s*[,،]\s*(\d)/g, '$1.$2') // decimal comma
     .replace(/(\d)o(?=\d|\b|m?g\b)/g, '$10') // 1O -> 10
-    .replace(/(?<![\w.])o(?=[.,]\d|\s?m?[gq]\b|%)/g, '0') // O.5 -> 0.5, Og -> 0g
+    .replace(/(?<![\w.])[oöüd](?=[.,]\d|\s?(?:m|rn|n)?[gq]\b|%)/g, '0') // O.5 -> 0.5, Og -> 0g
+    .replace(/(?<![\w.,])[it](?=g\b)/g, '1') // tg -> 1g
+    .replace(/(\d)\s?(?:rn|nn?|rm)[gq]\b/g, '$1mg') // 140ng -> 140mg
     .replace(/(\d)\s?(?:[¢€£]g?|gg)(?![\w])/g, '$1g')
     .replace(/(\d\s?m?)q\b/g, '$1g')
+    .replace(/(?<![a-z])\w{0,2}(?:alo|aio|a1o|lo|o)[rn]ies(?![a-z])/g, 'calories') // the edge of the picture cut it
     .replace(/\bk[ce]a[l1i!]/g, 'kcal')
     .replace(/(\d)\s*k[ce]a[l1i!]/g, '$1 kcal')
     .replace(/\((m?)[9q]\)/g, '($1g)') // "Fat (9)"
     // "Includes 10g Added Sugars": the only row with the value before its name
-    .replace(/incl\w*\.?\s*(<?\s*\d[\d.]*)\s*g?\s*added\s*sugars?/g, 'added sugars $1g');
+    .replace(/\b\w{0,2}nc\w*[.,]?\s*(<?\s*\d[\d.]*)\s*[gq]?\s*a\w{1,3}ed\s*s\w+/g, 'added sugars $1g');
   return repairNames(text);
 }
 
@@ -169,10 +172,12 @@ function detectServingGrams(text: string): number | undefined {
     /serv(?:ing|\.)? size[^\n]*?(\d+(?:\.\d+)?)\s*(?:g|ml)\b/,
     /(?:גודל מנה|מנה מומלצת|למנה|מנה)[^\n\d]{0,24}(\d+(?:\.\d+)?)\s*(?:גרם|ג'|ג(?![א-ת])|מ"?ל)/,
     /per (?:serving|portion)[^\n\d]{0,16}(\d+(?:\.\d+)?)\s*(?:g|ml)\b/,
+    /(?:tbsp|cups?|pieces?|bars?|slices?|cookies?|oz)\b[^\n\d]{0,4}(\d+(?:\.\d+)?)\s*(?:g|ml)\b/,
   ];
   for (const re of patterns) {
     const m = re.exec(text);
-    const v = m ? Number(m[1]) : NaN;
+    // "Serv. size  Cholesterol <5mg": the amount of a neighbor in a label with two panels
+    const v = m && !namesNutrient(m[0]) ? Number(m[1]) : NaN;
     if (Number.isFinite(v) && v > 0 && v <= 2000 && v !== 100) return v;
   }
   return undefined;
@@ -203,6 +208,40 @@ function energyFrom(row: string, column: number): { value: number; rank: number 
   const value = at(nums)!.value;
   if (isKj && !isKcal) return { value: Math.round(value / 4.184), rank: 1 };
   return { value, rank: isKcal ? 3 : 2 };
+}
+
+const GRAM_UNIT = /^(?:g|גרם|ג'|מ"?ג|mg)$/;
+const inGrams = (field: FieldRule['field']) => !['calories', 'sodium', 'cholesterol', 'potassium', 'calcium', 'iron', 'skip'].includes(field);
+
+/** The decimals of a table where most amounts carry their unit: a number without one lost it there */
+function decimalsWithUnit(lines: string[]): number | undefined {
+  let [withUnit, bare] = [0, 0];
+  const decimals = [0, 0, 0, 0];
+  for (const line of lines)
+    for (const { rule, text, nameEnd } of rowsOf(line)) {
+      if (!inGrams(rule.field) || rule.field === 'salt') continue;
+      for (const n of numbersIn(text)) {
+        if (n.percent || n.index < nameEnd) continue;
+        if (GRAM_UNIT.test(n.unit)) {
+          withUnit++;
+          decimals[Math.min(3, (String(n.value).split('.')[1] ?? '').length)]!++;
+        } else if (n.value > 0) bare++;
+      }
+    }
+  // The usual number of them
+  return withUnit >= 3 && withUnit >= bare ? decimals.indexOf(Math.max(...decimals)) : undefined;
+}
+
+/** The word "Calories" was not read: the one number without a name that fits the macros is the energy. */
+function provenEnergy(lines: string[], { protein, carbs, fat }: Partial<Record<LabelField, Reading>>): Reading | undefined {
+  if (!protein || !carbs || !fat) return undefined;
+  const expected = protein.value * 4 + carbs.value * 4 + fat.value * 9;
+  const fits = lines
+    .filter((line) => !REFERENCE_ROW.test(line) && rowsOf(line).every(({ rule }) => rule.field === 'skip'))
+    .flatMap(numbersIn)
+    .filter((n) => !n.percent && !GRAM_UNIT.test(n.unit) && Math.abs(n.value - expected) <= Math.max(6, expected * 0.1));
+  const found = new Set(fits.map((n) => n.value));
+  return found.size === 1 ? { value: [...found][0]! } : undefined;
 }
 
 interface Row {
@@ -257,6 +296,8 @@ export function parseNutritionLabel(rawText: string): ParsedLabel {
       : 'perServing';
   const column = basis === 'per100g' ? cols.index : 0;
 
+  const decimals = decimalsWithUnit(lines);
+  const isUs = basis === 'perServing' && /daily va|%\s?dv|nutrition facts/.test(text);
   const values: Partial<Record<LabelField, Reading>> = {};
   let saltGrams: number | undefined;
   let energyRank = 0;
@@ -276,7 +317,8 @@ export function parseNutritionLabel(rawText: string): ParsedLabel {
       }
       if (field === 'salt' ? saltGrams !== undefined : values[field] !== undefined) continue;
 
-      let nums = numbersIn(rowText).filter((n) => !n.percent);
+      const all = numbersIn(rowText);
+      let nums = all.filter((n) => !n.percent);
       const after = nums.filter((n) => n.index >= nameEnd);
       if (after.length > 0) nums = after;
       // Numbers may wrap onto the next OCR line when the table is split
@@ -286,6 +328,9 @@ export function parseNutritionLabel(rawText: string): ParsedLabel {
       const other = nums.length === 2 ? nums[nums.indexOf(token) === 0 ? 1 : 0] : undefined;
 
       let value = token.lessThan ? 0 : token.value;
+      // "12.59" on a label that prints units: the last digit is the "g" itself
+      if (decimals !== undefined && !token.unit && inGrams(field)) value = withoutUnit(value, decimals);
+      if (isUs && field !== 'salt') value = fitDailyValue(field, value, all.find((n) => n.percent && n.index > token.index)?.value);
       // Sodium / minerals printed in grams instead of milligrams
       const inMg = field === 'sodium' || field === 'potassium' || field === 'calcium';
       if (inMg && /^(g|גרם|ג')$/.test(token.unit) && value < 20) value = Math.round(value * 1000);
@@ -294,6 +339,8 @@ export function parseNutritionLabel(rawText: string): ParsedLabel {
     }
   });
 
+  const energy = values.calories ?? provenEnergy(lines, values);
+  if (energy) values.calories = energy;
   const settled = settleReadings(values, basis === 'per100g' ? 100 : servingGrams);
   if (basis === 'per100g')
     for (const [field, max] of Object.entries(MAX_PER_100G) as [LabelField, number][])

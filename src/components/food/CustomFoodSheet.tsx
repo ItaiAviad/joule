@@ -159,8 +159,8 @@ export function CustomFoodSheet({
     if (EXTRA_FIELDS.some((f) => label.values[f.key as LabelField] !== undefined)) setShowMore(true);
     setScanNote(
       label.confidence >= 1
-        ? `Read ${label.matched} values${label.basis === 'perServing' ? ' per serving' : ' per 100g'} · check, then save`
-        : `Read ${label.matched} values · check the highlighted fields`
+        ? `${label.matched} values${label.basis === 'perServing' ? ' per serving' : ' per 100g'} · check them`
+        : `${label.matched} values · check the highlighted fields`
     );
   };
 
