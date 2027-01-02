@@ -14,6 +14,8 @@ interface DatePickerRowProps {
   allowYearPicker?: boolean;
   /** For half a row: no label, a short date */
   compact?: boolean;
+  /** Always the date, never "Yesterday": for a row that has that name beside it */
+  dateOnly?: boolean;
   markedDates?: Set<string>;
 }
 
@@ -25,6 +27,7 @@ export function DatePickerRow({
   emptyLabel = 'Select',
   allowYearPicker = false,
   compact = false,
+  dateOnly = false,
   markedDates,
 }: DatePickerRowProps) {
   const today = toDateKey();
@@ -36,14 +39,14 @@ export function DatePickerRow({
 
   const dateText = (year?: 'numeric') =>
     fromDateKey(activeKey).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year });
-  const named = Math.abs(diffDays(activeKey, today)) <= 1;
+  const named = !dateOnly && Math.abs(diffDays(activeKey, today)) <= 1;
   let text = emptyLabel;
   /** In gray behind it: the date of "Today", or the year when it is not this year */
   let aside = '';
   if (hasValue && allowYearPicker) {
     text = dateText('numeric');
   } else if (hasValue) {
-    text = formatDay(activeKey, today, compact ? undefined : 'short');
+    text = dateOnly ? dateText() : formatDay(activeKey, today, compact ? undefined : 'short');
     aside = named ? (compact ? '' : dateText()) : otherYear(activeKey, today);
   }
 

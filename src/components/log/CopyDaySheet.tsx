@@ -1,17 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
-import { addDays, formatCompactDateLabel, formatHour, toDateKey } from '@/core/dates';
-import { sumLogEntries } from '@/core/nutrition';
-import { portionShort } from '@/core/portions';
+import { useCallback, useMemo, useState } from 'react';
+import { addDays, formatCompactDateLabel, formatDay, toDateKey } from '@/core/dates';
+import { groupByHour, logsOfDay, sumLogEntries, toggleSelected } from '@/core/nutrition';
 import { haptics } from '@/core/haptics';
-import { entryDetail } from '@/core/foodDb';
 import { afterSheetExit } from '@/core/motion';
 import { copyLogs } from '@/store/logActions';
 import { useStorePick } from '@/store/useAppStore';
-import { FoodLine } from '@/components/food/FoodLine';
+import type { FoodLogEntry } from '@/types/nutrition';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DatePickerRow } from '@/components/ui/DatePickerRow';
+import { Segmented } from '@/components/ui/Segmented';
+import { useOnSheetClosed } from '@/hooks/useOnSheetClosed';
+import { HourHeader } from './HourHeader';
+import { LogRow } from './LogRow';
+
+const DAYS_SHOWN = 2;
+const NONE: ReadonlySet<string> = new Set();
 
 interface CopyDaySheetProps {
   open: boolean;
@@ -19,63 +23,39 @@ interface CopyDaySheetProps {
 }
 
 export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
-  const { foodLogs, selectedDate: targetDate } = useStorePick('foodLogs', 'selectedDate');
+  const { foodLogs, selectedDate: targetDate, profile } = useStorePick('foodLogs', 'selectedDate', 'profile');
   const today = toDateKey();
 
   const loggedDateSet = useMemo(() => new Set(foodLogs.map((l) => l.date)), [foodLogs]);
 
-  // Recent logged dates (most recent first, excluding targetDate) for 1-tap switching
-  const recentLoggedDates = useMemo(() => {
-    const dates = Array.from(loggedDateSet)
-      .filter((d) => d !== targetDate)
-      .sort((a, b) => (a < b ? 1 : -1));
-    return dates.slice(0, 4);
+  // The last days with food before the open one, oldest first, as in a calendar. Two fit beside the date.
+  const nearDates = useMemo(() => {
+    const dates = [...loggedDateSet].sort();
+    const before = dates.filter((d) => d < targetDate).slice(-DAYS_SHOWN);
+    return before.length > 0 ? before : dates.filter((d) => d > targetDate).slice(0, DAYS_SHOWN);
   }, [loggedDateSet, targetDate]);
+  const nearest = nearDates.filter((d) => d < targetDate).pop() ?? nearDates[0] ?? addDays(targetDate, -1);
 
-  const defaultSourceDate = useMemo(() => {
-    const prev = addDays(targetDate, -1);
-    if (loggedDateSet.has(prev)) return prev;
-    return recentLoggedDates[0] ?? prev;
-  }, [targetDate, loggedDateSet, recentLoggedDates]);
+  // Most of the time only a few foods are copied, so each day starts with none. A day keeps its choice
+  // while the sheet is open.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NONE);
+  const sourceDate = pickedDate ?? nearest;
+  useOnSheetClosed(open, () => {
+    setPickedDate(null);
+    setSelectedIds(NONE);
+  });
 
-  const [sourceDate, setSourceDate] = useState(defaultSourceDate);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (!open) return;
-    setSourceDate(defaultSourceDate);
-  }, [open, defaultSourceDate]);
-
-  const sourceEntries = useMemo(
-    () =>
-      foodLogs
-        .filter((l) => l.date === sourceDate)
-        .sort((a, b) => a.hour - b.hour || a.minute - b.minute),
-    [foodLogs, sourceDate]
-  );
-
-  // Pre-select all items whenever source date changes (so 1 tap copies the whole day)
-  useEffect(() => {
-    setSelectedIds(new Set(sourceEntries.map((e) => e.id)));
-  }, [sourceEntries]);
-
-  const toggleItem = (id: string) => {
+  const sourceEntries = useMemo(() => logsOfDay(foodLogs, sourceDate), [foodLogs, sourceDate]);
+  const byHour = useMemo(() => [...groupByHour(sourceEntries)], [sourceEntries]);
+  const toggle = (entries: FoodLogEntry[]) => setSelectedIds((prev) => toggleSelected(prev, entries));
+  const pressRow = useCallback((entry: FoodLogEntry) => {
     haptics.tap();
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+    setSelectedIds((prev) => toggleSelected(prev, [entry]));
+  }, []);
 
-  const selectedEntries = useMemo(
-    () => sourceEntries.filter((e) => selectedIds.has(e.id)),
-    [sourceEntries, selectedIds]
-  );
-
-  const selectedTotals = useMemo(() => sumLogEntries(selectedEntries), [selectedEntries]);
-  const allSelected = sourceEntries.length > 0 && selectedIds.size === sourceEntries.length;
+  const selectedEntries = useMemo(() => sourceEntries.filter((e) => selectedIds.has(e.id)), [sourceEntries, selectedIds]);
+  const allSelected = sourceEntries.length > 0 && selectedEntries.length === sourceEntries.length;
 
   const handleCopy = () => {
     if (selectedEntries.length === 0) return;
@@ -88,113 +68,82 @@ export function CopyDaySheet({ open, onClose }: CopyDaySheetProps) {
     <BottomSheet
       open={open}
       onClose={onClose}
-      size="medium"
+      size="full"
+      footer={
+        // Always in sight, so the choice and its calories are clear while the list scrolls
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between pl-1">
+            <span className="tabular text-xs text-zinc-400">
+              <span className="font-semibold text-white">{selectedEntries.length}</span> / {sourceEntries.length}
+              <span className="mx-2 text-zinc-600">·</span>
+              <span className="font-semibold text-white">{sumLogEntries(selectedEntries).calories}</span> kcal
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                haptics.tap();
+                toggle(sourceEntries);
+              }}
+              disabled={sourceEntries.length === 0}
+              aria-pressed={allSelected}
+              className={`h-8 rounded-xl px-3.5 text-xs font-semibold transition-colors active:scale-95 disabled:opacity-40 ${
+                allSelected ? 'glass-pill-violet' : 'glass-btn text-zinc-300 hover:text-white'
+              }`}
+            >
+              All
+            </button>
+          </div>
+          <SubmitButton label="Copy selected foods" onClick={handleCopy} disabled={selectedEntries.length === 0} />
+        </div>
+      }
     >
       <div className="space-y-3">
-        <DatePickerRow
-          value={sourceDate}
-          onChange={setSourceDate}
-          label="From"
-          markedDates={loggedDateSet}
-        />
-
-        {recentLoggedDates.length > 1 && (
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-            {recentLoggedDates.map((d) => {
-              const active = d === sourceDate;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => {
-                    haptics.tap();
-                    setSourceDate(d);
-                  }}
-                  className={`shrink-0 rounded-xl px-3 py-1.5 text-[0.76rem] font-semibold transition-colors active:scale-95 ${
-                    active
-                      ? 'glass-pill-violet'
-                      : 'glass-btn text-zinc-300 hover:text-white'
-                  }`}
-                >
-                  {formatCompactDateLabel(d, today)}
-                </button>
-              );
-            })}
+        <div className="flex gap-1.5">
+          <div className="min-w-0 flex-1">
+            <DatePickerRow value={sourceDate} onChange={setPickedDate} compact dateOnly markedDates={loggedDateSet} />
           </div>
-        )}
+          {nearDates.length > 0 && (
+            <Segmented
+              label="Recent days"
+              options={nearDates.map((d) => ({ id: d, label: formatDay(d, today) }))}
+              value={sourceDate}
+              onChange={setPickedDate}
+              className="h-12! min-w-0 flex-1"
+            />
+          )}
+        </div>
 
         {sourceEntries.length === 0 ? (
           <div className="rounded-2xl bg-white/[0.03] px-4 py-8 text-center text-xs text-zinc-500">
             No logged foods on {formatCompactDateLabel(sourceDate, today)}
           </div>
         ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="tabular text-[0.76rem] text-zinc-400">
-                {selectedEntries.length} / {sourceEntries.length}
-                <span className="mx-1.5 text-zinc-600">·</span>
-                {selectedTotals.calories} kcal
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  haptics.tap();
-                  setSelectedIds(
-                    allSelected ? new Set() : new Set(sourceEntries.map((e) => e.id))
-                  );
-                }}
-                aria-pressed={allSelected}
-                className={`h-7 rounded-lg px-2.5 text-[0.76rem] font-semibold transition-colors active:scale-95 ${
-                  allSelected
-                    ? 'glass-pill-violet'
-                    : 'glass-btn text-zinc-300 hover:text-white'
-                }`}
-              >
-                All
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              {sourceEntries.map((entry) => {
-                const checked = selectedIds.has(entry.id);
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    onClick={() => toggleItem(entry.id)}
-                    className={`block w-full rounded-2xl px-3 py-2.5 text-left transition-colors active:scale-[0.99] ${
-                      checked
-                        ? 'bg-accent/18 text-white'
-                        : 'bg-white/[0.03] text-zinc-400 opacity-60 hover:opacity-85'
-                    }`}
-                  >
-                    <FoodLine
-                      name={entry.foodName}
-                      detail={entryDetail(entry)}
-                      before={
-                        <span className="tabular shrink-0 text-[0.76rem] font-medium text-zinc-500">
-                          {formatHour(entry.hour)}
-                        </span>
-                      }
-                      selected={checked}
-                      portion={portionShort(entry.servingLabel, entry.grams)}
-                      nutrients={entry.nutrients}
+          <div className="space-y-4 pt-1">
+            {byHour.map(([hour, entries]) => (
+              <div key={hour}>
+                <HourHeader
+                  hour={hour}
+                  entries={entries}
+                  selecting
+                  selected={entries.every((e) => selectedIds.has(e.id))}
+                  showTotals={profile.showHourTotals !== false}
+                  onPress={() => toggle(entries)}
+                />
+                <div className="space-y-2 pt-2">
+                  {entries.map((entry) => (
+                    <LogRow
+                      key={entry.id}
+                      entry={entry}
+                      showTime={Boolean(profile.showExactLogTime)}
+                      selected={selectedIds.has(entry.id)}
+                      onPress={pressRow}
                     />
-                  </button>
-                );
-              })}
-            </div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
-
-        <SubmitButton
-          label="Copy selected foods"
-          onClick={handleCopy}
-          disabled={selectedEntries.length === 0}
-        >
-          <Check className="h-4 w-4 stroke-[2.6]" />
-          <span>Copy {selectedEntries.length > 0 ? selectedEntries.length : ''}</span>
-        </SubmitButton>
       </div>
     </BottomSheet>
   );

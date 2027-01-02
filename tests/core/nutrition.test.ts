@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { displayAmount, preciseAmount, totalAmount,
   computeRecipeNutrition,
   estimateCaloriesFromMacros,
+  groupByHour,
+  logsOfDay,
   scaleNutrients,
   sumNutrients,
+  toggleSelected,
 } from '@/core/nutrition';
-import type { Recipe } from '@/types/nutrition';
+import type { FoodLogEntry, Recipe } from '@/types/nutrition';
 
 describe('nutrition math', () => {
   it('scales per-100g nutrients accurately', () => {
@@ -78,5 +81,24 @@ describe('decimals', () => {
 describe('displayAmount', () => {
   it('shows whole numbers but keeps one decimal below 1', () => {
     expect([25.2, 3.5, 1.04, 0.44, 0.97, 0].map(displayAmount)).toEqual([25, 4, 1, 0.4, 1, 0]);
+  });
+});
+
+describe('foods of a day', () => {
+  const log = (id: string, date: string, hour: number, minute = 0) =>
+    ({ id, date, hour, minute, createdAt: `2027-01-0${id.length}` }) as FoodLogEntry;
+  const logs = [log('dd', '2027-01-01', 13), log('a', '2027-01-01', 8, 30), log('b', '2027-01-01', 8), log('x', '2027-01-02', 8), log('c', '2027-01-01', 13)];
+
+  it('come by time, the newest first within a minute, in groups by hour', () => {
+    const day = logsOfDay(logs, '2027-01-01');
+    expect(day.map((l) => l.id)).toEqual(['b', 'a', 'dd', 'c']);
+    expect([...groupByHour(day)].map(([h, foods]) => [h, foods.length])).toEqual([[8, 2], [13, 2]]);
+  });
+
+  it('are selected together, and taken off only when all were selected', () => {
+    const hour = logs.filter((l) => l.hour === 13);
+    const all = toggleSelected(new Set(['a', 'c']), hour);
+    expect([...all].sort()).toEqual(['a', 'c', 'dd']);
+    expect([...toggleSelected(all, hour)]).toEqual(['a']);
   });
 });

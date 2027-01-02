@@ -196,3 +196,30 @@ export function recipeToFoodItem(recipe: Recipe): FoodItem {
 export function estimateCaloriesFromMacros(protein: number, carbs: number, fat: number): number {
   return Math.round(protein * 4 + carbs * 4 + fat * 9);
 }
+
+/** The foods of one day as the Log shows them */
+export const logsOfDay = (logs: readonly FoodLogEntry[], date: string): FoodLogEntry[] =>
+  logs
+    .filter((l) => l.date === date)
+    .sort(
+      (a, b) =>
+        a.hour - b.hour ||
+        a.minute - b.minute ||
+        // Newest first; a fixed order puts a food back in its own place after Undo
+        b.createdAt.localeCompare(a.createdAt) ||
+        a.id.localeCompare(b.id)
+    );
+
+export function groupByHour(logs: readonly FoodLogEntry[]): Map<number, FoodLogEntry[]> {
+  const hours = new Map<number, FoodLogEntry[]>();
+  for (const entry of logs) hours.set(entry.hour, [...(hours.get(entry.hour) ?? []), entry]);
+  return hours;
+}
+
+/** Selects all of `entries`, or takes them off when all are selected */
+export function toggleSelected(selected: ReadonlySet<string>, entries: readonly FoodLogEntry[]): Set<string> {
+  const next = new Set(selected);
+  const allIn = entries.every((e) => next.has(e.id));
+  for (const e of entries) if (allIn) next.delete(e.id); else next.add(e.id);
+  return next;
+}

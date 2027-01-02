@@ -22,7 +22,7 @@ export function SelectionBar({ count, calories, allSelected, onToggleAll, onReci
         haptics.tap();
         run();
       }}
-      className={`flex h-12 min-w-14 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 text-[0.66rem] leading-none font-medium active:bg-white/[0.08] ${cls}`}
+      className={`flex h-12 min-w-14 flex-col max-[375px]:min-w-12 items-center justify-center gap-1 rounded-2xl px-1.5 text-[0.66rem] leading-none font-medium active:bg-white/[0.08] ${cls}`}
     >
       {icon}
       {label}

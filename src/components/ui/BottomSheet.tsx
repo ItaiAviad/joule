@@ -17,8 +17,7 @@ interface BottomSheetProps {
   headerRight?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
-  tall?: boolean;
-  size?: 'auto' | 'medium' | 'tall' | 'full';
+  size?: 'auto' | 'tall' | 'full';
   expandable?: boolean;
   /** Pre-warm offscreen after initial paint so first open has 0ms mount/layout delay */
   keepMounted?: boolean;
@@ -73,8 +72,7 @@ export function BottomSheet({
   headerRight,
   footer,
   children,
-  tall = false,
-  size,
+  size = 'auto',
   expandable = false,
   keepMounted = false,
   fill = false,
@@ -162,7 +160,7 @@ export function BottomSheet({
       const scrollEl = scrollRef.current;
       if (!sheetEl || !scrollEl || frozen()) return;
       // Lock the height first, so the extra scroll room below never resizes an auto-height sheet
-      if (resolvedSize === 'auto' && !expandable && !sheetEl.style.height) {
+      if (size === 'auto' && !expandable && !sheetEl.style.height) {
         sheetEl.style.height = `${sheetEl.offsetHeight}px`;
       }
       scrollEl.style.setProperty('--sheet-kb-pad', `${px}px`);
@@ -227,15 +225,12 @@ export function BottomSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, Boolean(footer)]);
 
-  const resolvedSize = size ?? (tall ? 'tall' : 'auto');
   const baseHeightRatio =
-    resolvedSize === 'full'
+    size === 'full'
       ? 0.93
-      : resolvedSize === 'tall'
+      : size === 'tall'
         ? 0.88
-        : resolvedSize === 'medium'
-          ? 0.76
-          : 0.84;
+        : 0.84;
 
   const getRestOffset = () => {
     if (!expandable || typeof window === 'undefined') return 0;
@@ -389,13 +384,11 @@ export function BottomSheet({
 
   const heightCls = expandable
     ? 'h-[100dvh]'
-    : resolvedSize === 'full'
+    : size === 'full'
       ? 'h-[93dvh]'
-      : resolvedSize === 'tall'
+      : size === 'tall'
         ? 'h-[88dvh]'
-        : resolvedSize === 'medium'
-          ? 'h-[76dvh]'
-          : 'min-h-[62dvh] max-h-[84dvh]';
+        : 'min-h-[62dvh] max-h-[84dvh]';
 
   /** Where the sheet is right now, so grabbing it mid-animation never makes it jump */
   const currentOffset = (fallback: number) => {

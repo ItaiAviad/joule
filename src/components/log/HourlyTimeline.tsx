@@ -1,22 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Plus } from 'lucide-react';
 import { currentTimeSlot, formatHour, toDateKey } from '@/core/dates';
 import { haptics } from '@/core/haptics';
 import { afterSheetExit } from '@/core/motion';
-import { sumLogEntries } from '@/core/nutrition';
+import { groupByHour, logsOfDay, sumLogEntries, toggleSelected } from '@/core/nutrition';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useHoldDrag } from '@/hooks/useHoldDrag';
 import { copyLogs, deleteLogs, moveLogs } from '@/store/logActions';
 import { useDayTargets, useStorePick } from '@/store/useAppStore';
 import { AnimatedRow, AnimatedRows } from '@/components/ui/AnimatedRows';
-import { MacroColumns } from '@/components/ui/MacroLine';
 import { MacroTiles, macroTiles } from '@/components/ui/MacroTiles';
 import { NutrientBreakdownSheet } from '@/components/nutrients/NutrientBreakdownSheet';
 import type { FoodLogEntry, NutrientProfile } from '@/types/nutrition';
 import { BottomDock } from './BottomDock';
 import { CopyToSheet } from './CopyToSheet';
 import { EditLogEntrySheet } from './EditLogEntrySheet';
+import { HourHeader } from './HourHeader';
 import { LogRow } from './LogRow';
 import { NutrientStrip } from './NutrientStrip';
 import { showsAllLogHours } from './logPrefs';
@@ -41,20 +40,7 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
   const [copying, setCopying] = useState<FoodLogEntry[] | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NONE);
 
-  const dayLogs = useMemo(
-    () =>
-      foodLogs
-        .filter((l) => l.date === selectedDate)
-        .sort(
-          (a, b) =>
-            a.hour - b.hour ||
-            a.minute - b.minute ||
-            // Newest first; a fixed order puts a food back in its own place after Undo
-            b.createdAt.localeCompare(a.createdAt) ||
-            a.id.localeCompare(b.id)
-        ),
-    [foodLogs, selectedDate]
-  );
+  const dayLogs = useMemo(() => logsOfDay(foodLogs, selectedDate), [foodLogs, selectedDate]);
   const selected = useMemo(() => dayLogs.filter((e) => selectedIds.has(e.id)), [dayLogs, selectedIds]);
   const selecting = selected.length > 0;
   const clearSelection = () => setSelectedIds(NONE);
@@ -62,13 +48,7 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
   useBackHandler(selecting, clearSelection);
   useEffect(clearSelection, [selectedDate, active]);
 
-  const toggle = (entries: FoodLogEntry[]) =>
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      const allIn = entries.every((e) => next.has(e.id));
-      for (const e of entries) if (allIn) next.delete(e.id); else next.add(e.id);
-      return next;
-    });
+  const toggle = (entries: FoodLogEntry[]) => setSelectedIds((prev) => toggleSelected(prev, entries));
 
   /** Holding a selected food takes the whole selection along */
   const groupOf = (entry: FoodLogEntry) => (selectedIds.has(entry.id) ? selected : [entry]);
@@ -107,11 +87,7 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
   const onDelete = useCallback((entry: FoodLogEntry) => deleteLogs([entry]), []);
   const onCopy = useCallback((entry: FoodLogEntry) => copyLogs([entry], entry.date), []);
 
-  const byHour = useMemo(() => {
-    const map = new Map<number, FoodLogEntry[]>();
-    for (const entry of dayLogs) map.set(entry.hour, [...(map.get(entry.hour) ?? []), entry]);
-    return map;
-  }, [dayLogs]);
+  const byHour = useMemo(() => groupByHour(dayLogs), [dayLogs]);
 
   const usualHours = useMemo(() => {
     if (showsAllLogHours(profile)) return ALL_HOURS;
@@ -161,41 +137,15 @@ export function HourlyTimeline({ active, onAddAtHour, onOpenNutrients, onCreateR
                       {formatHour(h)}
                     </span>
                   ) : (
-                    // The whole line is one button, so either thumb reaches it
-                    <button
-                      type="button"
-                      aria-label={selecting ? `Select ${formatHour(h)}` : `Add food at ${formatHour(h)}`}
-                      // In selection mode an hour selects all of its foods
-                      disabled={selecting && entries.length === 0}
-                      onClick={() => {
-                        // Opening Add food or the scanner feels like the + button
-                        haptics.pick();
-                        if (selecting) toggle(entries);
-                        else onAddAtHour(h);
-                      }}
-                      className="group relative flex w-full items-center justify-between before:absolute before:-inset-x-2 before:-inset-y-2"
-                    >
-                      <span className="glass-btn flex h-8 items-center gap-1.5 rounded-xl pr-2 pl-2.5 group-active:scale-95">
-                        <span
-                          className={`tabular text-[0.8rem] font-semibold ${
-                            isTarget ? 'text-accent-pale' : entries.length > 0 ? 'text-white' : 'text-zinc-400'
-                          }`}
-                        >
-                          {formatHour(h)}
-                        </span>
-                        {selecting ? (
-                          <Check className="h-3.5 w-3.5 stroke-[2.4] text-zinc-400" />
-                        ) : (
-                          <Plus className="h-3.5 w-3.5 stroke-[2.4] text-accent-soft" />
-                        )}
-                      </span>
-                      {showHourTotals && entries.length > 0 && (
-                        // The same right edge as the foods below, which puts all numbers in one column
-                        <span className="pr-3">
-                          <MacroColumns nutrients={sumLogEntries(entries)} />
-                        </span>
-                      )}
-                    </button>
+                    <HourHeader
+                      hour={h}
+                      entries={entries}
+                      selecting={selecting}
+                      selected={selecting && entries.length > 0 && entries.every((e) => selectedIds.has(e.id))}
+                      target={isTarget}
+                      showTotals={showHourTotals}
+                      onPress={() => (selecting ? toggle(entries) : onAddAtHour(h))}
+                    />
                   )}
 
                   <div className={entries.length > 0 ? 'mt-2 -mb-2' : ''}>

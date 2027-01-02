@@ -10,35 +10,35 @@ interface LogRowProps {
   entry: FoodLogEntry;
   showTime: boolean;
   /** Swipe to copy or delete */
-  swipe: boolean;
+  swipe?: boolean;
   /** Null outside selection mode */
   selected: boolean | null;
-  lifted: boolean;
+  lifted?: boolean;
   /** Must be stable: rows re-render only when their own data changes */
   onPress: (entry: FoodLogEntry) => void;
-  onHoldStart: (entry: FoodLogEntry, e: React.PointerEvent) => void;
-  onDelete: (entry: FoodLogEntry) => void;
-  onCopy: (entry: FoodLogEntry) => void;
+  onHoldStart?: (entry: FoodLogEntry, e: React.PointerEvent) => void;
+  onDelete?: (entry: FoodLogEntry) => void;
+  onCopy?: (entry: FoodLogEntry) => void;
 }
 
-/** One logged food in the timeline. Its numbers sit in the same columns as the hour totals above. */
+/** One logged food in the timeline and in Copy from. Its numbers sit in the same columns as the hour totals above. */
 export const LogRow = memo(function LogRow({
   entry,
   showTime,
-  swipe,
+  swipe = false,
   selected,
-  lifted,
+  lifted = false,
   onPress,
   onHoldStart,
   onDelete,
   onCopy,
 }: LogRowProps) {
   return (
-    <SwipeRow disabled={!swipe} onDelete={() => onDelete(entry)} onCopy={() => onCopy(entry)}>
+    <SwipeRow disabled={!swipe} onDelete={() => onDelete?.(entry)} onCopy={() => onCopy?.(entry)}>
       <button
         type="button"
         aria-pressed={selected ?? undefined}
-        onPointerDown={(e) => onHoldStart(entry, e)}
+        onPointerDown={(e) => onHoldStart?.(entry, e)}
         onClick={() => onPress(entry)}
         className={`glass-tile relative block w-full rounded-2xl px-3 py-2.5 text-left select-none ${
           lifted ? 'opacity-35' : ''
