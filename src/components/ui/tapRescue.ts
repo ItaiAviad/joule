@@ -1,5 +1,7 @@
 /** Finger travel that still counts as a press */
 const MAX_TRAVEL = 24;
+/** Up or down on the sticky bar of a sheet: more than this was meant to scroll, not to save */
+const MAX_FOOTER_TRAVEL = 12;
 const MAX_PRESS_MS = 350;
 const CLICK_WAIT_MS = 80;
 /** A touch this soon after scrolling only stops the scroll */
@@ -55,6 +57,7 @@ export function installTapRescue(): void {
     if (answered) return void (forget = window.setTimeout(() => (answered = false), 400));
     if (!p || p.id !== e.pointerId || performance.now() - p.at > MAX_PRESS_MS) return;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > MAX_TRAVEL) return;
+    if (Math.abs(e.clientY - p.y) > MAX_FOOTER_TRAVEL && p.button.closest('[data-sheet-footer]')) return;
     window.clearTimeout(waiting);
     waiting = window.setTimeout(() => {
       waiting = 0;

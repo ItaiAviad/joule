@@ -581,7 +581,7 @@ export function BottomSheet({
           e.preventDefault();
           onClose();
         }}
-        style={{ willChange: 'opacity' }}
+        style={{ willChange: 'opacity', touchAction: 'none' }}
         className="fixed inset-0 bg-black/72"
       />
 
@@ -669,7 +669,10 @@ export function BottomSheet({
         {footer && (
           <div
             ref={footerRef}
+            data-sheet-footer
             style={{
+              // It has nothing to scroll, so the browser would scroll the page behind the sheet
+              touchAction: 'none',
               transform:
                 expandable && !expanded
                   ? `translate3d(0, calc(-1 * (${Math.round((1 - baseHeightRatio) * 100)}dvh + var(--sheet-kb, 0px))), 0)`
