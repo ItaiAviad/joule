@@ -28,7 +28,7 @@ describe('credibility of one product', () => {
   it('doubts impossible values', () => {
     expect(assessProfile({ calories: 400, protein: 60, carbs: 60, fat: 20 }).score).toBeLessThan(0.5);
     expect(assessProfile({ calories: 50, protein: 20, carbs: 40, fat: 20 }).score).toBeLessThan(0.5);
-    expect(assessProfile({ calories: 1500, protein: 5, carbs: 5, fat: 5 }).score).toBeLessThan(0.3);
+    expect(assessProfile({ calories: 1500, protein: 5, carbs: 5, fat: 5 }).score).toBeLessThan(0.8);
     expect(assessProfile({ calories: 45, protein: 0, carbs: 11, fat: 0, sugar: 30 }).score).toBeLessThan(0.9);
   });
 

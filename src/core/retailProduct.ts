@@ -9,6 +9,8 @@ export interface RetailProduct {
   brand?: string;
   /** Nutrients per 100 g/ml (kcal, grams; mg for sodium, cholesterol and minerals) */
   per100g: Partial<NutrientProfile>;
+  /** Sugar alcohols in 100 g, only to check the energy */
+  polyols?: number;
   servingGrams?: number;
   servingLabel?: string;
   /** Where it comes from, such as "rami-levy" */
@@ -19,6 +21,15 @@ export interface RetailProduct {
 
 type Key = keyof NutrientProfile;
 
+/**
+ * Rows that name a main nutrient but hold only a part of it: teaspoons of sugar "of all carbs",
+ * lactose, one single fatty acid, soluble fiber. Taken for the nutrient they gave bread 1 g of carbs.
+ */
+const PART_ROW =
+  /כפיות|כפית|teaspoon|לקטוז|lactose|חומצת שומן|אומגה|omega|חומצות אורגניות|מסיסים|soluble|מטבולית/i;
+
+export const isPolyolRow = (label: string) => /רב[\s-]*כהל|polyol/i.test(label);
+
 /** Hebrew / English nutrition row labels -> nutrient keys (specific rows first). */
 const LABEL_RULES: [Key, RegExp, RegExp?][] = [
   ['monounsaturatedFat', /חד[\s-]*בלתי|monounsat/i],
@@ -27,7 +38,7 @@ const LABEL_RULES: [Key, RegExp, RegExp?][] = [
   ['transFat', /טרנס|טראנס|trans/i],
   ['cholesterol', /כולסטרול|cholesterol/i],
   ['addedSugar', /סוכר.*מוסף|סוכר.*מוספים|added sugar/i],
-  ['sugar', /סוכר|sugar/i, /כפיות|כפית|teaspoon|כהל|polyol|alcohol/i],
+  ['sugar', /סוכר|sugar/i, /כהל|polyol|alcohol/i],
   ['alcohol', /אלכוהול|alcohol/i, /סוכר|sugar/i],
   ['carbs', /פחמימ|carbohydrate/i],
   ['fiber', /סיבים|fib(?:er|re)/i],
@@ -70,6 +81,7 @@ export function tidyName(raw: string | undefined): string {
 }
 
 export function classifyLabel(label: string): Key | null {
+  if (PART_ROW.test(label)) return null;
   for (const [key, match, reject] of LABEL_RULES) {
     if (match.test(label) && !reject?.test(label)) return key;
   }

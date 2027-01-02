@@ -58,6 +58,12 @@ export function barcodeKey(raw: string | undefined | null): string {
   return stripped.length >= 13 ? stripped : stripped.padStart(13, '0');
 }
 
+/** A code of the US or Canada (UPC): a GTIN-13 that starts with 0, and not a padded EAN-8 */
+export function isUpcCode(raw: string | undefined | null): boolean {
+  const code = cleanBarcode(raw);
+  return /^0(?!0000)/.test(barcodeKey(expandUpcE(code) ?? code));
+}
+
 /** True when two raw codes identify the same product. */
 export function sameBarcode(a: string | undefined | null, b: string | undefined | null): boolean {
   const ka = barcodeKey(a);
