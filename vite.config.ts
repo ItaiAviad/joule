@@ -70,6 +70,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // The barcode tests compute for seconds, longer while the build runs beside them
+    testTimeout: 30_000,
     // Its module files have no type in their package: Vite reads them, Node does not
     server: { deps: { inline: [/@zxing/] } },
   },
