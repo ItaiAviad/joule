@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Joule</string>
+    <string name="title_activity_main">Joule</string>
+    <string name="package_name">app.joule.tracker</string>
+    <string name="custom_url_scheme">app.joule.tracker</string>
+    <string name="shortcut_add_food">Add food</string>
+    <string name="shortcut_barcode">Barcode</string>
+    <string name="shortcut_weigh_in">Weigh-in</string>
+</resources>

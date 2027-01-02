@@ -13,7 +13,7 @@
 - `npm run apk` — same without the phone. `npm run pr -- <n>` — check out a PR and test it (never merges).
 - `node scripts/unused.mjs` — lists exports nothing uses.
 - `scripts/ui/chrome.mjs` — drives the app in headless Chrome with sample data (`open`, `tap`, `shot`) for UI checks.
-- `android/` is git-ignored and local to the maintainer's machine; don't expect it in a fresh clone.
+- `android/` holds the Android app (`app/src/main/java/app/joule/tracker`); its build output and copied web files are git-ignored.
 
 ## Saving Tokens
 - Use the map below to open only the files a task needs; `grep -n` first, then read line ranges in files over 400 lines (`App.tsx`, `BottomSheet.tsx`, `RecipesView.tsx`, `FoodSearchSheet.tsx`, `HourlyTimeline.tsx`).

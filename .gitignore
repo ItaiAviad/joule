@@ -27,8 +27,7 @@ dist-ssr/
 coverage/
 .vitest/
 
-# Mobile / Capacitor (future)
-android/
+# iOS is not built
 ios/
 
 # On-device OCR runtime (synced from node_modules by scripts/sync-ocr-assets.mjs)

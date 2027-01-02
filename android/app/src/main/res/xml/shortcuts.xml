@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_food"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_food"
+        android:shortcutShortLabel="@string/shortcut_add_food">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.joule.tracker"
+            android:targetClass="app.joule.tracker.ShortcutActivity"
+            android:data="joule://shortcut/add-food" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="scan_barcode"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_barcode"
+        android:shortcutShortLabel="@string/shortcut_barcode">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.joule.tracker"
+            android:targetClass="app.joule.tracker.ShortcutActivity"
+            android:data="joule://shortcut/barcode" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="weigh_in"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_weigh_in"
+        android:shortcutShortLabel="@string/shortcut_weigh_in">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.joule.tracker"
+            android:targetClass="app.joule.tracker.ShortcutActivity"
+            android:data="joule://shortcut/weigh-in" />
+    </shortcut>
+</shortcuts>
