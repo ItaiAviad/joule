@@ -63,7 +63,10 @@ export function BodyPrefsSheet({ open, onClose }: BodyPrefsSheetProps) {
         setHeightIn(String(fi.inches));
       }
     } else {
-      if (heightFt || heightIn) {
+      // Whole inches are less exact: an untouched height keeps its centimeters
+      const fi = cmToFeetInches(Number(heightCm) || 0);
+      const same = String(fi.feet) === heightFt && String(fi.inches) === heightIn;
+      if ((heightFt || heightIn) && !same) {
         setHeightCm(String(feetInchesToCm(Number(heightFt) || 0, Number(heightIn) || 0)));
       }
     }
