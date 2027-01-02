@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { Segmented } from '@/components/ui/Segmented';
 import {
@@ -49,6 +49,16 @@ interface FoodSearchSheetProps {
   onQuickLog?: (food: FoodItem, portion: LastPortion) => void;
 }
 
+
+/**
+ * High enough for a thumb: here a swipe to the right goes back to Frequent. Its pressed color also
+ * keeps the browser from giving a touch near the edge to the row below.
+ */
+const GroupHeading = ({ children }: { children: ReactNode }) => (
+  <div className="flex h-10 items-center gap-2 text-[0.84rem] font-medium tracking-wider text-zinc-300 uppercase active:text-zinc-100">
+    {children}
+  </div>
+);
 
 export function FoodSearchSheet({
   open,
@@ -216,20 +226,20 @@ export function FoodSearchSheet({
       ) : (
         <>
           {ownFoods.recipes.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
-                <BookOpen className="h-3 w-3 text-accent-soft" />
+            <div className="-mt-1 space-y-1">
+              <GroupHeading>
+                <BookOpen className="h-4 w-4 text-accent-soft" />
                 <span>Recipes</span>
-              </div>
+              </GroupHeading>
               <IncrementalList items={ownFoods.recipes} renderItem={renderFoodRow} />
             </div>
           )}
           {ownFoods.custom.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-[0.76rem] font-medium tracking-wider text-zinc-400 uppercase">
-                <Utensils className="h-3 w-3 text-emerald-300" />
+            <div className="-mt-1 space-y-1">
+              <GroupHeading>
+                <Utensils className="h-4 w-4 text-emerald-300" />
                 <span>Custom Foods</span>
-              </div>
+              </GroupHeading>
               <IncrementalList items={ownFoods.custom} renderItem={renderFoodRow} />
             </div>
           )}
