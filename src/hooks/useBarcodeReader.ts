@@ -16,10 +16,10 @@ const MAX_SIDE = 1280;
 const BAND = 0.85;
 /** Rest between two readings, and never less than the reading took: the preview needs the phone too */
 const PAUSE_MS = 110;
-/** The phone's own decoder gets help when it finds nothing for this long */
-const HELP_AFTER_MS = 2000;
-/** The help is heavy work: without a rest it heats the phone, and a hot phone shows a slow picture */
-const HELP_EVERY_MS = 700;
+/** After this time without a read the code is a hard one and gets help */
+const HELP_AFTER_MS = 500;
+/** The help is heavy work: without a rest twice as long it heats the phone, and a hot phone shows a slow picture */
+const HELP_REST = 2;
 
 /** The phone's own decoder, or null where it is missing or cannot read product codes */
 async function nativeDetector(): Promise<Detector | null> {
@@ -87,8 +87,8 @@ interface BarcodeReaderOptions {
 /**
  * Reads barcodes at any angle from the camera picture that the user sees: mostly the area of the
  * guide frame, which is faster, and now and then the whole view. The phone's own decoder is used
- * when it has one. Where it has none, or finds nothing for a while, a JavaScript decoder reads
- * in the background.
+ * when it has one. A code that it cannot read (dark, blurred, shiny) goes to our own decoder in the
+ * background, which adds up the pictures.
  */
 export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeReaderOptions): void {
   const latest = useRef({ zoom, onRead });
@@ -101,29 +101,31 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
     let frame = 0;
     let sent = 0;
     let workerBusy = false;
-    let helpedAt = 0;
-    const startedAt = performance.now();
+    /** The phone's own decoder reads a clear code before this time; what it reads later must come twice */
+    const hardFrom = performance.now() + HELP_AFTER_MS;
+    let helpAt = hardFrom;
     const gate = createScanGate();
 
-    const accept = (raw: string | null) => {
-      const code = raw && running ? gate(raw) : null;
+    const accept = (raw: string | null, clear: boolean) => {
+      const code = raw && running ? gate(raw, clear) : null;
       if (!code) return;
       running = false;
       latest.current.onRead(code);
     };
 
-    const sendToWorker = (picture: ImageBitmap | ImageData) => {
+    const sendToWorker = (picture: ImageBitmap | ImageData, hard: boolean) => {
       const target = startWorker();
       workerBusy = true;
-      helpedAt = performance.now();
+      const sentAt = performance.now();
       target.onmessage = ({ data }: MessageEvent<string | null>) => {
         workerBusy = false;
-        accept(data);
+        helpAt = performance.now() + HELP_REST * (performance.now() - sentAt);
+        accept(data, true);
       };
       target.onerror = () => {
         workerBusy = false;
       };
-      const request: DecodeRequest = { frame: sent++, picture };
+      const request: DecodeRequest = { frame: sent++, hard, picture };
       target.postMessage(request, 'close' in picture ? [picture] : [picture.data.buffer]);
     };
 
@@ -135,14 +137,14 @@ export function useBarcodeReader({ active, videoRef, zoom, onRead }: BarcodeRead
         const began = performance.now();
         const ready = video && video.videoWidth > 0 && video.clientHeight > 0;
         if (ready && (detector || !workerBusy)) {
-          const help = !detector || (began - startedAt > HELP_AFTER_MS && began - helpedAt > HELP_EVERY_MS);
+          const help = !detector || began > helpAt;
           try {
             const turn = detector ? frame++ : sent;
             const picture = await grab(video, latest.current.zoom, turn % 3 === 2);
             if (!running) break;
-            if (detector) for (const { rawValue } of await detector.detect(picture)) accept(rawValue);
+            if (detector) for (const { rawValue } of await detector.detect(picture)) accept(rawValue, began < hardFrom);
             failures = 0;
-            if (running && help && !workerBusy) sendToWorker(picture);
+            if (running && help && !workerBusy) sendToWorker(picture, detector !== null);
             else if ('close' in picture) picture.close();
           } catch {
             // Some phones offer the native decoder without the service behind it

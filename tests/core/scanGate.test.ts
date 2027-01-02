@@ -20,4 +20,11 @@ describe('scan gate', () => {
     expect(gate('7290000066319')).toBe('7290000066319');
     expect(gate('')).toBeNull();
   });
+
+  it('wants a code from a bad picture twice', () => {
+    const gate = createScanGate();
+    expect(gate('7017157655543', false)).toBeNull();
+    expect(gate('7298157655546', false)).toBeNull();
+    expect(gate('7298157655546', false)).toBe('7298157655546');
+  });
 });

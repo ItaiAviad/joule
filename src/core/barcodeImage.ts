@@ -34,7 +34,28 @@ export function toGray(rgba: Uint8ClampedArray, width: number, height: number): 
  * gradients (structure tensor), and neighbors are added up so that one line alone never wins.
  * `skip` leaves out the best places, for a second look when the first was not a barcode.
  */
-export function findBars({ data, width, height }: GrayImage, skip = 0): BarsRegion | null {
+export function findBars(image: GrayImage, skip = 0): BarsRegion | null {
+  const found = barsIn(image, skip);
+  if (found || Math.min(image.width, image.height) < 320) return found;
+  // The noise of a dark picture hides the direction of the bars: a smaller picture has less of it
+  const small = findBars(halve(image), skip);
+  return small && { x: small.x * 2, y: small.y * 2, angle: small.angle };
+}
+
+function halve({ data, width, height }: GrayImage): GrayImage {
+  const w = width >> 1;
+  const h = height >> 1;
+  const out = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = 2 * y * width + 2 * x;
+      out[y * w + x] = (data[i]! + data[i + 1]! + data[i + width]! + data[i + width + 1]!) / 4;
+    }
+  }
+  return { data: out, width: w, height: h };
+}
+
+function barsIn({ data, width, height }: GrayImage, skip: number): BarsRegion | null {
   const size = Math.max(8, Math.floor(Math.max(width, height) / BLOCKS));
   const cols = Math.max(1, Math.floor(width / size));
   const rows = Math.max(1, Math.floor(height / size));
