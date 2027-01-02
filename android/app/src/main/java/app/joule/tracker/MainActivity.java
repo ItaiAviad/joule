@@ -404,7 +404,11 @@ public class MainActivity extends BridgeActivity {
                     webView.evaluateJavascript(js, null);
                 }
             }
-            return insets;
+            // The page makes room for the keyboard itself. A WebView that knows of it too shrinks the visible
+            // part of the page: a finger can then shift everything, and it jumps back as the keyboard closes.
+            return new WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .build();
         });
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
