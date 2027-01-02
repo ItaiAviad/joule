@@ -35,7 +35,7 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
     const today = toDateKey();
     // A past day is complete, so its own food counts; today's does not yet
     const until = selectedDate < today ? addDays(selectedDate, 1) : today;
-    return computeSmartTdee(profile, entries, foodLogs, undefined, until);
+    return computeSmartTdee(profile, entries, foodLogs, until);
   }, [profile, entries, foodLogs, selectedDate]);
 
   const photoEntries = useMemo(
@@ -44,10 +44,10 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
   );
 
   const weightUnit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
-  const measured = smart?.observedTdee != null && [
-    { label: 'kcal eaten / day', value: smart.adaptive.avgIntakeKcal?.toLocaleString() },
-    { label: 'kcal measured', value: smart.observedTdee.toLocaleString() },
-    { label: 'measured share', value: `${Math.round(smart.observedWeight * 100)}%` },
+  const measured = smart?.adaptive.avgIntakeKcal != null && [
+    { label: 'kcal eaten', value: smart.adaptive.avgIntakeKcal.toLocaleString() },
+    { label: 'kcal by formula', value: smart.formula.total.toLocaleString() },
+    { label: 'measured', value: `${Math.round(smart.observedWeight * 100)}%` },
   ];
 
   return (
@@ -67,7 +67,7 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
           <p className="text-[0.76rem] font-semibold text-[#FDBA74] uppercase">Expenditure</p>
           <p className={`tabular mt-1 text-3xl font-semibold ${smart ? 'text-white' : 'text-zinc-500'}`}>
             {smart ? smart.tdee.toLocaleString() : '—'}
-            <span className="ml-1 text-xs font-normal text-zinc-500">kcal</span>
+            <span className="ml-1 text-xs font-normal text-zinc-500">kcal{smart?.adaptive.errorKcal != null && ` ± ${smart.adaptive.errorKcal}`}</span>
           </p>
         </div>
 
@@ -75,7 +75,7 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
           <>
             {/* Each part's share of the total; a tap on a part explains it */}
             <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/[0.06]">
-              {TDEE_PARTS.map(({ key, color }) => (
+              {TDEE_PARTS.filter(({ key }) => smart.breakdown[key] > 0).map(({ key, color }) => (
                 <div
                   key={key}
                   style={{

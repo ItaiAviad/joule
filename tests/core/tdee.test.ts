@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMacroPreset,
-  computeAdaptiveTdee,
   computeFormulaTdee,
   computeSmartTdee,
   computeWeightTrend,
 } from '@/core/tdee';
 import type { UserProfile, WeightEntry } from '@/types/biometric';
-import type { FoodLogEntry } from '@/types/nutrition';
 
 const BASE_PROFILE: UserProfile = {
   sex: 'male',
@@ -33,6 +31,14 @@ describe('TDEE & weight trend engine', () => {
     expect(trend[2]!.trendKg).toBeCloseTo(80.09, 2);
   });
 
+  it('does not follow a typing error, but a jump that comes twice', () => {
+    const trend = (...kg: number[]) =>
+      computeWeightTrend(kg.map((weightKg, i) => ({ id: `${i}`, date: `2026-01-0${i + 1}`, weightKg, createdAt: '' }))).map((p) => p.trendKg);
+    expect(trend(80, 800, 80)).toEqual([80, 80, 80]);
+    expect(trend(176, 80, 80)).toEqual([176, 176, 80]);
+    expect(trend(80, 84)[1]).toBeGreaterThan(80);
+  });
+
   it('uses Mifflin-St Jeor by default and Katch-McArdle when BF% is provided', () => {
     const mifflin = computeFormulaTdee(BASE_PROFILE, 80);
     expect(mifflin?.formulaUsed).toBe('mifflin');
@@ -43,41 +49,6 @@ describe('TDEE & weight trend engine', () => {
     expect(katch?.formulaUsed).toBe('katch');
     expect(katch?.leanBodyMassKg).toBe(68);
     expect(katch?.bmr).toBe(1839);
-  });
-
-  it('computes rolling adaptive TDEE from intake and trend delta', () => {
-    const weights: WeightEntry[] = [];
-    const logs: FoodLogEntry[] = [];
-    // 14 days losing ~0.5kg/week while eating 2000 kcal -> TDEE should be ~2550 kcal
-    for (let i = 0; i < 14; i++) {
-      const day = String(i + 1).padStart(2, '0');
-      const date = `2026-01-${day}`;
-      weights.push({
-        id: `w${i}`,
-        date,
-        weightKg: Math.round((80 - i * 0.075) * 100) / 100,
-        createdAt: `${date}T08:00:00Z`,
-      });
-      logs.push({
-        id: `l${i}`,
-        date,
-        hour: 13,
-        minute: 0,
-        foodId: 'f1',
-        foodName: 'Meal',
-        source: 'local',
-        servingLabel: '100g',
-        quantity: 1,
-        grams: 100,
-        nutrients: { calories: 2000, protein: 160, carbs: 200, fat: 60, fiber: 30 },
-        createdAt: `${date}T13:00:00Z`,
-      });
-    }
-
-    const adaptive = computeAdaptiveTdee(weights, logs, 14, '2026-01-15');
-    expect(adaptive.estimatedTdee).toBeGreaterThan(2550);
-    expect(adaptive.estimatedTdee).toBeLessThan(2605);
-    expect(adaptive.confidence).toBe('medium');
   });
 
   it('builds optional macro presets cleanly', () => {
@@ -98,7 +69,7 @@ describe('TDEE & weight trend engine', () => {
       []
     );
     expect(smart).not.toBeNull();
-    expect(smart!.mode).toBe('estimated');
+    expect(smart!.observedWeight).toBe(0);
     expect(smart!.breakdown.bmr + smart!.breakdown.neat + smart!.breakdown.eat + smart!.breakdown.tef).toBe(
       smart!.tdee
     );

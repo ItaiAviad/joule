@@ -130,29 +130,24 @@ export interface FormulaTdeeBreakdown {
   leanBodyMassKg?: number;
 }
 
+/** What the food log and the weigh-ins say; the numbers are null while there is too little of them */
 export interface AdaptiveTdeeResult {
-  estimatedTdee: number | null;
-  /** Standard error of the estimate */
+  /** Standard error of the expenditure: two of three times it is not further off */
   errorKcal: number | null;
-  /** Days between the first and the last weigh-in that count */
-  windowDays: number;
-  loggedCalorieDays: number;
+  /** Full food days since the first weigh-in */
+  foodDays: number;
+  /** Average of the last full food days, up to 28 */
   avgIntakeKcal: number | null;
-  trendChangeKg: number | null;
-  confidence: 'low' | 'medium' | 'high';
   note: string;
 }
 
 export interface SmartTdeeResult {
-  /** Best current TDEE (blended observed + formula prior) */
+  /** Best current TDEE: the formula, moved by the food log and the weigh-ins */
   tdee: number;
   /** Pure formula estimate from profile, steps, and workouts */
   formula: FormulaTdeeBreakdown;
-  /** Pure observed TDEE from intake + weight trend (null if insufficient data) */
-  observedTdee: number | null;
-  /** Weight given to observed data (0..1) */
+  /** How much of it is measured (0..1) */
   observedWeight: number;
-  mode: 'estimated' | 'blended' | 'observed';
   /** Reverse-decomposed components summing to `tdee` */
   breakdown: FormulaTdeeBreakdown;
   adaptive: AdaptiveTdeeResult;

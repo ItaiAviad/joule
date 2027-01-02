@@ -1,5 +1,6 @@
 import { APP_CONFIG } from '@/config/app';
 import { addDays, computeAgeFromBirthDate, diffDays, toDateKey } from './dates';
+import { expenditureOf, kcalPerKgOf, type EnergyDay } from './energyBalance';
 import type {
   ActivityPreset,
   AdaptiveTdeeResult,
@@ -53,14 +54,16 @@ export function computeWeightTrend(
 
   for (let i = 0; i < sorted.length; i++) {
     const e = sorted[i]!;
-    if (i === 0) {
-      prevTrend = e.weightKg;
-    } else {
-      const gap = Math.max(1, diffDays(prevDate, e.date));
+    const gap = Math.max(1, diffDays(prevDate, e.date));
+    // No body changes this much in two weeks: a typing error, until the next weigh-in says the same
+    const jump = gap <= 14 && Math.abs(e.weightKg - prevTrend) > 0.15 * prevTrend;
+    const again = jump && Math.abs(e.weightKg - sorted[i - 1]!.weightKg) < 0.05 * e.weightKg;
+    if (again) prevTrend = e.weightKg;
+    else if (!jump) {
       const effAlpha = 1 - Math.pow(1 - alpha, Math.min(gap, 7));
       prevTrend = prevTrend + effAlpha * (e.weightKg - prevTrend);
     }
-    prevDate = e.date;
+    if (!jump || again) prevDate = e.date;
     const roundedTrend = Math.round(prevTrend * 100) / 100;
     points.push({
       date: e.date,
@@ -176,17 +179,20 @@ export function computeFormulaTdee(
 
 /** Long enough for the weight slope to stand out from daily water changes */
 const WINDOW_DAYS = 28;
-/** Less data than this gives no measurement; just above it the blend still trusts the formulas most */
+/** Less data than this gives no measurement; just above it the formulas still count most */
 const MIN_SPAN_DAYS = 7;
 const MIN_WEIGH_INS = 4;
 const MIN_FOOD_DAYS = 5;
+/** Older days say nothing more about today, and after a long break without a scale it starts again */
+const HISTORY_DAYS = 365;
+const LONG_BREAK_DAYS = 60;
 /** Usual daily scatter of the scale (kg), counted as this many weigh-ins until the user's own scatter is known */
 const SCALE_NOISE_KG = 0.6;
 const SCALE_NOISE_WEIGH_INS = 10;
-/** How far food on days without a full log can be from the days with one */
-const UNLOGGED_DAY_ERROR_KCAL = 800;
 /** Usual error of the formula total for one person */
 const FORMULA_ERROR_KCAL = 300;
+/** Usual error of the energy in one kg of weight change */
+const KG_ENERGY_ERROR = 0.1;
 /** A weekly rate with a larger error than this says nothing; daily weigh-ins get below it in about two weeks */
 const MAX_RATE_ERROR_KG = 0.3;
 
@@ -220,108 +226,146 @@ export function computeWeeklyRate(trend: TrendWeightPoint[], todayKey: string = 
   return slope && slope.error * 7 <= MAX_RATE_ERROR_KG ? Math.round(slope.kgPerDay * 700) / 100 : null;
 }
 
-/** Calories of each full food day. A day far below the user's usual day, or below half of BMR, is half logged. */
-function fullFoodDays(foodLogs: FoodLogEntry[], from: string, before: string, bmr: number): Map<string, number> {
-  const days = new Map<string, number>();
-  for (const log of foodLogs) {
-    if (log.date >= from && log.date < before) {
-      days.set(log.date, (days.get(log.date) ?? 0) + log.nutrients.calories);
-    }
-  }
-  const sorted = [...days.values()].filter((kcal) => kcal >= 400).sort((a, b) => a - b);
-  // The upper quartile stays a full day even when most days are half logged
-  const usual = sorted[Math.floor(sorted.length * 0.75)] ?? 0;
-  const least = Math.max(400, usual / 2, bmr / 2);
-  for (const [date, kcal] of days) if (kcal < least) days.delete(date);
-  return days;
+interface FoodDay extends EnergyDay {
+  protein: number;
 }
 
-/**
- * Observed TDEE = average food - energy of the weight change, over the days that have both.
- * `errorKcal` tells how far off it can be: it falls with more weigh-ins, a longer span and fewer food gaps.
- */
-export function computeAdaptiveTdee(
-  weightEntries: WeightEntry[],
-  foodLogs: FoodLogEntry[],
-  windowDays: number = WINDOW_DAYS,
-  todayKey: string = toDateKey(),
-  bmr: number = 0
-): AdaptiveTdeeResult {
-  const from = addDays(todayKey, -windowDays);
-  const food = fullFoodDays(foodLogs, from, todayKey, bmr);
-  const foodDates = [...food.keys()].sort();
-  const pending = (note: string): AdaptiveTdeeResult => ({
-    estimatedTdee: null,
-    errorKcal: null,
-    windowDays: 0,
-    loggedCalorieDays: food.size,
-    avgIntakeKcal: null,
-    trendChangeKg: null,
-    confidence: 'low',
-    note,
-  });
-  const needsFood = (logged: number) => pending(`Measured after ${MIN_FOOD_DAYS} full food days (${logged} logged)`);
-  if (food.size < MIN_FOOD_DAYS) return needsFood(food.size);
+const middle = (sorted: number[], share: number) => sorted[Math.floor(sorted.length * share)] ?? 0;
+const ascending = (a: number, b: number) => a - b;
 
-  // The weigh-in on the morning after the last food day still shows that food
-  const firstFood = foodDates[0]!;
-  const afterFood = addDays(foodDates[foodDates.length - 1]!, 1);
-  const points = computeWeightTrend(weightEntries).filter((p) => p.date >= firstFood && p.date <= afterFood);
-  const spanDays = points.length > 0 ? diffDays(points[0]!.date, points[points.length - 1]!.date) : 0;
-  const slope = fitWeightSlope(points);
-  if (!slope || points.length < MIN_WEIGH_INS || spanDays < MIN_SPAN_DAYS) {
+/**
+ * The food of each day before `before`. People forget to log: `kcal` is null on a day far below the
+ * days around it or below half of BMR, on a lighter day without the usual evening food, and on a day
+ * with a typing error of several times the usual.
+ */
+function foodDays(foodLogs: FoodLogEntry[], from: string, before: string, bmr: number): Map<string, FoodDay> {
+  const sums = new Map<string, { kcal: number; carbs: number; protein: number; lastHour: number }>();
+  for (const { date, hour, nutrients } of foodLogs) {
+    if (date < from || date >= before) continue;
+    const day = sums.get(date) ?? { kcal: 0, carbs: 0, protein: 0, lastHour: 0 };
+    day.kcal += nutrients.calories;
+    day.carbs += nutrients.carbs;
+    day.protein += nutrients.protein;
+    day.lastHour = Math.max(day.lastHour, hour);
+    sums.set(date, day);
+  }
+  const dates = [...sums.keys()].sort();
+  const result = new Map<string, FoodDay>();
+  dates.forEach((date, i) => {
+    const day = sums.get(date)!;
+    // The logged days around it: what is usual changes with a diet
+    const near = dates.slice(Math.max(0, i - 14), i + 15).map((d) => sums.get(d)!);
+    const sizes = near.map((d) => d.kcal).filter((kcal) => kcal >= 400).sort(ascending);
+    // The upper quartile stays a full day even when most days are half logged
+    const usual = middle(sizes, 0.75);
+    const noEvening =
+      day.kcal < 0.85 * middle(sizes, 0.5) && day.lastHour <= middle(near.map((d) => d.lastHour).sort(ascending), 0.5) - 4;
+    const full = day.kcal >= Math.max(400, usual / 2, bmr / 2) && day.kcal <= 3 * usual && !noEvening;
+    result.set(date, { kcal: full ? day.kcal : null, carbs: day.carbs, protein: day.protein });
+  });
+  return result;
+}
+
+/** Body fat from height, weight, age and sex (Deurenberg), for users who did not give theirs */
+function bodyFatPercent(profile: UserProfile, weightKg: number): number {
+  if (profile.bodyFatPercent !== undefined) return profile.bodyFatPercent;
+  const bmi = weightKg / ((profile.heightCm ?? 175) / 100) ** 2;
+  const age = computeAgeFromBirthDate(profile.birthDate) ?? profile.age ?? 28;
+  return Math.min(50, Math.max(8, 1.2 * bmi + 0.23 * age - (profile.sex === 'female' ? 0 : 10.8) - 5.4));
+}
+
+/** First weigh-in of the time that counts: not longer ago than a year, and after the last long break */
+function measuredFrom(dates: string[], todayKey: string): string | undefined {
+  const recent = dates.filter((d) => d >= addDays(todayKey, -HISTORY_DAYS));
+  let start = recent[0];
+  recent.forEach((d, i) => {
+    if (i > 0 && diffDays(recent[i - 1]!, d) > LONG_BREAK_DAYS) start = d;
+  });
+  return start;
+}
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/**
+ * What the food log and the scale say about the expenditure: `followEnergy` goes through every day,
+ * starting from the formula. `share` is how much of the formula's doubt the measurement took away.
+ */
+function measure(
+  profile: UserProfile,
+  trend: TrendWeightPoint[],
+  foodLogs: FoodLogEntry[],
+  todayKey: string,
+  formula: FormulaTdeeBreakdown
+): { kcal: number; share: number; adaptive: AdaptiveTdeeResult } {
+  const points = trend.filter((p) => p.date <= todayKey);
+  const from = measuredFrom(points.map((p) => p.date), todayKey);
+  // Food of the two weeks before the first weigh-in tells what is usual
+  const food = foodDays(foodLogs, addDays(from ?? todayKey, -14), todayKey, formula.bmr);
+  const weighIns = points.filter((p) => from !== undefined && p.date >= from);
+  const last = weighIns[weighIns.length - 1]?.date;
+  // Food before the first weigh-in and after the last one shows on no scale
+  const full = [...food].filter(([date, d]) => d.kcal !== null && date >= from! && date < last!).map(([, d]) => d);
+
+  const pending = (note: string) => ({
+    kcal: formula.total,
+    share: 0,
+    adaptive: { errorKcal: null, foodDays: full.length, avgIntakeKcal: null, note },
+  });
+  if (!from || !last || weighIns.length < MIN_WEIGH_INS || diffDays(from, last) < MIN_SPAN_DAYS) {
+    const logged = [...food.values()].filter((d) => d.kcal !== null).length;
+    if (logged < MIN_FOOD_DAYS) return pending(`Measured after ${MIN_FOOD_DAYS} full food days (${logged} logged)`);
     return pending(`Measured after ${MIN_WEIGH_INS} weigh-ins over ${MIN_SPAN_DAYS} days`);
   }
+  if (full.length < MIN_FOOD_DAYS) {
+    return pending(`Measured after ${MIN_FOOD_DAYS} full food days (${full.length} logged)`);
+  }
 
-  const first = points[0]!.date;
-  const last = points[points.length - 1]!.date;
-  const intakes = foodDates.filter((d) => d >= first && d < last).map((d) => food.get(d)!);
-  if (intakes.length < MIN_FOOD_DAYS) return needsFood(intakes.length);
-
-  const avgIntake = intakes.reduce((a, b) => a + b, 0) / intakes.length;
-  const kcalPerKg = APP_CONFIG.defaults.kcalPerKgBodyweight;
-  const gaps = 1 - intakes.length / spanDays;
-  const errorKcal = Math.hypot(slope.error * kcalPerKg, gaps * UNLOGGED_DAY_ERROR_KCAL);
-
+  const weightKg = weighIns[weighIns.length - 1]!.trendKg;
+  const kcalPerKg = kcalPerKgOf(
+    (weightKg * bodyFatPercent(profile, weightKg)) / 100,
+    mean(full.map((d) => d.protein)) / weightKg
+  );
+  const { kcal, kcalError, known } = expenditureOf({
+    weights: new Map(weighIns.map((p) => [p.date, p.scaleKg])),
+    food,
+    from,
+    to: todayKey,
+    priorKcal: formula.total,
+    priorError: FORMULA_ERROR_KCAL,
+    kcalPerKg,
+  });
+  const recent = full.slice(-WINDOW_DAYS).map((d) => d.kcal!);
+  const eaten = mean(recent);
   return {
-    estimatedTdee: Math.max(800, Math.min(7000, Math.round(avgIntake - slope.kgPerDay * kcalPerKg))),
-    errorKcal: Math.round(errorKcal),
-    windowDays: spanDays,
-    loggedCalorieDays: intakes.length,
-    avgIntakeKcal: Math.round(avgIntake),
-    trendChangeKg: Math.round(slope.kgPerDay * spanDays * 100) / 100,
-    confidence: errorKcal <= FORMULA_ERROR_KCAL / 2 ? 'high' : errorKcal <= FORMULA_ERROR_KCAL ? 'medium' : 'low',
-    note: `From ${intakes.length} full food days and ${points.length} weigh-ins`,
+    kcal: Math.max(800, Math.min(7000, kcal)),
+    share: known,
+    adaptive: {
+      errorKcal: Math.round(Math.hypot(kcalError, KG_ENERGY_ERROR * (eaten - kcal))),
+      foodDays: full.length,
+      avgIntakeKcal: Math.round(eaten),
+      note: `From ${full.length} full food days and ${weighIns.length} weigh-ins`,
+    },
   };
 }
 
 /**
  * Smart Unified TDEE + Reverse Decomposition:
  * 1. Formula TDEE from all user inputs (weight, BF%, steps, workouts).
- * 2. Observed TDEE from real calories and weight change.
- * 3. Each counts by its error (inverse variance): with daily logs the observed part is about
- *    10% after 1 week, 50% after 2 weeks and 90% after 4 weeks.
- * 4. BMR, EAT and TEF keep their size and NEAT takes the rest, so the parts always add up to the total.
+ * 2. The food log and the scale move it, as much as they can prove (`core/energyBalance`).
+ * 3. BMR, EAT and TEF keep their size and NEAT takes the rest, so the parts always add up to the total.
  */
 export function computeSmartTdee(
   profile: UserProfile,
   weightEntries: WeightEntry[],
   foodLogs: FoodLogEntry[],
-  windowDays: number = WINDOW_DAYS,
   todayKey: string = toDateKey()
 ): SmartTdeeResult | null {
   const trend = computeWeightTrend(weightEntries);
   const formula = computeFormulaTdee(profile, trend[trend.length - 1]?.trendKg);
   if (!formula) return null;
 
-  const adaptive = computeAdaptiveTdee(weightEntries, foodLogs, windowDays, todayKey, formula.bmr);
-  const observedWeight =
-    adaptive.errorKcal === null
-      ? 0
-      : Math.round((100 * FORMULA_ERROR_KCAL ** 2) / (FORMULA_ERROR_KCAL ** 2 + adaptive.errorKcal ** 2)) / 100;
-  const observed = adaptive.estimatedTdee ?? formula.total;
-  const tdee = Math.round(formula.total * (1 - observedWeight) + observed * observedWeight);
-
+  const { kcal, share, adaptive } = measure(profile, trend, foodLogs, todayKey, formula);
+  const tdee = Math.round(kcal);
   const tefRate = Math.max(0, Math.min(0.25, profile.tefPercent ?? APP_CONFIG.defaults.tefPercent));
   const tef = Math.round((adaptive.avgIntakeKcal ?? tdee) * tefRate);
   // A measured total can be too small for all parts
@@ -331,9 +375,7 @@ export function computeSmartTdee(
   return {
     tdee,
     formula,
-    observedTdee: adaptive.estimatedTdee,
-    observedWeight,
-    mode: observedWeight >= 0.8 ? 'observed' : observedWeight > 0 ? 'blended' : 'estimated',
+    observedWeight: Math.round(share * 100) / 100,
     breakdown: { ...formula, bmr, neat: tdee - tef - bmr - eat, eat, tef, total: tdee },
     adaptive,
   };

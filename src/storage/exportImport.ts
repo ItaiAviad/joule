@@ -1,4 +1,4 @@
-import { computeAdaptiveTdee, computeFormulaTdee, computeWeightTrend } from '@/core/tdee';
+import { computeSmartTdee, computeWeightTrend } from '@/core/tdee';
 import { sumLogEntries } from '@/core/nutrition';
 import type { JouleExportPayload } from '@/types/export';
 
@@ -34,8 +34,8 @@ export function parseImportPayload(raw: string): JouleExportPayload {
 export function buildLlmMarkdownExport(payload: JouleExportPayload): string {
   const trend = computeWeightTrend(payload.weightEntries);
   const latestWeight = trend.length ? trend[trend.length - 1] : undefined;
-  const formula = computeFormulaTdee(payload.profile, latestWeight?.scaleKg);
-  const adaptive = computeAdaptiveTdee(payload.weightEntries, payload.foodLogs);
+  const smart = computeSmartTdee(payload.profile, payload.weightEntries, payload.foodLogs);
+  const formula = smart?.formula;
 
   // Group logs by date
   const logsByDate = new Map<string, typeof payload.foodLogs>();
@@ -64,9 +64,9 @@ export function buildLlmMarkdownExport(payload: JouleExportPayload): string {
     formula
       ? `- Formula TDEE (${formula.formulaUsed}): ${formula.total} kcal (BMR ${formula.bmr} + NEAT ${formula.neat} + EAT ${formula.eat} + TEF ${formula.tef})`
       : '- Formula TDEE: N/A',
-    adaptive.estimatedTdee
-      ? `- Adaptive Observed TDEE (${adaptive.windowDays}d, ${adaptive.confidence}): ${adaptive.estimatedTdee} kcal (Avg intake ${adaptive.avgIntakeKcal} kcal, trend Δ ${adaptive.trendChangeKg} kg)`
-      : `- Adaptive Observed TDEE: Pending (${adaptive.note})`,
+    smart
+      ? `- Expenditure now: ${smart.tdee}${smart.adaptive.errorKcal === null ? '' : ` ± ${smart.adaptive.errorKcal}`} kcal (${smart.adaptive.note})`
+      : '- Expenditure now: N/A',
     '',
     '## Daily Nutrition Log (Recent 30 Days)',
     '| Date | kcal | P (g) | C (g) | F (g) | Fiber (g) | Entries |',
