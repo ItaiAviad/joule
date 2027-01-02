@@ -22,6 +22,8 @@ import { useStorePick } from '@/store/useAppStore';
 import { PhotoCameraSheet } from './PhotoCameraSheet';
 import type { WeightEntry } from '@/types/biometric';
 
+const MAX_KG = 350;
+
 interface EditWeightEntrySheetProps {
   open: boolean;
   entry: WeightEntry | null;
@@ -93,11 +95,12 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
     void updateProfile({ weightUnit: nextUnit });
   };
 
+  const kg = toKg(Number(weight), unit);
+  const canSave = kg >= 25 && kg <= MAX_KG && Boolean(date);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const raw = Number(weight);
-    const kg = toKg(raw, unit);
-    if (!Number.isFinite(raw) || kg < 25 || kg > 350 || !date) return;
+    if (!canSave) return;
 
     haptics.success();
     const bfNum = bf ? Number(bf) : undefined;
@@ -143,11 +146,11 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           {entry && (
             <FooterIconButton icon={<Trash2 />} label="Delete weigh-in" tone="rose" onClick={handleDelete} />
           )}
-          <SubmitButton label="Save weigh-in" form={formId} />
+          <SubmitButton label="Save weigh-in" form={formId} disabled={!canSave} />
         </div>
       }
     >
-      <form noValidate id={formId} onSubmit={handleSave} className="space-y-3 pb-2">
+      <form noValidate id={formId} onSubmit={handleSave} className="space-y-3.5 pb-2">
         {photoDataUrl && (
           <div className="relative overflow-hidden rounded-2xl bg-black/40">
             <img
@@ -173,6 +176,7 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
         <div className="flex items-center gap-2">
           <NumberInput
             ref={weightInputRef}
+            max={fromKg(MAX_KG, unit)}
             value={weight}
             onChange={(v) => {
               userEditedWeightRef.current = true;
@@ -193,12 +197,26 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           </div>
         </div>
 
-        {/* Date */}
-        <DatePickerRow value={date} onChange={setDate} />
+        <div className="grid grid-cols-2 gap-2">
+          <DatePickerRow compact value={date} onChange={setDate} />
+          <NumberField label="Body fat" unit="%" max={60} value={bf} onChange={setBf} />
+        </div>
 
-        {/* Body Fat % + inline Photo button */}
         <div className="flex items-center gap-2">
-          <NumberField label="Body fat" unit="%" value={bf} onChange={setBf} optional />
+          <div className="relative min-w-0 flex-1">
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Note"
+              className={`${inputCls} pr-16`}
+            />
+            {!note && (
+              <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
+                optional
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -215,21 +233,6 @@ export function EditWeightEntrySheet({ open, entry, resetKey, onClose }: EditWei
           >
             <Camera className="h-4 w-4" />
           </button>
-        </div>
-
-        <div className="relative">
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Note"
-            className={`${inputCls} pr-16`}
-          />
-          {!note && (
-            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[0.7rem] text-zinc-600">
-              optional
-            </span>
-          )}
         </div>
       </form>
     </BottomSheet>

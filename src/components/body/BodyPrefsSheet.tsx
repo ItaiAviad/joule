@@ -135,15 +135,14 @@ export function BodyPrefsSheet({ open, onClose }: BodyPrefsSheetProps) {
           optional
           emptyLabel="Select"
           allowYearPicker
-          hideSteppers
         />
 
         {unitSystem === 'metric' ? (
-          <NumberField label="Height" unit="cm" value={heightCm} onChange={setHeightCm} optional />
+          <NumberField label="Height" unit="cm" max={300} value={heightCm} onChange={setHeightCm} optional />
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Height" unit="ft" whole value={heightFt} onChange={setHeightFt} />
-            <NumberField label="Height" unit="in" value={heightIn} onChange={setHeightIn} />
+            <NumberField label="Height" unit="ft" whole max={9} value={heightFt} onChange={setHeightFt} />
+            <NumberField label="Height" unit="in" max={11.99} value={heightIn} onChange={setHeightIn} />
           </div>
         )}
 
