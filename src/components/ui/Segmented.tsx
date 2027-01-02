@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { haptics } from '@/core/haptics';
 import { useLongPress } from '@/hooks/useLongPress';
 
@@ -26,17 +25,16 @@ export function Segmented<T extends string | number>({
   className = '',
 }: SegmentedProps<T>) {
   const index = options.findIndex((o) => o.id === value);
-  const fillRef = useRef<HTMLDivElement | null>(null);
   const pick = (id: T) => {
     if (id === value) return;
     haptics.tap();
     onChange(id);
   };
-  // Only the held option moves, with the fill when it is the selected one
+  // The color fills the whole held option, and only its text sinks: no gap opens around it
   const press = useLongPress<T>(
     pick,
     (id) => onHold?.(id),
-    (el, id) => (id === value && fillRef.current ? [el, fillRef.current] : [el])
+    (el) => [...el.children]
   );
 
   return (
@@ -47,14 +45,12 @@ export function Segmented<T extends string | number>({
     >
       {index >= 0 && (
         <div
-          ref={fillRef}
           aria-hidden
           className="glass-pill-violet absolute inset-y-0 left-0 rounded-xl"
           style={{
             width: `${100 / options.length}%`,
-            // Not `transform`: the scale of a hold keeps its center then
-            translate: `${index * 100}% 0`,
-            transition: 'translate 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transform: `translate3d(${index * 100}%, 0, 0)`,
+            transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
       )}
@@ -67,7 +63,7 @@ export function Segmented<T extends string | number>({
             aria-pressed={active}
             disabled={disabled}
             {...(onHold ? press(id) : { onClick: () => pick(id) })}
-            className={`tabular relative isolate flex h-full min-w-0 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
+            className={`tabular relative isolate flex h-full min-w-0 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
               active ? 'text-[#e6e1ff]' : 'text-zinc-400 disabled:text-zinc-600'
             }`}
           >
@@ -75,10 +71,12 @@ export function Segmented<T extends string | number>({
               // The violet of the main buttons, no lighter
               <span data-hold-glow aria-hidden className="glass-accent-violet absolute inset-0 -z-10 rounded-xl opacity-0" />
             )}
-            {text}
-            {Boolean(count) && (
-              <span className={`text-[0.7rem] ${active ? 'text-white/75' : 'text-zinc-500'}`}>{count}</span>
-            )}
+            <span className="flex items-center gap-1.5">
+              {text}
+              {Boolean(count) && (
+                <span className={`text-[0.7rem] ${active ? 'text-white/75' : 'text-zinc-500'}`}>{count}</span>
+              )}
+            </span>
           </button>
         );
       })}

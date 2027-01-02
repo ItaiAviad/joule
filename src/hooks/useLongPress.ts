@@ -8,12 +8,12 @@ const SLOP_PX = 8;
 
 /**
  * Props for an element that does one thing on a tap and another when held. `partsOf` names what moves
- * under the finger, when that is more than the element.
+ * under the finger, when that is not the whole element.
  */
 export function useLongPress<T>(
   onTap: (item: T) => void,
   onHold: (item: T) => void,
-  partsOf: (el: Element, item: T) => Element[] = (el) => [el]
+  partsOf: (el: Element) => Element[] = (el) => [el]
 ) {
   const press = useRef<{ x: number; y: number; timer: number; held: boolean; parts: Element[] } | null>(null);
 
@@ -28,7 +28,7 @@ export function useLongPress<T>(
   return (item: T) => ({
     onPointerDown: (e: PointerEvent) => {
       cancel();
-      const state = { x: e.clientX, y: e.clientY, held: false, timer: 0, parts: partsOf(e.currentTarget, item) };
+      const state = { x: e.clientX, y: e.clientY, held: false, timer: 0, parts: partsOf(e.currentTarget) };
       for (const part of state.parts) sinkIn(part, HOLD_MS);
       state.timer = window.setTimeout(() => {
         state.held = true;
