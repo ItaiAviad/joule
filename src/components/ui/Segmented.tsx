@@ -32,13 +32,19 @@ export function Segmented<T extends string | number>({
     haptics.tap();
     onChange(id);
   };
-  // A finger that stays selects at once, so the held option is always the one with the fill: the fill
-  // gets the color and only the text sinks. Two shapes side by side would leave a gap between them.
+  // A finger that stays selects at once, before it lifts; one that goes on to scroll gives the choice back.
+  // So a held option is always the one with the fill: the fill gets the color and only the text sinks.
+  // Two shapes side by side would leave a gap between them.
+  const before = useRef(value);
   const press = useLongPress<T>(
     pick,
-    (id) => onHold?.(id),
+    onHold,
     (el) => [...el.children, ...(glowRef.current ? [glowRef.current] : [])],
-    pick
+    (id) => {
+      before.current = value;
+      pick(id);
+    },
+    () => before.current !== value && onChange(before.current)
   );
 
   return (
@@ -69,7 +75,7 @@ export function Segmented<T extends string | number>({
             type="button"
             aria-pressed={active}
             disabled={disabled}
-            {...(onHold ? press(id) : { onClick: () => pick(id) })}
+            {...press(id)}
             className={`tabular relative flex h-full min-w-0 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
               active ? 'text-[#e6e1ff]' : 'text-zinc-400 disabled:text-zinc-600'
             }`}
