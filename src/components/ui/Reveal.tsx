@@ -45,6 +45,9 @@ export function Reveal({ open, children }: { open: boolean; children: ReactNode 
       el.style.height = `${Math.ceil((el.getBoundingClientRect().height + gap) * px) / px - gap}px`;
     }
     const height = el.getBoundingClientRect().height + gap;
+    // In the motion it is cut where the next element begins: that can start with text that has no background
+    el.style.transition = 'none';
+    el.style.clipPath = `inset(-30px -30px ${-gap}px)`;
 
     const sheet = body();
     let shift = 0;
@@ -57,7 +60,12 @@ export function Reveal({ open, children }: { open: boolean; children: ReactNode 
     const end = open ? 0 : -height;
     moving.current.forEach((a) => a.cancel());
     moving.current = [glideBetween(el, end + shift, end), glideBetween(still.current!, -end - shift, -end)];
-    if (!open) moving.current[0]!.onfinish = () => setPresent(false);
+    moving.current[0]!.onfinish = () => {
+      if (!open) return setPresent(false);
+      // In place: the shadow below fades in
+      el.style.transition = 'clip-path 160ms';
+      el.style.clipPath = 'inset(-30px)';
+    };
 
     // A shorter sheet can move its scroll position: it glides there
     const scrolled = (sheet?.scrollTop ?? 0) - scrollBefore;
@@ -71,8 +79,6 @@ export function Reveal({ open, children }: { open: boolean; children: ReactNode 
     <div
       ref={ref}
       inert={!open}
-      // The margin leaves room for the shadow
-      style={{ overflow: 'clip', overflowClipMargin: 30 }}
       className={`will-change-transform ${open ? '' : 'absolute'}`}
     >
       <div ref={still} className="will-change-transform">
