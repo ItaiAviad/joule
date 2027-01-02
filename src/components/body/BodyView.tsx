@@ -46,7 +46,7 @@ export function BodyView({ onOpenWeighIn }: BodyViewProps) {
   const weightUnit: BodyWeightUnitId = profile.weightUnit ?? 'kg';
   const measured = smart?.adaptive.avgIntakeKcal != null && [
     { label: 'kcal eaten', value: smart.adaptive.avgIntakeKcal.toLocaleString() },
-    { label: 'kcal by formula', value: smart.formula.total.toLocaleString() },
+    { label: 'by formula', value: smart.formula.total.toLocaleString() },
     { label: 'measured', value: `${Math.round(smart.observedWeight * 100)}%` },
   ];
 

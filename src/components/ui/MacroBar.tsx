@@ -1,4 +1,4 @@
-import { fitNumber } from '@/core/nutrition';
+import { cellNumber, fitNumber } from '@/core/nutrition';
 import { ProgressTrack } from './ProgressTrack';
 
 interface MacroBarProps {
@@ -17,10 +17,10 @@ export function MacroBar({ label, value, target, color }: MacroBarProps) {
     <div className="min-w-0 space-y-2">
       <span className="flex items-baseline gap-1 text-[0.74rem] leading-none font-semibold whitespace-nowrap" style={{ color }}>
         {label}
-        {excess > 0 && <span className="tabular shrink-0 text-zinc-200">+{fitNumber(excess)}</span>}
+        {excess > 0 && <span className="tabular shrink-0 text-zinc-200">+{cellNumber(excess)}</span>}
       </span>
       <span className="tabular block text-[0.94rem] leading-none font-semibold whitespace-nowrap text-zinc-100">
-        {fitNumber(value)}
+        {value < 9999.5 ? fitNumber(value) : cellNumber(value)}
         <span className="ml-0.5 text-[0.66rem] font-normal text-zinc-400">
           {hasTarget ? `/ ${Math.round(target)}g` : ' g'}
         </span>

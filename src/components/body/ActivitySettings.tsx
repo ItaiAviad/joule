@@ -18,6 +18,7 @@ export function ActivitySettings() {
         <>
           <NumberField
             label="NEAT"
+            max={9999}
             unit="kcal"
             whole
             value={profile.customNeatKcal ?? ''}
@@ -26,6 +27,7 @@ export function ActivitySettings() {
           />
           <NumberField
             label="EAT"
+            max={9999}
             unit="kcal"
             whole
             value={profile.eatKcal}
@@ -42,12 +44,14 @@ export function ActivitySettings() {
           />
           <NumberField
             label="Workouts / wk"
+            max={99}
             whole
             value={profile.workoutsPerWeek ?? 3}
             onChange={(v) => void updateProfile({ workoutsPerWeek: Number(v) || 0 })}
           />
           <NumberField
             label="Workout"
+            max={999}
             unit="min"
             whole
             value={profile.avgWorkoutMinutes ?? 50}

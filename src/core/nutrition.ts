@@ -70,6 +70,13 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 export const fitNumber = (n: number): string =>
   Math.abs(n) < 100_000 ? Math.round(n).toLocaleString() : compact.format(n);
 
+const compactCell = new Intl.NumberFormat('en', { notation: 'compact' });
+/** A whole number of at most 4 letters for a narrow cell: "999", then "1.2K", "536K" */
+export const cellNumber = (n: number): string => {
+  const whole = Math.round(n);
+  return Math.abs(whole) < 1000 ? String(whole) : compactCell.format(whole);
+};
+
 /** Display value for logged amounts: whole numbers, except below 1 where 0.4 must not read as 0 */
 export function displayAmount(n: number): number {
   return Math.abs(n) < 1 ? round1(n) : Math.round(n);

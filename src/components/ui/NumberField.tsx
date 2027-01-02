@@ -8,6 +8,8 @@ interface NumberFieldProps {
   value: string | number;
   onChange: (value: string) => void;
   whole?: boolean;
+  /** Largest number it takes, see `NumberInput` */
+  max?: number;
   optional?: boolean;
   /** Replaces the label while the field is empty, such as a calculated value */
   placeholder?: string;
@@ -27,6 +29,7 @@ export function NumberField({
   value,
   onChange,
   whole,
+  max,
   optional,
   placeholder,
   highlighted,
@@ -45,6 +48,7 @@ export function NumberField({
         value={value}
         onChange={onChange}
         whole={whole}
+        max={max}
         required={required}
         aria-label={unit ? `${label} (${unit})` : label}
         placeholder={placeholder ?? (unit ? `${label} (${unit})` : label)}

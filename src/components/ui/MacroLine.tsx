@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app';
-import { fitNumber } from '@/core/nutrition';
+import { cellNumber, fitNumber } from '@/core/nutrition';
 
 export interface Macros {
   calories: number;
@@ -24,7 +24,7 @@ export function MacroLetters({ nutrients }: { nutrients: Macros }) {
           <span style={{ color: `${color}b3` }} className="mr-0.5 font-medium">
             {letter}
           </span>
-          {Math.round(nutrients[key])}
+          {cellNumber(nutrients[key])}
         </span>
       ))}
     </span>
@@ -44,7 +44,7 @@ export function MacroColumns({ nutrients }: { nutrients: Macros }) {
           <span style={{ color: `${color}b3` }} className="inline-block w-[0.7rem] font-medium">
             {letter}
           </span>
-          {Math.round(nutrients[key])}
+          {cellNumber(nutrients[key])}
         </span>
       ))}
     </span>

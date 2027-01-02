@@ -4,6 +4,9 @@ import { unitName, type PortionUnit } from '@/core/portions';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { FloatingSelect } from '@/components/ui/FloatingSelect';
 
+/** Nobody logs 10 kg of one food; more than that is a typing error that no row could show */
+const MAX_GRAMS = 9999;
+
 interface PortionFieldProps {
   units: PortionUnit[];
   unit: PortionUnit;
@@ -21,6 +24,7 @@ export function PortionField({ units, unit, amount, onChange }: PortionFieldProp
       <div className="relative min-w-0">
         <NumberInput
           aria-label="Amount"
+          max={MAX_GRAMS / unit.gramsPerUnit}
           value={amount}
           onChange={(v) => onChange(v, unit)}
           className={`glass-input tabular h-12 w-full rounded-xl pl-3.5 text-lg font-semibold text-white ${

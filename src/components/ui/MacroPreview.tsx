@@ -6,17 +6,19 @@ import { nutrientTint } from './MacroTiles';
 import { NumberInput } from './NumberInput';
 
 const ITEMS = [
-  { key: 'calories', label: 'kcal', unit: '' },
-  { key: 'protein', label: 'Protein', unit: 'g' },
-  { key: 'carbs', label: 'Carbs', unit: 'g' },
-  { key: 'fat', label: 'Fat', unit: 'g' },
+  { key: 'calories', label: 'kcal', unit: '', max: 9999 },
+  { key: 'protein', label: 'Protein', unit: 'g', max: 999.9 },
+  { key: 'carbs', label: 'Carbs', unit: 'g', max: 999.9 },
+  { key: 'fat', label: 'Fat', unit: 'g', max: 999.9 },
 ] as const;
 type Item = (typeof ITEMS)[number];
 export type MacroKey = Item['key'];
 
-const TILE = 'min-w-0 rounded-2xl px-1 pt-3 pb-2.5 text-center';
+const TILE = 'min-w-0 rounded-2xl px-1 pt-3 pb-2.5 text-center whitespace-nowrap';
 const numberClass = (text: string) =>
-  `tabular leading-5 font-semibold whitespace-nowrap text-white ${text.length > 5 ? 'text-[0.9rem]' : 'text-[1.12rem]'}`;
+  `tabular leading-5 font-semibold text-white ${
+    text.length > 7 ? 'text-[0.72rem]' : text.length > 5 ? 'text-[0.9rem]' : 'text-[1.12rem]'
+  }`;
 
 /** What stands in every tile: the number, its unit, and the colored name below */
 function TileText({ item, children }: { item: Item; children: ReactNode }) {
@@ -83,6 +85,7 @@ export function MacroFields({ values, onChange, kcalHint = 0, marked }: MacroFie
                 <NumberInput
                   aria-label={item.unit ? `${item.label} (${item.unit})` : 'Calories (kcal)'}
                   whole={item.key === 'calories'}
+                  max={item.max}
                   value={value}
                   onChange={(v) => onChange(item.key, v)}
                   placeholder={hint}

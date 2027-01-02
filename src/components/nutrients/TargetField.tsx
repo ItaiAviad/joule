@@ -39,6 +39,7 @@ export function TargetField({ nutrient, total }: { nutrient: keyof NutrientProfi
           <span aria-hidden className="invisible">{shown || '–'}</span>
           <NumberInput
             aria-label={`${label} target`}
+            max={nutrient === 'calories' ? 9999 : unit === 'g' ? 999 : undefined}
             value={shown}
             placeholder="–"
             onChange={(v) => {
